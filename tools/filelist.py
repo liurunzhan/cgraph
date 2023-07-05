@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import re
 try:
 	from collections.abc import Iterable
 except ImportError:
@@ -30,10 +31,14 @@ def get_filelist_from_dir(path, suffixes, ignore_files, ignore_dirs, ignore_path
       get_filelist_from_dir(path=item.path, suffixes=suffixes, ignore_files=ignore_files, ignore_dirs=ignore_dirs, ignore_paths=ignore_paths, filelist=filelist)
 
 class FileList(object):
-  def __init__(self, paths, suffixes, ignore_files, ignore_dirs, ignore_paths):
-    self.files = []
+  def __init__(self, paths, suffixes, ignore_files, ignore_dirs, ignore_paths, prefix):
+    self.prefix = prefix
+    files = []
     for path in paths:
-      get_filelist_from_dir(path=path, suffixes=suffixes, ignore_files=ignore_files, ignore_dirs=ignore_dirs, ignore_paths=ignore_paths, filelist=self.files)
+      get_filelist_from_dir(path=path, suffixes=suffixes, ignore_files=ignore_files, ignore_dirs=ignore_dirs, ignore_paths=ignore_paths, filelist=files)
+      if prefix != "":
+        files = [re.sub(r"^%s"%(path), prefix, file) for file in files]
+    self.files = files
   def __len__(self):
     return len(self.files)
   def __repr__(self):
@@ -72,9 +77,9 @@ class FileList(object):
         print("| :-: | :-: |", file=fout)
         for file in self.files:
           print("| {basename} | {dirname} |".format(basename=os.path.basename(file), dirname=os.path.dirname(file)), file=fout)
-  def to_file(self, file, combine, type):
+  def to_file(self, file, type, combine):
     if file == "":
-      self.to_terminal(file)
+      self.to_terminal(combine)
     elif type == "filelist":
       self.to_filelist(file, combine)
     elif type == "csv":
@@ -98,8 +103,8 @@ def arg_parse():
     ignore_paths = extend(args.ignore_paths)
     dirs = extend(args.dirs)
     print("find Files with Suffixes (%s) and without Names (%s) in Directories (%s)" % (" ".join(suffixes), " ".join(ignore_files), " ".join(dirs)))
-    filelist = FileList(paths=dirs, suffixes=suffixes, ignore_files=ignore_files, ignore_dirs=ignore_dirs, ignore_paths=ignore_paths)
-    filelist.to_file(file=args.output, combine=args.combine, type=args.output_type)
+    filelist = FileList(paths=dirs, suffixes=suffixes, ignore_files=ignore_files, ignore_dirs=ignore_dirs, ignore_paths=ignore_paths, prefix=args.prefix)
+    filelist.to_file(file=args.output, type=args.output_type, combine=args.combine)
   parser.set_defaults(func=func)
   return parser.parse_args()
   

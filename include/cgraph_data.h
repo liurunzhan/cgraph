@@ -90,7 +90,11 @@ extern cgraph_float128_t cgraph_float64_to_float128(const cgraph_float64_t x);
 extern cgraph_point3d_t cgraph_point2d_xmul(const cgraph_point2d_t x,
                                             const cgraph_point2d_t y);
 extern cgraph_point3d_t cgraph_point2d_to_point3d(const cgraph_point2d_t x);
+extern cgraph_point3d_t cgraph_point2d_to_point3d_sc(const cgraph_point2d_t x,
+                                                     const cgraph_float64_t r);
 extern cgraph_point2d_t cgraph_point3d_to_point2d(const cgraph_point3d_t x);
+extern cgraph_point2d_t cgraph_point3d_to_point2d_sc(const cgraph_point3d_t x,
+                                                     cgraph_float64_t *r);
 
 extern cgraph_point2d_t
 cgraph_point3d_to_point2d_clarke(const cgraph_point3d_t x,

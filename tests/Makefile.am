@@ -1,9 +1,8 @@
 
 DISTCLEANFILES = Makefile.in Makefile
 
-AM_LDFLAGS  = -L$(top_srcdir)/src -l$(PROJECT) -lm
+AM_LDFLAGS  = -L$(top_srcdir)/src -l$(PROJECT)
 AM_CFLAGS   = -I$(top_srcdir)/include $(COMPILE_FLAGS)
-AM_CPPFLAGS = -I$(top_srcdir)/include $(COMPILE_FLAGS)
 
 TESTS = bigint bigmat bigmat3d bignum bitset \
         cgraph complex float8 float16 float32 float64 float128 fraction \

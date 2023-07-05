@@ -11,7 +11,7 @@ SOURCES = $(MATRIX_SOURCES) $(STRUCTURE_SOURCES)
 
 noinst_LTLIBRARIES      = libstructure.la
 libstructure_la_CFLAGS  = -I$(include_dir) -I$(type_dir) $(COMPILE_FLAGS)
-libstructure_la_LDFLAGS = -lm -no-undefined
+libstructure_la_LDFLAGS = $(LD_FLAGS)
 libstructure_la_SOURCES = $(SOURCES)
 
 DISTCLEANFILES        = Makefile.in Makefile

@@ -410,6 +410,8 @@ extern cgraph_color_t cgraph_math_rgb2a(const cgraph_ctype_t ctype,
                                         const cgraph_color_t color);
 extern cgraph_color_t cgraph_math_rgb2gbr(const cgraph_ctype_t ctype,
                                           const cgraph_color_t color);
+extern cgraph_color_t cgraph_math_rgb2bgr(const cgraph_ctype_t ctype,
+                                          const cgraph_color_t color);
 extern cgraph_color_t cgraph_math_argb2col(const cgraph_ctype_t ctype,
                                            const cgraph_color_t a,
                                            const cgraph_color_t r,

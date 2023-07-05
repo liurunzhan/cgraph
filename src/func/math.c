@@ -1035,7 +1035,7 @@ cgraph_float64_t cgraph_math_softplus(const cgraph_float64_t x) {
 #define RGB2TTT_MASK UINT32_C(0xFFFFFFFF)
 
 __INLINE__ cgraph_color_t cgraph_math_rgbmask(cgraph_ctype_t ctype) {
-  cgraph_color_t mask = RGB32_MASK;
+  cgraph_color_t mask = UINT32_C(0);
   switch (ctype) {
   case CGRAPH_MATH_RGB555: {
     mask = RGB15_MASK; /** 15-bit RGB */
@@ -1065,7 +1065,7 @@ __INLINE__ cgraph_color_t cgraph_math_rgbmask(cgraph_ctype_t ctype) {
 }
 
 __INLINE__ cgraph_size_t cgraph_math_rgbbits(cgraph_ctype_t ctype) {
-  cgraph_size_t bits = 32;
+  cgraph_size_t bits = 0;
   switch (ctype) {
   case CGRAPH_MATH_RGB555: {
     bits = 15; /** 15-bit RGB */
@@ -1175,23 +1175,6 @@ typedef union {
 #define RGB555_R(x) RGB555(x).r
 #define RGB555_A(x) UINT32_C(0)
 
-#ifdef RGB_R2A
-#define RGB2A(rgb, a)                                                          \
-  ((RGB_R2A * RGB32_R((rgb)) + RGB_G2A * RGB32_G((rgb)) +                      \
-    RGB_B2A * RGB32_B((rgb)) + RGB_HAW) /                                      \
-   RGB_AW)
-#else
-#define RGB2A(rgb, a) (a)
-#endif
-
-#define RGB2RGB32(rgb, a, r, g, b)                                             \
-  do {                                                                         \
-    RGB32_B((rgb)) = (b);                                                      \
-    RGB32_G((rgb)) = (g);                                                      \
-    RGB32_R((rgb)) = (r);                                                      \
-    RGB32_R((rgb)) = RGB2A((rgb), (a));                                        \
-  } while (0)
-
 static struct {
   cgraph_char_t _s[1];
   cgraph_char_t data[14];
@@ -1212,16 +1195,109 @@ __INLINE__ cgraph_color_t cgraph_math_colfmt(const cgraph_ctype_t ctype,
   return (cgraph_math_rgbmask(ctype) & color);
 }
 
-extern cgraph_color_t cgraph_math_rgb2a(const cgraph_ctype_t ctype,
-                                        const cgraph_color_t color) {
-  cgraph_color_t res = color;
+__INLINE__ cgraph_color_t cgraph_math_rgb2a(const cgraph_ctype_t ctype,
+                                            const cgraph_color_t color) {
+#define MATH_RGB2A(r, g, b) (((r) + (g) + (b)) / 3)
+  cgraph_color_t a = UINT32_C(0);
+  switch (ctype) {
+  case CGRAPH_MATH_RGB555: {
+    a = MATH_RGB2A(RGB555_R(color), RGB555_B(color), RGB555_G(color));
+    break;
+  }
+  case CGRAPH_MATH_RGB565: {
+    a = MATH_RGB2A(RGB565_R(color), RGB565_B(color), RGB565_G(color));
+    break;
+  }
+  case CGRAPH_MATH_RGB4444: {
+    a = RGB4444_A(color);
+    break;
+  }
+  case CGRAPH_MATH_RGB1555: {
+    a = RGB1555_A(color);
+    break;
+  }
+  case CGRAPH_MATH_RGB24: {
+    a = MATH_RGB2A(RGB24_R(color), RGB24_B(color), RGB24_G(color));
+    break;
+  }
+  case CGRAPH_MATH_RGB32: {
+    a = RGB32_A(color);
+    break;
+  }
+  case CGRAPH_MATH_RGB2TTT: {
+    a = RGB2TTT_A(color);
+    break;
+  }
+  default: {
+    break;
+  }
+  }
+
+  return a;
+#undef MATH_RGB2A
+}
+
+__INLINE__ cgraph_color_t cgraph_math_rgb2gbr(const cgraph_ctype_t ctype,
+                                              const cgraph_color_t color) {
+  cgraph_color_t res = UINT32_C(0);
+  switch (ctype) {
+  case CGRAPH_MATH_RGB555: {
+    RGB555_R(res) = RGB555_B(color);
+    RGB555_G(res) = RGB555_G(color);
+    RGB555_B(res) = RGB555_R(color);
+    break;
+  }
+  case CGRAPH_MATH_RGB565: {
+    RGB565_R(res) = RGB565_B(color);
+    RGB565_G(res) = RGB565_G(color);
+    RGB565_B(res) = RGB565_R(color);
+    break;
+  }
+  case CGRAPH_MATH_RGB4444: {
+    RGB4444_A(res) = RGB4444_B(color);
+    RGB4444_R(res) = RGB4444_G(color);
+    RGB4444_G(res) = RGB4444_R(color);
+    RGB4444_B(res) = RGB4444_A(color);
+    break;
+  }
+  case CGRAPH_MATH_RGB1555: {
+    RGB1555_A(res) = RGB1555_B(color);
+    RGB1555_R(res) = RGB1555_G(color);
+    RGB1555_G(res) = RGB1555_R(color);
+    RGB1555_B(res) = RGB1555_A(color);
+    break;
+  }
+  case CGRAPH_MATH_RGB24: {
+    RGB24_R(res) = RGB24_B(color);
+    RGB24_G(res) = RGB24_G(color);
+    RGB24_B(res) = RGB24_R(color);
+    break;
+  }
+  case CGRAPH_MATH_RGB32: {
+    RGB32_A(res) = RGB32_B(color);
+    RGB32_R(res) = RGB32_G(color);
+    RGB32_G(res) = RGB32_R(color);
+    RGB32_B(res) = RGB32_A(color);
+    break;
+  }
+  case CGRAPH_MATH_RGB2TTT: {
+    RGB2TTT_A(res) = RGB2TTT_B(color);
+    RGB2TTT_R(res) = RGB2TTT_G(color);
+    RGB2TTT_G(res) = RGB2TTT_R(color);
+    RGB2TTT_B(res) = RGB2TTT_A(color);
+    break;
+  }
+  default: {
+    break;
+  }
+  }
 
   return res;
 }
 
-extern cgraph_color_t cgraph_math_rgb2gbr(const cgraph_ctype_t ctype,
-                                          const cgraph_color_t color) {
-  cgraph_color_t res = color;
+__INLINE__ cgraph_color_t cgraph_math_rgb2bgr(const cgraph_ctype_t ctype,
+                                              const cgraph_color_t color) {
+  cgraph_color_t res = UINT32_C(0);
   switch (ctype) {
   case CGRAPH_MATH_RGB555: {
     RGB555_R(res) = RGB555_G(color);
@@ -1338,6 +1414,9 @@ __INLINE__ cgraph_color_t cgraph_math_argb2col(const cgraph_ctype_t ctype,
   return color;
 }
 
+#define RGB2A(r, g, b)                                                         \
+  ((RGB_R2A * (r) + RGB_G2A * (g) + RGB_B2A * (b) + RGB_HAW) / RGB_AW)
+
 /** alpha = 0.299r + 0.587g + 0.114b */
 __INLINE__ cgraph_color_t cgraph_math_rgb2argb_gray(const cgraph_ctype_t ctype,
                                                     const cgraph_color_t r,
@@ -1348,10 +1427,7 @@ __INLINE__ cgraph_color_t cgraph_math_rgb2argb_gray(const cgraph_ctype_t ctype,
 #define RGB_B2A (114)
 #define RGB_AW (1000)
 #define RGB_HAW (RGB_AW / 2)
-  cgraph_rgb_t rgb;
-  RGB2RGB32(rgb, RGB_MIN, r, g, b);
-
-  return RGB2UINT(rgb);
+  return cgraph_math_argb2col(ctype, RGB2A(r, g, b), r, g, b);
 #undef RGB_R2A
 #undef RGB_G2A
 #undef RGB_B2A
@@ -1369,10 +1445,7 @@ __INLINE__ cgraph_color_t cgraph_math_rgb2argb_y(const cgraph_ctype_t ctype,
 #define RGB_B2A (11)
 #define RGB_AW (100)
 #define RGB_HAW (RGB_AW / 2)
-  cgraph_rgb_t rgb;
-  RGB2RGB32(rgb, RGB_MIN, r, g, b);
-
-  return RGB2UINT(rgb);
+  return cgraph_math_argb2col(ctype, RGB2A(r, g, b), r, g, b);
 #undef RGB_R2A
 #undef RGB_G2A
 #undef RGB_B2A
@@ -1382,7 +1455,7 @@ __INLINE__ cgraph_color_t cgraph_math_rgb2argb_y(const cgraph_ctype_t ctype,
 
 __INLINE__ cgraph_color_t cgraph_math_col2a(const cgraph_ctype_t ctype,
                                             const cgraph_color_t color) {
-  cgraph_color_t res = color;
+  cgraph_color_t res = UINT32_C(0);
   switch (ctype) {
   case CGRAPH_MATH_RGB555: {
     res = RGB555_A(color);
@@ -1422,7 +1495,7 @@ __INLINE__ cgraph_color_t cgraph_math_col2a(const cgraph_ctype_t ctype,
 
 __INLINE__ cgraph_color_t cgraph_math_col2r(const cgraph_ctype_t ctype,
                                             const cgraph_color_t color) {
-  cgraph_color_t res = color;
+  cgraph_color_t res = UINT32_C(0);
   switch (ctype) {
   case CGRAPH_MATH_RGB555: {
     res = RGB555_R(color);
@@ -1462,7 +1535,7 @@ __INLINE__ cgraph_color_t cgraph_math_col2r(const cgraph_ctype_t ctype,
 
 __INLINE__ cgraph_color_t cgraph_math_col2g(const cgraph_ctype_t ctype,
                                             const cgraph_color_t color) {
-  cgraph_color_t res = color;
+  cgraph_color_t res = UINT32_C(0);
   switch (ctype) {
   case CGRAPH_MATH_RGB555: {
     res = RGB555_G(color);
@@ -1502,7 +1575,7 @@ __INLINE__ cgraph_color_t cgraph_math_col2g(const cgraph_ctype_t ctype,
 
 __INLINE__ cgraph_color_t cgraph_math_col2b(const cgraph_ctype_t ctype,
                                             const cgraph_color_t color) {
-  cgraph_color_t res = color;
+  cgraph_color_t res = UINT32_C(0);
   switch (ctype) {
   case CGRAPH_MATH_RGB555: {
     res = RGB555_B(color);
@@ -1620,7 +1693,7 @@ cgraph_color_t cgraph_math_lerpcolor(const cgraph_ctype_t ctype,
                                      const cgraph_int_t times,
                                      const cgraph_int_t step) {
 #define COLOR_LERP(x, y, t, s) ((x) + ((y) - (x)) * (s) / (t))
-  cgraph_color_t res = s;
+  cgraph_color_t res = UINT32_C(0);
   switch (ctype) {
   case CGRAPH_MATH_RGB555: {
     RGB555_R(res) = COLOR_LERP(RGB555_R(s), RGB555_R(e), times, step);

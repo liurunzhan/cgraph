@@ -18,9 +18,9 @@ extern "C" {
 #endif
 
 /**
- * learn more knowledge about software and hardware
- * know more ways to solve cross-field problems
- * work harder to catch more opportunities
+ * TARGET 1 : learn more knowledge about software and hardware
+ * TARGET 2 : know more ways to solve cross-field problems
+ * TARGET 3 : work harder to catch more opportunities
  */
 #include "cgraph_config.h"
 

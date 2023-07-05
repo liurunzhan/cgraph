@@ -48,6 +48,7 @@
 	"cgraph_quat.h" : "the apis of DATA TYPE cgraph_quat_t",
 	"cgraph_queue.h" : "the apis of STRUCTURE TYPE cgraph_queue_t",
 	"cgraph_rand.h" : "the 32-bit and 64-bit random number generator functions",
+	"cgraph_sir.h" : "SIR virus propagation model",
 	"cgraph_set.h" : "the apis of STRUCTURE TYPE cgraph_set_t",
 	"cgraph_snode.h" : "the apis of snode in STRUCTURE TYPE",
 	"cgraph_spamat.h" : "the apis of STRUCTURE TYPE cgraph_spamat_t",

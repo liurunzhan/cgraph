@@ -328,11 +328,49 @@ cgraph_point3d_t cgraph_point2d_to_point3d(const cgraph_point2d_t x) {
   return res;
 }
 
+/**
+ * @brief Spherical coordinate
+ * <x, y> => point3d
+ * res.x = r * cosx * cosy
+ * res.y = r * cosx * siny
+ * res.z = r * sinx
+ */
+cgraph_point3d_t cgraph_point2d_to_point3d_sc(const cgraph_point2d_t x,
+                                              const cgraph_float64_t r) {
+  cgraph_float64_t rcosx = r * cos(POINT2D_X(x)), rsinx = r * sin(POINT2D_Y(x)),
+                   cosy = cos(POINT2D_Y(x)), siny = sin(POINT2D_Y(x));
+  cgraph_point3d_t res;
+  POINT3D_X(res) = rcosx * cosy;
+  POINT3D_Y(res) = rcosx * siny;
+  POINT3D_Z(res) = rsinx;
+
+  return res;
+}
+
 cgraph_point2d_t cgraph_point3d_to_point2d(const cgraph_point3d_t x) {
   const cgraph_float64_t z_1 = -1.0 * POINT3D_Z(x);
   cgraph_point2d_t res;
   POINT2D_X(res) = POINT3D_X(x) * z_1;
   POINT2D_Y(res) = POINT3D_Y(x) * z_1;
+
+  return res;
+}
+
+/**
+ * @brief Spherical coordinate
+ * point3d => <x, y>
+ * x = arcsin(res.z / r)
+ * y = arctan(res.x / res.y)
+ */
+cgraph_point2d_t cgraph_point3d_to_point2d_sc(const cgraph_point3d_t x,
+                                              cgraph_float64_t *r) {
+  const cgraph_float64_t mag = cgraph_point3d_mag_inv(x);
+  cgraph_point2d_t res;
+  POINT2D_X(res) = asin(POINT3D_Z(x) / mag);
+  POINT2D_Y(res) = atan(POINT3D_X(x) / POINT3D_Y(x));
+  if (NULL != r) {
+    *r = mag;
+  }
 
   return res;
 }

@@ -7,7 +7,7 @@ SOURCES = bigint.c bignum.c bitset.c string.c
 
 noinst_LTLIBRARIES = libdata.la
 libdata_la_CFLAGS  = -I$(include_dir) -I$(type_dir) $(COMPILE_FLAGS)
-libdata_la_LDFLAGS = -lm -no-undefined
+libdata_la_LDFLAGS = $(LD_FLAGS)
 libdata_la_SOURCES = $(SOURCES)
 
 DISTCLEANFILES     = Makefile.in Makefile

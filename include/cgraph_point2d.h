@@ -91,6 +91,7 @@ typedef struct {
 #include "cgraph_template_point.ht"
 
 extern DATA_TYPE FUNCTION(NAME, havedist)(const TYPE x, const TYPE y);
+extern DATA_TYPE FUNCTION(NAME, scdist)(const TYPE x, const TYPE y);
 extern DATA_TYPE FUNCTION(NAME, det)(const TYPE x, const TYPE y);
 
 extern TYPE FUNCTION(NAME, park)(const TYPE x, const DATA_TYPE m,

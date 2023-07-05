@@ -675,13 +675,8 @@ typedef cgraph_uint8_t *cgraph_addr_t;
   (CGRAPH_ISNSTR(x) || CGRAPH_ISNSTR(y) || ((x) == (y)))
 #define CGRAPH_ISBUF(x, len) ((NULL != (x)) && (0 < (len)))
 #define CGRAPH_ISNBUF(x, len) ((NULL == (x)) || (0 >= (len)))
-#ifdef CGRAPH_XTEST_NO_BOOL
-#define CGRAPH_TEST(x) (x)
-#define CGRAPH_NTEST(x) (!(x))
-#else
-#define CGRAPH_TEST(x) ((x) ? CGRAPH_TRUE : CGRAPH_FALSE)
-#define CGRAPH_NTEST(x) ((x) ? CGRAPH_FALSE : CGRAPH_TRUE)
-#endif
+#define CGRAPH_TEST(x) (!!(x))
+#define CGRAPH_NTEST(x) (!CGRAPH_TEST(x))
 #define CGRAPH_MIN(x, y) (((x) < (y)) ? (x) : (y))
 #define CGRAPH_MAX(x, y) (((x) > (y)) ? (x) : (y))
 #define CGRAPH_MIN3V(x, y, z)                                                  \
@@ -695,8 +690,10 @@ typedef cgraph_uint8_t *cgraph_addr_t;
 #define CGRAPH_XOR(x, y) ((x) ^ (y))
 #define CGRAPH_NOT(x) (~(x))
 #define CGRAPH_XNOR(x, y) CGRAPH_NOT(CGRAPH_XOR(x, y))
-#define CGRAPH_ROTL(x, BITS, bits) (((x) << (bits)) | ((x) >> (BITS - (bits))))
-#define CGRAPH_ROTR(x, BITS, bits) (((x) >> (bits)) | ((x) << (BITS - (bits))))
+#define CGRAPH_ROTL(x, BITS, bits)                                             \
+  (((x) << (bits)) | ((x) >> ((BITS) - (bits))))
+#define CGRAPH_ROTR(x, BITS, bits)                                             \
+  (((x) >> (bits)) | ((x) << ((BITS) - (bits))))
 #define CGRAPH_BIT(x, pos) (((x) >> (pos)) & CGRAPH_BOOL_MASK)
 #define CGRAPH_BFLAG(x, bits) (x | (x >> ((bits)-1)))
 #define CGRAPH_BSET(x, pos) ((x) | (CGRAPH_BOOL_MASK << (pos)))

@@ -16,13 +16,18 @@ libdir     = $(prefix)/lib
 testsdir   = $(prefix)/tests
 docdir     = $(prefix)/doc
 
+#include $(top_srcdir)/aminclude_static.am
+
 if ENABLE_DEBUG
 COMPILE_FLAGS = -DDEBUG -g
 else
 COMPILE_FLAGS =
 endif
-COMPILE_FLAGS += $(STDC) -Wall -pedantic -pedantic-errors
+COMPILE_FLAGS += $(STDC) -Wall -pedantic -pedantic-errors # $(CODE_COVERAGE_CFLAGS)
 export COMPILE_FLAGS
+
+LD_FLAGS = -lm -no-undefined # $(CODE_COVERAGE_LIBS)
+export LD_FLAGS
 
 pkgconfigdir = @libdir@/pkgconfig
 pkgconfig_DATA = $(PROJECT).pc

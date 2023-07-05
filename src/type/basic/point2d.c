@@ -279,6 +279,7 @@ TYPE FUNCTION(NAME, rol)(const TYPE x, const cgraph_size_t len) {
 }
 
 /**
+ * @brief
  * d = 2d*argsin( sqrt( sin((lat2-lat1)/2)^2 +
  * cos(lat2)cos(lat1)sin((lon2-lon1)/2)^2 ) )
  */
@@ -290,7 +291,20 @@ DATA_TYPE FUNCTION(NAME, havedist)(const TYPE x, const TYPE y) {
   return 2 * 6378 * 1000 * asin(sqrt(dist));
 }
 
-/** det(x, y) = |[[x1, y1], [x2, y2]]| = x1*y2 - x2*y1 */
+/**
+ * @brief distance in spherical coordinate
+ * cos<x, y> = sin(x.x) * sin(y.x) + cos(x.x) * cos(y.x) * cos(y.y - x.y)
+ */
+DATA_TYPE FUNCTION(NAME, scdist)(const TYPE x, const TYPE y) {
+  return acos(sin(POINT2D_X(x)) * sin(POINT2D_X(y)) +
+              cos(POINT2D_X(x)) * cos(POINT2D_X(y)) *
+                  cos(POINT2D_Y(y) - POINT2D_Y(x)));
+}
+
+/**
+ * @brief det
+ * det(x, y) = |[[x1, y1], [x2, y2]]| = x1*y2 - x2*y1
+ */
 DATA_TYPE FUNCTION(NAME, det)(const TYPE x, const TYPE y) {
   return POINT2D_X(x) * POINT2D_Y(y) - POINT2D_X(y) * POINT2D_Y(x);
 }

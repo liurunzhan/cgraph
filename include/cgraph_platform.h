@@ -467,7 +467,7 @@ typedef unsigned int uint32_t;
 #if __STDC_VERSION__ >= 199901L
 #define SCNptr "z"
 #define PRIptr "z"
-#elif defined(HAVE_CONFIG_H)
+#elif defined(HAVE_CONFIG_H) && defined(PRI_SIZE_T_MODIFIER)
 #define SCNptr PRI_SIZE_T_MODIFIER
 #define PRIptr PRI_SIZE_T_MODIFIER
 #else

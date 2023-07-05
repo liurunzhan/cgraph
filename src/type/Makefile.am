@@ -35,7 +35,7 @@ SOURCES = $(BASE_SOURCES) $(DATA_BASE_SOURCES) $(INT_BASE_SOURCES) $(FLOAT_BASE_
 
 noinst_LTLIBRARIES = libtype.la
 libtype_la_CFLAGS  = -I$(include_dir) $(COMPILE_FLAGS)
-libtype_la_LDFLAGS = -lm -no-undefined
+libtype_la_LDFLAGS = $(LD_FLAGS)
 libtype_la_SOURCES = $(SOURCES)
 libtype_la_LIBADD  = $(libbasic_la) $(libdata_la) $(libobject_la) $(libstructure_la)
 

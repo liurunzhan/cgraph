@@ -9,7 +9,7 @@ SOURCES = $(OBJECT_SOURCES)
 
 noinst_LTLIBRARIES   = libobject.la
 libobject_la_CFLAGS  = -I$(include_dir) -I$(type_dir) $(COMPILE_FLAGS)
-libobject_la_LDFLAGS = -lm -no-undefined
+libobject_la_LDFLAGS = $(LD_FLAGS)
 libobject_la_SOURCES = $(SOURCES)
 
 DISTCLEANFILES        = Makefile.in Makefile
