@@ -137,6 +137,17 @@ extern TYPE *FUNCTION(NAME, xor)(const TYPE *x, const TYPE *y, TYPE *z);
 extern TYPE *FUNCTION(NAME, xnor)(const TYPE *x, const TYPE *y, TYPE *z);
 extern TYPE *FUNCTION(NAME, not )(const TYPE *x, TYPE *y);
 
+extern DATA_TYPE FUNCTION(NAME, pos_and)(const TYPE *x,
+                                         const cgraph_size_t pos);
+extern DATA_TYPE FUNCTION(NAME, pos_or)(const TYPE *x, const cgraph_size_t pos);
+extern DATA_TYPE FUNCTION(NAME, pos_xor)(const TYPE *x,
+                                         const cgraph_size_t pos);
+extern DATA_TYPE FUNCTION(NAME, pos_xnor)(const TYPE *x,
+                                          const cgraph_size_t pos);
+
+extern cgraph_size_t FUNCTION(NAME, hamming_bits)(const TYPE *x);
+extern TYPE *FUNCTION(NAME, hamming)(const TYPE *x, TYPE *y);
+
 /** used to clear common-defined macro variables, except included only */
 #if defined(__CGRAPH_MACRO_CFLAG__)
 #include "cgraph_template_off.h"

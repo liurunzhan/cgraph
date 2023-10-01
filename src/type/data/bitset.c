@@ -807,3 +807,90 @@ TYPE *FUNCTION(NAME, exp)(const TYPE *x, TYPE *y) {
 TYPE *FUNCTION(NAME, sqrt)(const TYPE *x, TYPE *y) {
   return FUNCTION(NAME, init)(y, x, 0);
 }
+
+DATA_TYPE FUNCTION(NAME, pos_and)(const TYPE *x, const cgraph_size_t pos) {
+  DATA_TYPE res = CGRAPH_FALSE;
+  if (NULL != x) {
+    cgraph_size_t mask = pos;
+    cgraph_size_t pos = 0;
+    for (; 0 < mask; mask >>= 1, pos++) {
+      if (mask & CGRAPH_TRUE) {
+        res = CGRAPH_AND(res, FUNCTION(NAME, bit)(x, pos));
+      }
+    }
+  }
+
+  return res;
+}
+
+DATA_TYPE FUNCTION(NAME, pos_or)(const TYPE *x, const cgraph_size_t pos) {
+  DATA_TYPE res = CGRAPH_FALSE;
+  if (NULL != x) {
+    cgraph_size_t mask = pos;
+    cgraph_size_t pos = 0;
+    for (; 0 < mask; mask >>= 1, pos++) {
+      if (mask & CGRAPH_TRUE) {
+        res = CGRAPH_OR(res, FUNCTION(NAME, bit)(x, pos));
+      }
+    }
+  }
+
+  return res;
+}
+
+DATA_TYPE FUNCTION(NAME, pos_xor)(const TYPE *x, const cgraph_size_t pos) {
+  DATA_TYPE res = CGRAPH_FALSE;
+  if (NULL != x) {
+    cgraph_size_t mask = pos;
+    cgraph_size_t pos = 0;
+    for (; 0 < mask; mask >>= 1, pos++) {
+      if (mask & CGRAPH_TRUE) {
+        res = CGRAPH_XOR(res, FUNCTION(NAME, bit)(x, pos));
+      }
+    }
+  }
+
+  return res;
+}
+
+DATA_TYPE FUNCTION(NAME, pos_xnor)(const TYPE *x, const cgraph_size_t pos) {
+  DATA_TYPE res = CGRAPH_FALSE;
+  if (NULL != x) {
+    cgraph_size_t mask = pos;
+    cgraph_size_t pos = 0;
+    for (; 0 < mask; mask >>= 1, pos++) {
+      if (mask & CGRAPH_TRUE) {
+        res = CGRAPH_XNOR(res, FUNCTION(NAME, bit)(x, pos));
+      }
+    }
+  }
+
+  return res;
+}
+
+/**
+  @details Hamming code:
+       length : 2^(x) - 1 >= n + x
+*/
+cgraph_size_t FUNCTION(NAME, hamming_bits)(const TYPE *x) {
+  cgraph_size_t code_bits = 0;
+  if ((NULL != x) && (0 < x->len)) {
+    const cgraph_size_t f_const = x->len + 1;
+    code_bits = x->len;
+    while ((1 << code_bits) < (code_bits + f_const)) {
+      code_bits += 1;
+    }
+  }
+
+  return code_bits;
+}
+
+TYPE *FUNCTION(NAME, hamming)(const TYPE *x, TYPE *y) {
+  const cgraph_size_t hamming_bits = FUNCTION(NAME, hamming_bits)(x);
+  TYPE *res = NULL;
+  if ((0 < hamming_bits) && (NULL != (res = FUNCTION(NAME, bitcalloc)(
+                                          hamming_bits, hamming_bits + 1)))) {
+  }
+
+  return res;
+}
