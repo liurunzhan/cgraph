@@ -110,7 +110,7 @@ extern cgraph_bool_t cgraph_file_iscygwin(void);
 extern cgraph_bool_t cgraph_file_isunix(void);
 extern const cgraph_char_t *cgraph_file_psplit(void);
 extern const cgraph_char_t *cgraph_file_lend(void);
-extern const cgraph_bool_t cgraph_file_cpu_isle(void);
+extern cgraph_bool_t cgraph_file_cpu_isle(void);
 
 #ifdef __cplusplus
 }

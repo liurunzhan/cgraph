@@ -1,76 +1,120 @@
+#include <stdio.h>
+#include <string.h>
+
 #include "cgraph_base.h"
 
 #include "cgraph_string.h"
+#include "cgraph_assert.h"
+
+#define TEST_STRING(s, text)                                                   \
+  do {                                                                         \
+    const char *_text = (text);                                                \
+    FUNCTION(NAME, initc)((s), _text, cgraph_strlen(_text));                   \
+  } while (0)
 
 int main(int argc, char *argv[]) {
-  TYPE *string = FUNCTION(NAME, calloc)(ID, 10000);
-  TYPE *string1 = FUNCTION(NAME, calloc)(ID, 10000);
-  TYPE *string2 = FUNCTION(NAME, calloc)(ID, 10000);
-  char *cstr = "hello world world wORLD !world !hello_Wor2lD", *str1 = "world";
-  char *cstr2 = "hello world!" __PLAT_ENDL;
-  cgraph_size_t i = 2;
-  cgraph_file_fprintfln(stdout, "test %s", STRING(NAME));
-  if (NULL != string) {
-    cgraph_bool_t error = CGRAPH_FALSE;
-    cgraph_file_fprintfln(stdout, "%s", cstr);
-    string = FUNCTION(NAME, initdt)(string, cstr, cgraph_strlen(cstr));
-    cgraph_file_fprintfln(stdout, "data %s", string->data);
-    cgraph_string_title(string);
-    cgraph_file_fprintfln(stdout, "data %s", string->data);
-    cgraph_file_fprintfln(stdout,
-                          "test base " CGRAPH_PTRADDR_OUT_FMT
-                          " start " CGRAPH_PTRADDR_OUT_FMT
-                          " end " CGRAPH_PTRADDR_OUT_FMT,
-                          CGRAPH_PTRADDR(string), CGRAPH_PTRADDR(string->data),
-                          CGRAPH_PTRADDR(string->data + 10000));
-    for (i = 1; i <= 200; i++) {
-      string =
-          FUNCTION(NAME, realloc)(string, DATA_ID, 10000, 10000 * i, &error);
-      if (CGRAPH_FALSE == error) {
-        cgraph_file_fprintfln(stdout, "address : " CGRAPH_PTRADDR_OUT_FMT,
-                              CGRAPH_PTRADDR(string));
-        cgraph_file_fprintfln(stdout, "length  : %ld", string->len);
-        cgraph_file_fprintfln(stdout, "size    : %ld", string->size);
-        cgraph_file_fprintfln(stdout, "data    : %s", string->data);
-      }
-    }
+  CGRAPH_ASSERT_BEGIN("string");
+  TYPE *string = FUNCTION(NAME, calloc)(ID, 256);
+  TYPE *lhs = FUNCTION(NAME, calloc)(ID, 256);
+  TYPE *rhs = FUNCTION(NAME, calloc)(ID, 256);
+  TYPE *result = FUNCTION(NAME, calloc)(ID, 256);
+  TYPE *shifted;
+  cgraph_bool_t error = CGRAPH_FALSE;
+  (void)argc;
+  (void)argv;
+
+  if ((NULL == string) || (NULL == lhs) || (NULL == rhs) ||
+      (NULL == result)) {
+    CGRAPH_ASSERT_FMT(CGRAPH_FALSE, "allocation failed");
+    return CGRAPH_ASSERT_RESULT();
   }
-  string1 = FUNCTION(NAME, initc)(string1, cstr, cgraph_strlen(cstr));
-  string2 = FUNCTION(NAME, initc)(string2, str1, cgraph_strlen(str1));
-  cgraph_file_fprintfln(stdout, "%s", string1->data);
-  cgraph_file_fprintfln(stdout, "%s", string2->data);
-  string = FUNCTION(NAME, sub)(string1, string2, string);
-  cgraph_file_fprintfln(stdout, "%s", string->data);
-  cgraph_file_fprintfln(stdout, "%s", string1->data);
-  cgraph_file_fprintfln(stdout, "%s", string2->data);
-  string = FUNCTION(NAME, mod)(string1, string2, string);
-  cgraph_file_fprintfln(stdout, "%s", string->data);
-  string1 = FUNCTION(NAME, initf)(string1, "%ld", 99);
-  cgraph_file_fprintfln(stdout, "%s", string1->data);
-  string2 = FUNCTION(NAME, initf)(string2, "%ld", 99);
-  cgraph_file_fprintfln(stdout, "%s", string2->data);
-  string = FUNCTION(NAME, mul)(string1, string2, string);
-  cgraph_file_fprintfln(stdout, "%s", string->data);
 
-  cgraph_file_fprintfln(stdout, "test chomp");
-  string1 = FUNCTION(NAME, initc)(string1, cstr2, cgraph_strlen(cstr2));
-  cgraph_file_fprintf(stdout, "%s", string1->data);
-  string1 = FUNCTION(NAME, chomp)(string1);
-  cgraph_file_fprintfln(stdout, "%ld : %s", string1->len, string1->data);
-  string1 = FUNCTION(NAME, rol)(string1, 2);
-  cgraph_file_fprintfln(stdout, "ROL %ld : %s", string1->len, string1->data);
-  string1 = FUNCTION(NAME, ror)(string1, 2);
-  cgraph_file_fprintfln(stdout, "ROR %ld : %s", string1->len, string1->data);
-  string1 = FUNCTION(NAME, shl)(string1, 2);
-  cgraph_file_fprintfln(stdout, "SHL %ld : %s", string1->len, string1->data);
-  string1 = FUNCTION(NAME, shr)(string1, 2);
-  cgraph_file_fprintfln(stdout, "SHR %ld : %s", string1->len, string1->data);
+  TEST_STRING(string, "hello world world wORLD !world !hello_Wor2lD");
+  CGRAPH_ASSERT(44 == string->len, "initc length");
+  CGRAPH_ASSERT(0 == strcmp(string->data,
+                "hello world world wORLD !world !hello_Wor2lD"),
+                "initc data");
+  FUNCTION(NAME, title)(string);
+  CGRAPH_ASSERT(0 == strcmp(string->data,
+                "Hello World World World !World !Hello_wor2ld"),
+                "title");
 
+  TEST_STRING(string, "HeLLo");
+  FUNCTION(NAME, lower)(string);
+  CGRAPH_ASSERT(0 == strcmp(string->data, "hello"), "lower");
+  FUNCTION(NAME, upper)(string);
+  CGRAPH_ASSERT(0 == strcmp(string->data, "HELLO"), "upper");
+  TEST_STRING(string, "hELLO wORLD");
+  FUNCTION(NAME, capitalized)(string);
+  CGRAPH_ASSERT(0 == strcmp(string->data, "Hello world"), "capitalized");
+
+  TEST_STRING(string, "abcde");
+  FUNCTION(NAME, rol)(string, 2);
+  CGRAPH_ASSERT(0 == strcmp(string->data, "cdeab"), "rol");
+  FUNCTION(NAME, ror)(string, 2);
+  CGRAPH_ASSERT(0 == strcmp(string->data, "abcde"), "ror");
+  TEST_STRING(string, "abcdef");
+  FUNCTION(NAME, shr)(string, 2);
+  CGRAPH_ASSERT(4 == string->len && 0 == strcmp(string->data, "abcd"), "shr");
+
+  TEST_STRING(string, "hello\n");
+  FUNCTION(NAME, chomp)(string);
+  CGRAPH_ASSERT(5 == string->len && 0 == strcmp(string->data, "hello"),
+                "chomp");
+
+  TEST_STRING(string, "hello world!");
+  CGRAPH_ASSERT(FUNCTION(NAME, startswith)(string, "hello", 5), "startswith");
+  CGRAPH_ASSERT(!FUNCTION(NAME, startswith)(string, "world", 5),
+                "startswith false");
+  CGRAPH_ASSERT(FUNCTION(NAME, endswith)(string, "world!", 6), "endswith");
+  CGRAPH_ASSERT(!FUNCTION(NAME, endswith)(string, "hello", 5),
+                "endswith false");
+  CGRAPH_ASSERT(FUNCTION(NAME, startswithc)(string, 'h'), "startswithc");
+  CGRAPH_ASSERT(FUNCTION(NAME, endswithc)(string, '!'), "endswithc");
+  CGRAPH_ASSERT(!FUNCTION(NAME, startswithc)(string, 'o'), "startswithc false");
+  CGRAPH_ASSERT(!FUNCTION(NAME, endswithc)(string, 'o'), "endswithc false");
+
+  TEST_STRING(string, "abc");
+  CGRAPH_ASSERT(FUNCTION(NAME, isalpha)(string), "isalpha");
+  CGRAPH_ASSERT(!FUNCTION(NAME, isdigit)(string), "isalpha not digit");
+  TEST_STRING(string, "123");
+  CGRAPH_ASSERT(FUNCTION(NAME, isdigit)(string), "isdigit");
+  TEST_STRING(string, " \t");
+  CGRAPH_ASSERT(FUNCTION(NAME, isspace)(string), "isspace");
+
+  TEST_STRING(string, "hello");
+  CGRAPH_ASSERT(FUNCTION(NAME, initf)(string, "%ld", 99) == string, "initf");
+  CGRAPH_ASSERT(0 == strcmp(string->data, "99"), "initf data");
+
+  TEST_STRING(lhs, "99");
+  TEST_STRING(rhs, "99");
+  result = FUNCTION(NAME, mul)(lhs, rhs, result);
+  CGRAPH_ASSERT(0 == strcmp(result->data, "9801"), "mul");
+
+  shifted = FUNCTION(NAME, calloc)(ID, 64);
+  CGRAPH_ASSERT(NULL != shifted, "shifted allocation");
+  if (NULL != shifted) {
+    TEST_STRING(shifted, "abcdef");
+    FUNCTION(NAME, shl)(shifted, 2);
+    CGRAPH_ASSERT(4 == shifted->len && 0 == strcmp(shifted->data, "cdef"),
+                  "shl");
+    FUNCTION(NAME, free)(shifted);
+  }
+
+  TEST_STRING(string, "abc");
+  string = FUNCTION(NAME, realloc)(string, DATA_ID, string->size, 512, &error);
+  CGRAPH_ASSERT(CGRAPH_FALSE == error, "realloc error");
+  if (CGRAPH_FALSE == error) {
+    CGRAPH_ASSERT(3 == string->len && 0 == strcmp(string->data, "abc"),
+                  "realloc preserves data");
+    CGRAPH_ASSERT(512 <= string->size, "realloc grows capacity");
+  }
+
+  FUNCTION(NAME, free)(result);
+  FUNCTION(NAME, free)(rhs);
+  FUNCTION(NAME, free)(lhs);
   FUNCTION(NAME, free)(string);
-  FUNCTION(NAME, free)
-  (string1);
-  FUNCTION(NAME, free)
-  (string2);
-
-  return 0;
+  return CGRAPH_ASSERT_SUMMARY();
 }
+
+#undef TEST_STRING

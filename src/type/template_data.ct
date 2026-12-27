@@ -27,7 +27,15 @@ __INLINE__ static void *FUNCTION(NAME, _update)(void *cthis,
 #endif /**< __STDC_VERSION__ */
     _cthis->data[_cthis->len] = DATA_END;
 #ifdef TYPE_BITSET
-    BITSET_BITPOS_UPDATE(_cthis, BITSET_BITPOS(_cthis));
+    if (0 < _cthis->len) {
+      BITSET_BITPOS_UPDATE(_cthis, BITSET_BITPOS(_cthis));
+    } else {
+      /** no data yet: use a complete byte as the default metadata */
+      BITSET_BITPOS(_cthis) = 0;
+      BITSET_BITNUM(_cthis) = DATA_BITS;
+      BITSET_HALF(_cthis) = DATA_BITS - 4;
+      BITSET_GTHALF(_cthis) = CGRAPH_TRUE;
+    }
 #endif
   }
 #endif
@@ -166,6 +174,17 @@ TYPE *FUNCTION(NAME, init)(TYPE *cthis, const TYPE *data,
       cthis->data = cgraph_memcpy(cthis->data, data->data,
                                   FUNCTION(NAME, msize)(DATA_ID, _len));
       cthis = FUNCTION(NAME, _update)(cthis, DATA_ID, _len, _len);
+#ifdef TYPE_BITSET
+      /** the generic update keeps the metadata of cthis, so copy the bit
+       *  metadata from the source when the complete data is copied */
+      if ((0 < cthis->len) && (_len == data->len)) {
+        BITSET_BITPOS(cthis) = BITSET_BITPOS(data);
+        BITSET_BITNUM(cthis) = BITSET_BITNUM(data);
+        BITSET_HALF(cthis) = BITSET_HALF(data);
+        BITSET_GTHALF(cthis) = BITSET_GTHALF(data);
+        BITSET_BITPOS_UPDATE(cthis, BITSET_BITPOS(cthis));
+      }
+#endif
     }
   }
 
@@ -249,8 +268,7 @@ __INLINE__ cgraph_int_t FUNCTION(NAME, cmpsignbit)(const TYPE x, const TYPE y) {
 }
 
 /**
- * @brief
- *
+ * @brief effective data length limited by the available buffer size
  */
 #ifdef TYPE_WITH_DATA
 __INLINE__ cgraph_size_t FUNCTION(NAME, minoflen)(const TYPE *cthis,
@@ -308,6 +326,11 @@ TYPE *FUNCTION(NAME, one)(TYPE *cthis) {
 TYPE *FUNCTION(NAME, ones)(TYPE *cthis) {
   if (NULL != cthis) {
     cgraph_memset(cthis->data, DATA_ONES, cthis->len);
+#ifdef TYPE_BITSET
+    if (0 < cthis->len) {
+      CGRAPH_DATA(cthis, cthis->len - 1) &= BITSET_GET_RMASK1(cthis);
+    }
+#endif
   }
 
   return cthis;
@@ -319,6 +342,11 @@ TYPE *FUNCTION(NAME, rand)(TYPE *cthis) {
     for (i = 0; i < cthis->len; i++) {
       cthis->data[i] = cgraph_rand32_uniform(DATA_MIN, DATA_MAX + 1);
     }
+#ifdef TYPE_BITSET
+    if (0 < cthis->len) {
+      BITSET_BITPOS_UPDATE(cthis, BITSET_BITPOS(cthis));
+    }
+#endif
 #if defined(TYPE_BIGNUM) || defined(TYPE_BIGINT)
     cthis->postive = cgraph_rand_bool();
 #if defined(TYPE_BIGNUM)
@@ -351,6 +379,11 @@ TYPE *FUNCTION(NAME, max)(TYPE *cthis) {
   if (NULL != cthis) {
     cthis->len = ((0 < cthis->len) ? cthis->len : cthis->size);
     cgraph_memset(cthis->data, DATA_MAX, cthis->len);
+#ifdef TYPE_BITSET
+    if (0 < cthis->len) {
+      CGRAPH_DATA(cthis, cthis->len - 1) &= BITSET_GET_RMASK1(cthis);
+    }
+#endif
 #if defined(TYPE_BIGINT) || defined(TYPE_BIGNUM)
     cthis->postive = CGRAPH_TRUE;
 #ifdef TYPE_BIGNUM

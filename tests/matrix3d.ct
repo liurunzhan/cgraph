@@ -1,13 +1,22 @@
+#include <stdio.h>
+#include "cgraph_assert.h"
+
 int main(int argc, char *argv[]) {
-  /*
-TYPE *matrix = FUNCTION(NAME, calloc)(CGRAPH_INT8_T, 200);
-fprintf(stdout, "len : %ld size : %ld\n", matrix->len, matrix->size);
-fprintf(stdout, "index_i : %ld index_j : %ld index_k : %ld\n",
-    matrix->index_i, matrix->index_j, matrix->index_k);
-FUNCTION(NAME, free)(matrix);
-*/
-  cgraph_file_fprintfln(stdout, "check 3d-matrix apis");
+  CGRAPH_ASSERT_BEGIN(STRING(NAME));
+  TYPE *matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 2, 3, 4);
+  (void)argc;
+  (void)argv;
+
+  CGRAPH_ASSERT(NULL != matrix, "create");
+  if (NULL != matrix) {
+    CGRAPH_ASSERT((2 == matrix->index_i) && (3 == matrix->index_j) &&
+                  (4 == matrix->index_k) && (24 == matrix->len) &&
+                  (24 <= matrix->size),
+                  "3d-matrix metadata");
+    CGRAPH_ASSERT(NULL != matrix->data, "3d-matrix data");
+    FUNCTION(NAME, free)(matrix);
+  }
   FUNCTION(NAME, details)();
 
-  return 0;
+  return CGRAPH_ASSERT_SUMMARY();
 }

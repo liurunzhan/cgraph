@@ -8,156 +8,202 @@
 #define CGRAPH_CBUF_PTR cgraph_cbuf_ptr
 #include "template_cbuf.ct"
 
-/** functions that users should keep  */
-static cgraph_bool_t FUNCTION(NAME, _datgt)(DATA_TYPE *xd, DATA_TYPE *yd,
-                                            const cgraph_size_t len);
-static cgraph_bool_t FUNCTION(NAME, _datge)(DATA_TYPE *xd, DATA_TYPE *yd,
-                                            const cgraph_size_t len);
-static DATA_TYPE *FUNCTION(NAME, _datmul)(DATA_TYPE *xd, DATA_TYPE y,
-                                          DATA_TYPE *zd,
-                                          const cgraph_size_t len);
-static TYPE *FUNCTION(NAME, _datadd)(TYPE *x, TYPE *y, TYPE *z);
-static TYPE *FUNCTION(NAME, _datsub)(TYPE *x, TYPE *y, TYPE *z);
-static TYPE *FUNCTION(NAME, _datadd1)(TYPE *cthis);
-static TYPE *FUNCTION(NAME, _datsub1)(TYPE *cthis);
-
-static cgraph_bool_t FUNCTION(NAME, _datgt)(DATA_TYPE *xd, DATA_TYPE *yd,
-                                            const cgraph_size_t len) {
-  cgraph_bool_t flag = CGRAPH_FALSE;
-  cgraph_size_t i = 0;
-  for (; (i < len) && (*xd == *yd); i++, xd--, yd--) {
+/** effective magnitude length (most-significant zero bytes are ignored) */
+static cgraph_size_t FUNCTION(NAME, _maglen)(const TYPE *x) {
+  cgraph_size_t len = ((NULL != x) && (0 < x->len)) ? x->len : 0;
+  while ((1 < len) && (DATA_ZERO == x->data[len - 1])) {
+    len -= 1;
   }
-  if (*xd > *yd) {
-    flag = CGRAPH_TRUE;
+
+  return len;
+}
+
+static cgraph_bool_t FUNCTION(NAME, _magzero)(const TYPE *x) {
+  cgraph_bool_t flag = CGRAPH_TRUE;
+  cgraph_size_t i;
+  if ((NULL != x) && (0 < x->len)) {
+    for (i = 0; i < x->len; i++) {
+      if (DATA_ZERO != x->data[i]) {
+        flag = CGRAPH_FALSE;
+        break;
+      }
+    }
   }
 
   return flag;
 }
 
-static cgraph_bool_t FUNCTION(NAME, _datge)(DATA_TYPE *xd, DATA_TYPE *yd,
-                                            const cgraph_size_t len) {
-  return CGRAPH_NTEST(FUNCTION(NAME, _datgt)(yd, xd, len));
-}
-
-static DATA_TYPE *FUNCTION(NAME, _datmul)(DATA_TYPE *xd, DATA_TYPE y,
-                                          DATA_TYPE *zd,
-                                          const cgraph_size_t len) {
-  DATA_TYPE *xd_end = xd + len, *zd_end = zd + len + 1;
-  cgraph_int32_t sum, carry = 0;
-  CGRAPH_LOOP(i, 0, len)
-  sum = carry + *(xd_end--) * y;
-  *(zd_end--) = sum & DATA_MAX;
-  carry = sum >> DATA_BITS;
-  CGRAPH_LOOP_END
-  *zd_end = carry;
-
-  return zd;
-}
-
-static TYPE *FUNCTION(NAME, _datadd)(TYPE *x, TYPE *y, TYPE *z) {
-  cgraph_size_t i, len = CGRAPH_MIN(x->len, y->len);
-  DATA_TYPE carry = 0, *xd = CGRAPH_DATA_HADDR(x), *yd = CGRAPH_DATA_HADDR(y),
-            *zd = CGRAPH_DATA_HADDR(z);
-  cgraph_int_t sum;
-  for (i = 0; i < len; i++, xd++, yd++, zd++) {
-    sum = (*xd + *yd + carry);
-    *zd = sum & DATA_MASK;
-    carry = sum >> DATA_BITS;
-  }
-  for (; i < x->len; i++, xd++, zd++) {
-    sum = (*xd + carry);
-    *zd = sum & DATA_MASK;
-    carry = sum >> DATA_BITS;
-  }
-  for (; i < y->len; i++, yd++, zd++) {
-    sum = (*yd + carry);
-    *zd = sum & DATA_MASK;
-    carry = sum >> DATA_BITS;
-  }
-  if (0 != carry) {
-    *zd = carry;
-    z->len = i + 1;
+/** compare the magnitudes of x and y: -1 for x<y, 0 for equal, 1 for x>y */
+static cgraph_int_t FUNCTION(NAME, _magcmp)(const TYPE *x, const TYPE *y) {
+  cgraph_int_t res = 0;
+  cgraph_size_t lx = FUNCTION(NAME, _maglen)(x),
+                ly = FUNCTION(NAME, _maglen)(y), i;
+  if (lx != ly) {
+    res = (lx < ly) ? -1 : 1;
   } else {
-    z->len = i;
+    for (i = lx; 0 < i; i--) {
+      if (x->data[i - 1] != y->data[i - 1]) {
+        res = (x->data[i - 1] < y->data[i - 1]) ? -1 : 1;
+        break;
+      }
+    }
   }
+
+  return res;
+}
+
+static TYPE *FUNCTION(NAME, _setzero)(TYPE *z) {
+  z->data[0] = DATA_ZERO;
+  z->len = 1;
+  z->postive = CGRAPH_TRUE;
 
   return z;
 }
 
-static TYPE *FUNCTION(NAME, _datsub)(TYPE *x, TYPE *y, TYPE *z) {
-  cgraph_size_t i, len = CGRAPH_MIN(x->len, y->len);
-  DATA_TYPE carry = 0, *xd = CGRAPH_DATA_HADDR(x), *yd = CGRAPH_DATA_HADDR(y),
-            *zd = CGRAPH_DATA_HADDR(z);
-  cgraph_int_t sum;
-  DATA_TYPE *_xd = xd, *_yd = yd;
-  if ((x->len < y->len) ||
-      ((x->len == y->len) && FUNCTION(NAME, _datgt)(yd, xd, x->len))) {
-    _xd = yd;
-    _yd = xd;
-    z->postive = y->postive;
-  }
-  for (i = 0; i < len; i++, _xd++, _yd++, zd++) {
-    sum = *_xd - carry - *_yd;
-    if (0 > sum) {
-      *zd = DATA_MAX + 1 + sum;
-      carry = 1;
-    } else {
-      *zd = sum;
-      carry = 0;
+/** add the magnitudes of x and y into z (z capacity >= max len + 1) */
+static TYPE *FUNCTION(NAME, _magadd)(const TYPE *x, const TYPE *y, TYPE *z) {
+  cgraph_size_t i, lx = (NULL != x) ? x->len : 0,
+                ly = (NULL != y) ? y->len : 0, len = CGRAPH_MAX(lx, ly);
+  cgraph_int_t sum, carry = 0;
+  for (i = 0; i < len; i++) {
+    sum = carry;
+    if (i < lx) {
+      sum += x->data[i];
     }
-  }
-  for (z->size--; i < z->size; i++, _xd++, zd++) {
-    sum = *_xd - carry;
-    if (0 > sum) {
-      *zd = DATA_MAX + 1 + sum;
-      carry = 1;
-    } else {
-      *zd = sum;
-      carry = 0;
+    if (i < ly) {
+      sum += y->data[i];
     }
+    z->data[i] = (DATA_TYPE)(sum & DATA_MASK);
+    carry = sum >> DATA_BITS;
   }
-  z->len = i;
-  while ((DATA_ZERO == *(--zd)) && (1 < z->len)) {
-    z->len -= 1;
+  z->len = len;
+  if (0 != carry) {
+    z->data[len] = (DATA_TYPE)carry;
+    z->len += 1;
   }
+  z->postive = CGRAPH_TRUE;
+  FUNCTION(NAME, fmt)(z);
 
   return z;
 }
 
-static TYPE *FUNCTION(NAME, _datadd1)(TYPE *cthis) {
-  cgraph_int_t carry = 1, sum;
-  DATA_TYPE *xd = CGRAPH_DATA_HADDR(cthis);
-  CGRAPH_LOOP(i, 0, cthis->len)
-  sum = *xd + carry;
-  *(xd++) = sum & DATA_MASK;
-  carry = sum >> DATA_BITS;
-  CGRAPH_LOOP_END
-  if (0 != carry) {
-    *xd = carry;
-    cthis->len += 1;
+/** subtract the magnitude of y from x (|x| >= |y|) into z */
+static TYPE *FUNCTION(NAME, _magsub)(const TYPE *x, const TYPE *y, TYPE *z) {
+  cgraph_size_t i, lx = x->len, ly = y->len;
+  cgraph_int_t borrow = 0, diff;
+  for (i = 0; i < lx; i++) {
+    diff = (cgraph_int_t)((i < lx) ? x->data[i] : DATA_ZERO) - borrow -
+           (cgraph_int_t)((i < ly) ? y->data[i] : DATA_ZERO);
+    if (0 > diff) {
+      diff += (cgraph_int_t)(DATA_MAX + 1);
+      borrow = 1;
+    } else {
+      borrow = 0;
+    }
+    z->data[i] = (DATA_TYPE)diff;
   }
+  z->len = lx;
+  z->postive = CGRAPH_TRUE;
+  FUNCTION(NAME, fmt)(z);
 
-  return cthis;
+  return z;
 }
 
-static TYPE *FUNCTION(NAME, _datsub1)(TYPE *cthis) {
-  cgraph_int_t carry = -1, sum;
-  DATA_TYPE *xd = CGRAPH_DATA_HADDR(cthis);
-  CGRAPH_LOOP(i, 0, cthis->len)
-  sum = *xd + carry;
-  if (0 > sum) {
-    *(xd++) = DATA_MAX + sum + 1;
-    carry = -1;
-  } else {
-    *(xd++) = sum;
+/** multiply the magnitudes of x and y into z (z capacity >= len(x)+len(y)) */
+static TYPE *FUNCTION(NAME, _magmul)(const TYPE *x, const TYPE *y, TYPE *z) {
+  cgraph_size_t i, j, k, lx = x->len, ly = y->len, len = lx + ly;
+  cgraph_int_t sum, carry;
+  cgraph_memset(z->data, DATA_ZERO, len);
+  for (i = 0; i < lx; i++) {
     carry = 0;
+    for (j = 0; j < ly; j++) {
+      sum = z->data[i + j] + x->data[i] * y->data[j] + carry;
+      z->data[i + j] = (DATA_TYPE)(sum & DATA_MASK);
+      carry = sum >> DATA_BITS;
+    }
+    for (k = i + ly; (0 < carry) && (k < len); k++) {
+      sum = z->data[k] + carry;
+      z->data[k] = (DATA_TYPE)(sum & DATA_MASK);
+      carry = sum >> DATA_BITS;
+    }
   }
-  CGRAPH_LOOP_END
-  if ((DATA_ZERO == *xd) && (1 < cthis->len)) {
-    cthis->len -= 1;
-  }
+  z->len = len;
+  z->postive = CGRAPH_TRUE;
+  FUNCTION(NAME, fmt)(z);
 
-  return cthis;
+  return z;
+}
+
+/** divide the magnitude of x by y into q and/or r (q capacity >= len(x)) */
+static cgraph_bool_t FUNCTION(NAME, _magdiv)(const TYPE *x, const TYPE *y,
+                                             TYPE *q, TYPE *r) {
+  cgraph_size_t lx = FUNCTION(NAME, _maglen)(x),
+                ly = FUNCTION(NAME, _maglen)(y), i, k;
+  DATA_TYPE *rem = (DATA_TYPE *)cgraph_calloc(ly + 1);
+  if (NULL == rem) {
+    return CGRAPH_FALSE;
+  }
+  if (NULL != q) {
+    cgraph_memset(q->data, DATA_ZERO, lx);
+    q->len = lx;
+    q->postive = CGRAPH_TRUE;
+  }
+  for (i = lx; 0 < i; i--) {
+    DATA_TYPE digit = 0;
+    for (k = ly; 0 < k; k--) {
+      rem[k] = rem[k - 1];
+    }
+    rem[0] = x->data[i - 1];
+    while (CGRAPH_TRUE) {
+      cgraph_int_t cmp = 0;
+      for (k = ly; 0 <= k; k--) {
+        DATA_TYPE yk = (k < ly) ? y->data[k] : DATA_ZERO;
+        if (rem[k] != yk) {
+          cmp = (rem[k] < yk) ? -1 : 1;
+          break;
+        }
+      }
+      if (0 > cmp) {
+        break;
+      }
+      /** rem -= y */
+      for (k = 0; k <= ly; k++) {
+        cgraph_int_t diff = (cgraph_int_t)rem[k] -
+                            (cgraph_int_t)((k < ly) ? y->data[k] : DATA_ZERO);
+        if (0 > diff) {
+          cgraph_size_t t = k + 1;
+          rem[k] = (DATA_TYPE)(diff + (cgraph_int_t)(DATA_MAX + 1));
+          while ((t <= ly) && (DATA_ZERO == rem[t])) {
+            rem[t] = DATA_MAX;
+            t++;
+          }
+          if (t <= ly) {
+            rem[t] -= 1;
+          }
+        } else {
+          rem[k] = (DATA_TYPE)diff;
+        }
+      }
+      digit += 1;
+    }
+    if (NULL != q) {
+      q->data[i - 1] = digit;
+    }
+  }
+  if (NULL != q) {
+    FUNCTION(NAME, fmt)(q);
+  }
+  if (NULL != r) {
+    r->len = (0 < ly) ? ly : 1;
+    for (k = 0; k < r->len; k++) {
+      r->data[k] = rem[k];
+    }
+    r->postive = CGRAPH_TRUE;
+    FUNCTION(NAME, fmt)(r);
+  }
+  cgraph_free(rem);
+
+  return CGRAPH_TRUE;
 }
 
 /** template module */
@@ -398,12 +444,23 @@ TYPE *FUNCTION(NAME, add)(const TYPE *x, const TYPE *y, TYPE *z) {
     cgraph_size_t size = CGRAPH_MAX(x->len, y->len) + 1;
     cgraph_bool_t error = CGRAPH_FALSE;
     z = FUNCTION(NAME, realloc)(z, DATA_ID, CGRAPH_SIZE(z), size, &error);
-    if (CGRAPH_FALSE == error) {
-      z->postive = x->postive;
+    if ((NULL != z) && (CGRAPH_FALSE == error)) {
       if (x->postive == y->postive) {
-
+        FUNCTION(NAME, _magadd)(x, y, z);
+        z->postive = x->postive;
       } else {
+        cgraph_int_t cmp = FUNCTION(NAME, _magcmp)(x, y);
+        if (0 == cmp) {
+          FUNCTION(NAME, _setzero)(z);
+        } else if (0 < cmp) {
+          FUNCTION(NAME, _magsub)(x, y, z);
+          z->postive = x->postive;
+        } else {
+          FUNCTION(NAME, _magsub)(y, x, z);
+          z->postive = y->postive;
+        }
       }
+      FUNCTION(NAME, fmt)(z);
     }
   }
 
@@ -412,23 +469,39 @@ TYPE *FUNCTION(NAME, add)(const TYPE *x, const TYPE *y, TYPE *z) {
 
 TYPE *FUNCTION(NAME, add1)(TYPE *cthis) {
   if (NULL != cthis) {
-    DATA_TYPE *xd = CGRAPH_DATA_HADDR(cthis), carry = 1;
-    cgraph_int_t sum = 0;
+    cgraph_size_t i;
+    cgraph_int_t carry = 1, sum;
     if (CGRAPH_TRUE == cthis->postive) {
-
-    } else {
-      CGRAPH_LOOP(i, 0, cthis->len)
-      sum = *xd - carry;
-      if (0 > sum) {
-        *(xd++) = DATA_MAX + sum + 1;
-        carry = 1;
-      } else {
-        *(xd++) = sum;
-        carry = 0;
+      for (i = 0; (i < cthis->len) && (1 == carry); i++) {
+        sum = cthis->data[i] + carry;
+        cthis->data[i] = (DATA_TYPE)(sum & DATA_MASK);
+        carry = sum >> DATA_BITS;
       }
-      CGRAPH_LOOP_END
-      if ((DATA_ZERO == *xd) && (1 < cthis->len)) {
-        cthis->len -= 1;
+      if (0 < carry) {
+        cgraph_size_t old_len = cthis->len;
+        cgraph_bool_t error = CGRAPH_FALSE;
+        cthis = FUNCTION(NAME, realloc)(cthis, DATA_ID, cthis->size,
+                                        old_len + 1, &error);
+        if ((NULL != cthis) && (CGRAPH_FALSE == error)) {
+          cthis->data[old_len] = (DATA_TYPE)carry;
+          cthis->len = old_len + 1;
+        }
+      }
+    } else {
+      if (CGRAPH_TRUE == FUNCTION(NAME, _magzero)(cthis)) {
+        FUNCTION(NAME, _setzero)(cthis);
+      } else {
+        i = 0;
+        while ((i < cthis->len) && (1 == carry)) {
+          if (DATA_ZERO != cthis->data[i]) {
+            cthis->data[i] -= 1;
+            carry = 0;
+          } else {
+            cthis->data[i] = DATA_MAX;
+            i++;
+          }
+        }
+        FUNCTION(NAME, fmt)(cthis);
       }
     }
   }
@@ -437,21 +510,55 @@ TYPE *FUNCTION(NAME, add1)(TYPE *cthis) {
 }
 
 TYPE *FUNCTION(NAME, sub)(const TYPE *x, const TYPE *y, TYPE *z) {
-  FUNCTION(NAME, opp)((TYPE *)y);
-  FUNCTION(NAME, add)(x, y, z);
-  FUNCTION(NAME, opp)((TYPE *)y);
+  TYPE ny;
+  TYPE *res = z;
+  if ((NULL != x) && (NULL != y)) {
+    ny = *y;
+    ny.postive =
+        (CGRAPH_TRUE == y->postive) ? CGRAPH_FALSE : CGRAPH_TRUE;
+    res = FUNCTION(NAME, add)(x, &ny, z);
+  }
 
-  return z;
+  return res;
 }
 
 TYPE *FUNCTION(NAME, sub1)(TYPE *cthis) {
   if (NULL != cthis) {
-    DATA_TYPE *xd = CGRAPH_DATA_HADDR(cthis), carry = 0;
-    cgraph_int_t sum = 0;
-    cgraph_size_t i = 0;
+    cgraph_size_t i;
+    cgraph_int_t borrow = 1;
     if (CGRAPH_TRUE == cthis->postive) {
-
+      if (CGRAPH_TRUE == FUNCTION(NAME, _magzero)(cthis)) {
+        cthis->data[0] = DATA_ONE;
+        cthis->len = 1;
+        cthis->postive = CGRAPH_FALSE;
+      } else {
+        for (i = 0; (i < cthis->len) && (1 == borrow); i++) {
+          if (DATA_ZERO != cthis->data[i]) {
+            cthis->data[i] -= 1;
+            borrow = 0;
+          } else {
+            cthis->data[i] = DATA_MAX;
+          }
+        }
+        FUNCTION(NAME, fmt)(cthis);
+      }
     } else {
+      cgraph_int_t carry = 1, sum;
+      for (i = 0; (i < cthis->len) && (1 == carry); i++) {
+        sum = cthis->data[i] + carry;
+        cthis->data[i] = (DATA_TYPE)(sum & DATA_MASK);
+        carry = sum >> DATA_BITS;
+      }
+      if (0 < carry) {
+        cgraph_size_t old_len = cthis->len;
+        cgraph_bool_t error = CGRAPH_FALSE;
+        cthis = FUNCTION(NAME, realloc)(cthis, DATA_ID, cthis->size,
+                                        old_len + 1, &error);
+        if ((NULL != cthis) && (CGRAPH_FALSE == error)) {
+          cthis->data[old_len] = (DATA_TYPE)carry;
+          cthis->len = old_len + 1;
+        }
+      }
     }
   }
 
@@ -460,25 +567,13 @@ TYPE *FUNCTION(NAME, sub1)(TYPE *cthis) {
 
 TYPE *FUNCTION(NAME, mul)(const TYPE *x, const TYPE *y, TYPE *z) {
   if ((NULL != x) && (NULL != y)) {
-    cgraph_size_t _len = x->len + y->len;
+    cgraph_size_t len = FUNCTION(NAME, _maglen)(x) + FUNCTION(NAME, _maglen)(y);
     cgraph_bool_t error = CGRAPH_FALSE;
-    z = FUNCTION(NAME, realloc)(z, DATA_ID, CGRAPH_SIZE(z), _len, &error);
-    if (CGRAPH_FALSE == error) {
-      cgraph_size_t i = 0, j;
-      cgraph_int32_t sum, carry;
-      DATA_TYPE *xd = CGRAPH_DATA_HADDR(x), *yd, *zd;
+    z = FUNCTION(NAME, realloc)(z, DATA_ID, CGRAPH_SIZE(z), len, &error);
+    if ((NULL != z) && (CGRAPH_FALSE == error)) {
+      FUNCTION(NAME, _magmul)(x, y, z);
       z->postive = CGRAPH_TEST(x->postive == y->postive);
-      z->len = _len;
-      cgraph_memset(z->data, DATA_ZERO, z->len);
-      for (; i < x->len; i++, xd++) {
-        for (carry = 0, j = 0, yd = CGRAPH_DATA_HADDR(y), zd = &(z->data[i]);
-             j < y->len; j++, yd++, zd++) {
-          sum = *zd + (*xd) * (*yd) + carry;
-          *zd = sum & DATA_MASK;
-          carry = sum >> DATA_BITS;
-        }
-        *zd = carry;
-      }
+      FUNCTION(NAME, fmt)(z);
     }
   }
 
@@ -490,27 +585,14 @@ TYPE *FUNCTION(NAME, mul2)(TYPE *cthis) {
 }
 
 TYPE *FUNCTION(NAME, div)(const TYPE *x, const TYPE *y, TYPE *z) {
-  if ((NULL != x) && (NULL != y)) {
-    if ((x->len < y->len) ||
-        ((x->len == y->len) &&
-         FUNCTION(NAME, _datgt)(&y->data[y->len - 1], &x->data[x->len - 1],
-                                x->len))) {
-      cgraph_bool_t error = CGRAPH_FALSE;
-      z = FUNCTION(NAME, realloc)(z, DATA_ID, CGRAPH_SIZE(z), 1, &error);
-      if (CGRAPH_FALSE == error) {
-        z->data[0] = 0;
-        z->len = 1;
-        z->postive = CGRAPH_TRUE;
-      }
-    } else {
-      DATA_TYPE *xd = CGRAPH_DATA_TADDR(x), *yd = CGRAPH_DATA_TADDR(y);
-      cgraph_bool_t error = CGRAPH_FALSE;
-      cgraph_size_t len = x->len - y->len + 1;
-      z = FUNCTION(NAME, realloc)(z, DATA_ID, CGRAPH_SIZE(z), len, &error);
-      if (CGRAPH_FALSE == error) {
-        DATA_TYPE *zd = &(z->data[len - 1]);
+  if ((NULL != x) && (NULL != y) && (CGRAPH_FALSE == FUNCTION(NAME, _magzero)(y))) {
+    cgraph_size_t len = FUNCTION(NAME, _maglen)(x);
+    cgraph_bool_t error = CGRAPH_FALSE;
+    z = FUNCTION(NAME, realloc)(z, DATA_ID, CGRAPH_SIZE(z), len, &error);
+    if ((NULL != z) && (CGRAPH_FALSE == error)) {
+      if (CGRAPH_TRUE == FUNCTION(NAME, _magdiv)(x, y, z, NULL)) {
         z->postive = CGRAPH_TEST(x->postive == y->postive);
-        z->len = len;
+        FUNCTION(NAME, fmt)(z);
       }
     }
   }
@@ -523,17 +605,14 @@ TYPE *FUNCTION(NAME, div2)(TYPE *cthis) {
 }
 
 TYPE *FUNCTION(NAME, mod)(const TYPE *x, const TYPE *y, TYPE *z) {
-  if ((NULL != x) && (NULL != y)) {
+  if ((NULL != x) && (NULL != y) && (CGRAPH_FALSE == FUNCTION(NAME, _magzero)(y))) {
+    cgraph_size_t len = FUNCTION(NAME, _maglen)(y);
     cgraph_bool_t error = CGRAPH_FALSE;
-    z = FUNCTION(NAME, realloc)(z, DATA_ID, CGRAPH_SIZE(z), x->len, &error);
-    if (CGRAPH_FALSE == error) {
-      z->postive = CGRAPH_TEST(x->postive == y->postive);
-      cgraph_memcpy(z->data, x->data, x->len);
-      z->len = x->len;
-      if ((x->len > y->len) ||
-          ((x->len == y->len) &&
-           FUNCTION(NAME, _datgt)(&x->data[x->len - 1], &y->data[y->len - 1],
-                                  x->len))) {
+    z = FUNCTION(NAME, realloc)(z, DATA_ID, CGRAPH_SIZE(z), len, &error);
+    if ((NULL != z) && (CGRAPH_FALSE == error)) {
+      if (CGRAPH_TRUE == FUNCTION(NAME, _magdiv)(x, y, NULL, z)) {
+        z->postive = x->postive;
+        FUNCTION(NAME, fmt)(z);
       }
     }
   }
@@ -543,30 +622,12 @@ TYPE *FUNCTION(NAME, mod)(const TYPE *x, const TYPE *y, TYPE *z) {
 
 cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
   cgraph_bool_t flag = CGRAPH_FALSE;
-  if ((NULL != x) && (NULL != y) && (x->postive == y->postive)) {
-    cgraph_size_t len = CGRAPH_MIN(x->len, y->len), i;
-    DATA_TYPE *xd = CGRAPH_DATA_TADDR(x), *yd = CGRAPH_DATA_TADDR(y);
-    for (flag = CGRAPH_TRUE, i = x->len; i > len; i--, xd--) {
-      if (DATA_ZERO != *xd) {
-        flag = CGRAPH_FALSE;
-        break;
-      }
-    }
-    if (CGRAPH_TRUE == flag) {
-      for (i = y->len; i > len; i--, yd--) {
-        if (DATA_ZERO != *yd) {
-          flag = CGRAPH_FALSE;
-          break;
-        }
-      }
-      if (CGRAPH_TRUE == flag) {
-        for (; i > 0; i--, xd--, yd--) {
-          if (*xd != *yd) {
-            flag = CGRAPH_FALSE;
-            break;
-          }
-        }
-      }
+  if ((NULL != x) && (NULL != y)) {
+    if ((CGRAPH_TRUE == FUNCTION(NAME, _magzero)(x)) &&
+        (CGRAPH_TRUE == FUNCTION(NAME, _magzero)(y))) {
+      flag = CGRAPH_TRUE;
+    } else if (x->postive == y->postive) {
+      flag = CGRAPH_TEST(0 == FUNCTION(NAME, _magcmp)(x, y));
     }
   } else if ((NULL == x) && (NULL == y)) {
     flag = CGRAPH_TRUE;
@@ -578,38 +639,19 @@ cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
 cgraph_bool_t FUNCTION(NAME, gt)(const TYPE *x, const TYPE *y) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if ((NULL != x) && (NULL != y)) {
-    if (x->postive == y->postive) {
-      cgraph_size_t len = CGRAPH_MIN(x->len, y->len), i;
-      DATA_TYPE *xd = CGRAPH_DATA_TADDR(x), *yd = CGRAPH_DATA_TADDR(y);
-      for (i = x->len; i > len; i--, xd--) {
-        if (DATA_ZERO != *xd) {
-          flag = CGRAPH_TRUE;
-          break;
-        }
-      }
-      if (CGRAPH_FALSE == flag) {
-        for (i = y->len; i > len; i--, yd--) {
-          if (DATA_ZERO != *yd) {
-            break;
-          }
-        }
-        if (i <= len) {
-          for (; (*xd == *yd) && (i >= 0); i--, xd--, yd--) {
-          }
-          if (*xd > *yd) {
-            flag = CGRAPH_TRUE;
-          } else if ((*xd == *yd) && (i < 0)) {
-            flag = CGRAPH_LX;
-          }
-        }
-      }
-      if (CGRAPH_FALSE == x->postive) {
-        flag = (CGRAPH_LX == flag) ? CGRAPH_FALSE : CGRAPH_NTEST(flag);
-      }
-    } else if (CGRAPH_TRUE == x->postive) {
-      flag = CGRAPH_TRUE;
+    cgraph_bool_t xneg = (CGRAPH_FALSE == x->postive) &&
+                         (CGRAPH_FALSE == FUNCTION(NAME, _magzero)(x));
+    cgraph_bool_t yneg = (CGRAPH_FALSE == y->postive) &&
+                         (CGRAPH_FALSE == FUNCTION(NAME, _magzero)(y));
+    cgraph_int_t cmp;
+    if (xneg != yneg) {
+      flag = (CGRAPH_TRUE == yneg) ? CGRAPH_TRUE : CGRAPH_FALSE;
+    } else {
+      cmp = FUNCTION(NAME, _magcmp)(x, y);
+      flag = (CGRAPH_TRUE == xneg) ? CGRAPH_TEST(0 > cmp)
+                                   : CGRAPH_TEST(0 < cmp);
     }
-  } else if ((NULL != x) && (NULL == y)) {
+  } else if (NULL != x) {
     flag = CGRAPH_TRUE;
   }
 

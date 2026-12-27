@@ -1,6 +1,6 @@
 /**
  * @file cgraph_template_float.ht
- * @brief the common apis of float point number
+ * @brief the common apis of floating-point numbers
  * @author liurunzhan
  * @email liurunzhan@sina.com
  * @package cgraph
@@ -14,9 +14,9 @@
 #if __STDC_VERSION__ >= 199901L
 #define DATA_TEST(a) isnormal((a))
 #define DATA_ISNAN(a) isnan((a))
-#define DATA_ISPINF(a) (isinf((a)) > 0)
-#define DATA_ISNINF(a) (isinf((a)) < 0)
-#define DATA_ISINF(a) isinf((a))
+#define DATA_ISPINF(a) (isinf((a)) && (0 < (a)))
+#define DATA_ISNINF(a) (isinf((a)) && (0 > (a)))
+#define DATA_ISINF(a) (0 != isinf((a)))
 #define DATA_ISPOS(a) (!signbit((a)))
 #define DATA_ISNEG(a) signbit((a))
 #else

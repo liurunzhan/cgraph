@@ -290,7 +290,7 @@ TYPE FUNCTION(NAME, rand0)(void) {
 }
 
 __INLINE__ cgraph_int_t FUNCTION(NAME, signbit0)(const TYPE cthis) {
-  return TIME_VALUE0(cthis) | (TIME_VALUE0(cthis) >> 31);
+  return (cgraph_int_t)((TIME_VALUE0(cthis) >> 31) & 1U);
 }
 
 cgraph_bool_t FUNCTION(NAME, check0)(const TYPE cthis) {
@@ -304,29 +304,11 @@ cgraph_bool_t FUNCTION(NAME, check0)(const TYPE cthis) {
 }
 
 cgraph_bool_t FUNCTION(NAME, iszero0)(const TYPE cthis) {
-  cgraph_bool_t flag = CGRAPH_FALSE;
-  if ((0 == TIME_SECOND(cthis)) && (0 == TIME_MINUTE(cthis))) {
-    if ((0 == TIME_HOUR(cthis)) && (0 == TIME_DAY(cthis))) {
-      if ((0 == TIME_MONTH(cthis)) && (0 == TIME_YEAR(cthis))) {
-        flag = CGRAPH_TRUE;
-      }
-    }
-  }
-
-  return flag;
+  return CGRAPH_TEST((0 == TIME_VALUE0(cthis)) && (0 == TIME_VALUE1(cthis)));
 }
 
 cgraph_bool_t FUNCTION(NAME, isone0)(const TYPE cthis) {
-  cgraph_bool_t flag;
-  if ((1 == TIME_SECOND(cthis)) && (0 == TIME_MINUTE(cthis))) {
-    if ((0 == TIME_HOUR(cthis)) && (0 == TIME_DAY(cthis))) {
-      if ((0 == TIME_MONTH(cthis)) && (0 == TIME_YEAR(cthis))) {
-        flag = CGRAPH_TRUE;
-      }
-    }
-  }
-
-  return flag;
+  return CGRAPH_TEST((1 == TIME_VALUE0(cthis)) && (0 == TIME_VALUE1(cthis)));
 }
 
 cgraph_bool_t FUNCTION(NAME, eq0)(const TYPE x, const TYPE y) {
@@ -369,27 +351,12 @@ cgraph_bool_t FUNCTION(NAME, le0)(const TYPE x, const TYPE y) {
 
 TYPE FUNCTION(NAME, add0i)(const TYPE x, const DATA_TYPE y) {
   TYPE res;
-  DATA_TYPE tmp = TIME_VALUE0(x) + y;
+  cgraph_uint64_t sum = (cgraph_uint64_t)TIME_VALUE0(x) + (cgraph_uint64_t)y;
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
-  TIME_VALUE0(res) = tmp;
-  if ((0 < TIME_VALUE0(x)) && (0 < y)) {
-    if (tmp < 0) {
-      TIME_VALUE0(res) = TIME_VALUE0(x) - DATA_MAX + y;
-      tmp = 1;
-    } else {
-      tmp = 0;
-    }
-  } else if ((0 > TIME_VALUE0(x)) && (0 > y)) {
-    if (tmp > 0) {
-      TIME_VALUE0(res) = TIME_VALUE0(x) + DATA_MAX - y;
-      tmp = -1;
-    } else {
-      tmp = 0;
-    }
-  } else {
-    tmp = 0;
-  }
-  TIME_VALUE1(res) = TIME_VALUE1(x) + tmp;
+  TIME_VALUE0(res) = (DATA_TYPE)(sum & DATA_MAX);
+  TIME_VALUE1(res) =
+      (DATA_TYPE)((TIME_VALUE1(x) + (cgraph_uint32_t)(sum >> DATA_BITS)) &
+                  DATA_MAX1);
 
   return res;
 }
@@ -427,27 +394,14 @@ TYPE FUNCTION(NAME, opp0)(const TYPE x) {
 
 TYPE FUNCTION(NAME, add0)(const TYPE x, const TYPE y) {
   TYPE res;
-  DATA_TYPE tmp = TIME_VALUE0(x) + TIME_VALUE0(y);
+  cgraph_uint64_t sum =
+      (cgraph_uint64_t)TIME_VALUE0(x) + (cgraph_uint64_t)TIME_VALUE0(y);
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
-  TIME_VALUE0(res) = tmp;
-  if ((0 < TIME_VALUE0(x)) && (0 < TIME_VALUE0(y))) {
-    if (tmp < 0) {
-      TIME_VALUE0(res) = TIME_VALUE0(x) - DATA_MAX + TIME_VALUE0(y);
-      tmp = 1;
-    } else {
-      tmp = 0;
-    }
-  } else if ((0 > TIME_VALUE0(x)) && (0 > TIME_VALUE0(y))) {
-    if (tmp > 0) {
-      TIME_VALUE0(res) = TIME_VALUE0(x) + DATA_MAX - TIME_VALUE0(y);
-      tmp = -1;
-    } else {
-      tmp = 0;
-    }
-  } else {
-    tmp = 0;
-  }
-  TIME_VALUE1(res) = TIME_VALUE1(x) + TIME_VALUE1(y) + tmp;
+  TIME_VALUE0(res) = (DATA_TYPE)(sum & DATA_MAX);
+  TIME_VALUE1(res) =
+      (DATA_TYPE)((TIME_VALUE1(x) + TIME_VALUE1(y) +
+                   (cgraph_uint32_t)(sum >> DATA_BITS)) &
+                  DATA_MAX1);
 
   return res;
 }
@@ -660,22 +614,27 @@ TYPE FUNCTION(NAME, rand1)(void) {
 }
 
 __INLINE__ cgraph_int_t FUNCTION(NAME, signbit1)(const TYPE cthis) {
-  return TIME_SECOND(cthis) | (TIME_SECOND(cthis) >> 6);
+  return (cgraph_int_t)((TIME_SECOND(cthis) >> 6) & 1U);
 }
 
 cgraph_bool_t FUNCTION(NAME, check1)(const TYPE cthis) {
   cgraph_bool_t flag = CGRAPH_TRUE;
+  cgraph_int_t month = (cgraph_int_t)(TIME_MONTH(cthis) << 27) >> 27,
+                day = (cgraph_int_t)(TIME_DAY(cthis) << 26) >> 26,
+                hour = (cgraph_int_t)(TIME_HOUR(cthis) << 26) >> 26,
+                minute = (cgraph_int_t)(TIME_MINUTE(cthis) << 25) >> 25,
+                second = (cgraph_int_t)(TIME_SECOND(cthis) << 25) >> 25;
   if (0 == TIME_YEAR(cthis)) {
     flag = CGRAPH_FALSE;
-  } else if ((-12 > TIME_MONTH(cthis)) || (12 < TIME_MONTH(cthis))) {
+  } else if ((-12 > month) || (12 < month)) {
     flag = CGRAPH_FALSE;
-  } else if (-31 > TIME_DAY(cthis)) {
+  } else if ((-31 > day) || (31 < day)) {
     flag = CGRAPH_FALSE;
-  } else if ((-24 > TIME_HOUR(cthis)) || (24 < TIME_HOUR(cthis))) {
+  } else if ((-24 > hour) || (24 < hour)) {
     flag = CGRAPH_FALSE;
-  } else if ((-60 > TIME_MINUTE(cthis)) || (60 < TIME_MINUTE(cthis))) {
+  } else if ((-60 > minute) || (60 < minute)) {
     flag = CGRAPH_FALSE;
-  } else if ((-60 > TIME_SECOND(cthis)) || (60 < TIME_SECOND(cthis))) {
+  } else if ((-60 > second) || (60 < second)) {
     flag = CGRAPH_FALSE;
   }
 
@@ -709,29 +668,13 @@ cgraph_bool_t FUNCTION(NAME, isone1)(const TYPE cthis) {
 }
 
 cgraph_bool_t FUNCTION(NAME, ismin0)(const TYPE cthis) {
-  cgraph_bool_t flag = CGRAPH_FALSE;
-  if ((0 == TIME_SECOND(cthis)) && (0 == TIME_MINUTE(cthis))) {
-    if ((0 == TIME_HOUR(cthis)) && (1 == TIME_DAY(cthis))) {
-      if ((1 == TIME_MONTH(cthis)) && (DATA_MIN == TIME_YEAR(cthis))) {
-        flag = CGRAPH_TRUE;
-      }
-    }
-  }
-
-  return flag;
+  return CGRAPH_TEST((DATA_MIN == TIME_VALUE0(cthis)) &&
+                     (DATA_MIN1 == TIME_VALUE1(cthis)));
 }
 
 cgraph_bool_t FUNCTION(NAME, ismax0)(const TYPE cthis) {
-  cgraph_bool_t flag = CGRAPH_FALSE;
-  if ((59 == TIME_SECOND(cthis)) && (59 == TIME_MINUTE(cthis))) {
-    if ((23 == TIME_HOUR(cthis)) && (31 == TIME_DAY(cthis))) {
-      if ((12 == TIME_MONTH(cthis)) && (DATA_MAX == TIME_YEAR(cthis))) {
-        flag = CGRAPH_TRUE;
-      }
-    }
-  }
-
-  return flag;
+  return CGRAPH_TEST((DATA_MAX == TIME_VALUE0(cthis)) &&
+                     (DATA_MAX1 == TIME_VALUE1(cthis)));
 }
 
 cgraph_bool_t FUNCTION(NAME, eq1)(const TYPE x, const TYPE y) {

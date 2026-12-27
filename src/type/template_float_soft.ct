@@ -1,16 +1,16 @@
 /**
- * software-defined float point numbers
- * IEEE Standard 754 for Binary Floating-Point Arithmetic
- * Refered from
+ * software-defined floating-point numbers
+ * IEEE 754-style binary floating-point representation
+ * Adapted from
  * https://people.eecs.berkeley.edu/~wkahan/ieee754status/IEEE754.PDF
  * stored in memory:
  * msb                                    lsb
  * [sign bit] [exponent bits] [fraction bits]
- * x = sign * frac * 2 ^ (exp - bias)
+ * normalized finite value = (-1)^sign * (1.fraction) * 2^(exp - bias)
  * |          | sign(b) | exp(b) | bias(u) | frac(b) |
  * |   :-:    |   :-:   |   :-:  |   :-:   |   :-:   |
- * | float8   |    1    |     3  |      3  |      4  |
- * | float16  |    1    |     7  |     63  |      8  |
+ * | float8   |    1    |     3  |      5  |      4  |
+ * | float16  |    1    |     5  |     15  |     10  |
  * | float32  |    1    |     8  |    127  |     23  |
  * | float64  |    1    |    11  |   1023  |     52  |
  * | float80  |    1    |    15  |  16383  |     63  |
@@ -58,7 +58,8 @@ TYPE FUNCTION(NAME, initsef)(const cgraph_bool_t sig, const DATA_TYPE exp,
 TYPE FUNCTION(NAME, fmt)(const TYPE x) {
   TYPE res;
   DATA_TYPE exp = FLOAT_SOFT_EXP(x), frac = FLOAT_SOFT_FRAC_FMT(x);
-  while (!(frac & (0x01U << (FRAC_OFFSET - 1)))) {
+  while ((0 != frac) &&
+         (0 == (frac & ((DATA_UTYPE)1 << (FRAC_BITS - 1))))) {
     frac >>= 1;
     exp += 1;
   }
@@ -68,7 +69,7 @@ TYPE FUNCTION(NAME, fmt)(const TYPE x) {
   return res;
 }
 
-TYPE FUNCTION(NAME, one)(void) { return EXP_MASK << EXP_OFFSET; }
+TYPE FUNCTION(NAME, one)(void) { return EXP_BIAS << EXP_OFFSET; }
 
 TYPE FUNCTION(NAME, zero)(void) { return 0; }
 
@@ -95,7 +96,7 @@ cgraph_bool_t FUNCTION(NAME, gt)(const TYPE x, const TYPE y) {
 cgraph_bool_t FUNCTION(NAME, isone)(const TYPE x) {
   DATA_TYPE exp = FLOAT_SOFT_EXP(x), frac = FLOAT_SOFT_FRAC_FMT(x);
 
-  return (EXP_MASK == exp) && (0 == frac);
+  return (EXP_BIAS == exp) && (0 == frac);
 }
 
 cgraph_bool_t FUNCTION(NAME, iszero)(const TYPE x) {
@@ -171,7 +172,9 @@ TYPE FUNCTION(NAME, div)(const TYPE x, const TYPE y) {
   return res;
 }
 
-cgraph_int_t FUNCTION(NAME, signbit)(const TYPE x) { return (x & SIG_MASK); }
+cgraph_int_t FUNCTION(NAME, signbit)(const TYPE x) {
+  return ((x >> SIG_OFFSET) & SIG_MASK);
+}
 
 TYPE FUNCTION(NAME, frexp)(const TYPE x, TYPE *y) {
   if (NULL != y) {
@@ -374,7 +377,9 @@ cgraph_bool_t FUNCTION(NAME, gt_s)(const TYPE x, const TYPE y) {
   if ((x_exp > y_exp) || ((x_exp == y_exp) && (x_frac > y_frac))) {
     flag = CGRAPH_TRUE;
   }
-  if ((x_sig > y_sig) || ((x_sig == y_sig) && x_sig)) {
+  if (x_sig != y_sig) {
+    flag = CGRAPH_TEST(!x_sig);
+  } else if (x_sig) {
     flag = CGRAPH_NTEST(flag);
   }
 

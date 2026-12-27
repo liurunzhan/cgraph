@@ -1,4 +1,4 @@
-create databese chemistry;
+create database chemistry;
 create table elements (
   autom_number int, 
   name varchar(255), 
@@ -11,4 +11,4 @@ create table elements (
   xy float
 );
 
-load data infile "./elements.csv" into table elements fields termianted by "," lines terminated by "\r\n";
+load data infile "./elements.csv" into table elements fields terminated by "," lines terminated by "\r\n";

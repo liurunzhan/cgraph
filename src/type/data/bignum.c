@@ -221,7 +221,7 @@ cgraph_bool_t FUNCTION(NAME, check)(const TYPE *cthis) {
   if ((NULL != cthis) && (0 <= cthis->point) && (cthis->point < cthis->len)) {
     cgraph_size_t i;
     for (i = 0, flag = CGRAPH_TRUE; i < cthis->len; i++) {
-      if ((DATA_MIN > cthis->data[i]) || (DATA_MAX < cthis->data[i])) {
+      if (DATA_MAX < cthis->data[i]) {
         flag = CGRAPH_FALSE;
         break;
       }
@@ -469,7 +469,7 @@ TYPE *FUNCTION(NAME, add)(const TYPE *x, const TYPE *y, TYPE *z) {
       }
     } else {
       cgraph_size_t _intx_len = intx_len, _floatx_len = floatx_len,
-                    _inty_len = inty_len, _floaty_len = floaty_len;
+                    _floaty_len = floaty_len;
       DATA_TYPE *_intx = intx, *_floatx = floatx, *_inty = inty,
                 *_floaty = floaty;
       z->postive = x->postive;
@@ -481,7 +481,6 @@ TYPE *FUNCTION(NAME, add)(const TYPE *x, const TYPE *y, TYPE *z) {
         _floatx = floaty;
         _floatx_len = floaty_len;
         _inty = intx;
-        _inty_len = intx_len;
         _floaty = floatx;
         _floaty_len = floaty_len;
         z->postive = y->postive;

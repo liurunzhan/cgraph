@@ -9,8 +9,11 @@ cgraph_vtable_t *CGRAPH_OBJECTS_NAME(NAME)[] = {
     &STRUCT(int64),   &STRUCT(int128),   &STRUCT(float8),   &STRUCT(float16),
     &STRUCT(float32), &STRUCT(float64),  &STRUCT(float128), &STRUCT(time),
     &STRUCT(complex), &STRUCT(fraction), &STRUCT(point2d),  &STRUCT(point3d),
-    &STRUCT(bigint),  &STRUCT(bignum),   &STRUCT(string),   &STRUCT(bitset),
-    &STRUCT(vector),  &STRUCT(matrix),   &STRUCT(bigmat),   NULL};
+    &STRUCT(bitset),  &STRUCT(bigint),   &STRUCT(bignum),   &STRUCT(string),
+    &STRUCT(vector),  &STRUCT(matrix),   &STRUCT(matrix3d), &STRUCT(bigmat),
+    &STRUCT(bigmat3d), &STRUCT(spamat),  &STRUCT(spamat3d), &STRUCT(dframe),
+    &STRUCT(dict),    &STRUCT(set),      &STRUCT(list),     &STRUCT(queue),
+    &STRUCT(tree)};
 
 #include "template_base.ct"
 

@@ -3,6 +3,7 @@
 #include "cgraph_base.h"
 
 #include "cgraph_spamat.h"
+#include "cgraph_assert.h"
 
-/** template test */
+/** run the shared matrix assertions */
 #include "matrix.ct"

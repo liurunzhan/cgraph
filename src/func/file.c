@@ -12,15 +12,15 @@
 
 #include <stdlib.h>
 
-#if (defined(__HAVE_DIRENT_H) && defined(__HAVE_SYS_STAT_H) &&                 \
-     defined(__HAVE_UNISTD_H)) ||                                              \
-    (__PLAT_ENDL_TYPE == __PLAT_ENDL_UNIX)
+#if (__PLAT_ENDL_TYPE == __PLAT_ENDL_UNIX) ||                                   \
+    (__PLAT_ENDL_TYPE == __PLAT_ENDL_MACOS)
 #include <dirent.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #define access access
-#elif (defined(__HAVE_IO_H) && defined(__HAVE_WINDOWS_H)) || (1 == 1)
+#elif (__PLAT_ENDL_TYPE == __PLAT_ENDL_WIN)
 #include <io.h>
+#include <sys/stat.h>
 #include <windows.h>
 #define access _access
 #endif
@@ -44,6 +44,8 @@ cgraph_bool_t cgraph_file_isfile(const cgraph_char_t *path) {
   cgraph_bool_t res = CGRAPH_FALSE;
 #ifdef access
   if (CGRAPH_ISSTR(path)) {
+    struct stat st;
+    res = CGRAPH_TEST((0 == stat(path, &st)) && S_ISREG(st.st_mode));
   }
 #endif
 
@@ -65,8 +67,12 @@ cgraph_bool_t cgraph_file_isrfile(const cgraph_char_t *path) {
 
 cgraph_bool_t cgraph_file_isdir(const cgraph_char_t *path) {
   cgraph_bool_t res = CGRAPH_FALSE;
+#ifdef access
   if (CGRAPH_ISSTR(path)) {
+    struct stat st;
+    res = CGRAPH_TEST((0 == stat(path, &st)) && S_ISDIR(st.st_mode));
   }
+#endif
 
   return res;
 }
@@ -75,24 +81,24 @@ cgraph_bool_t cgraph_file_issuffix(const cgraph_char_t *path,
                                    const cgraph_char_t *suffix) {
   cgraph_bool_t res = CGRAPH_FALSE;
   if (CGRAPH_ISSTR(path) && CGRAPH_ISSTR(suffix)) {
-    cgraph_char_t *ppath = (cgraph_char_t *)path,
-                  *psuffix = (cgraph_char_t *)suffix;
-    for (; '\0' != *ppath; ppath++) {
-      if ('.' == *ppath) {
-        cgraph_char_t *ptmp = ++ppath, *ppoint = NULL;
-        for (; (*ptmp == *psuffix) && ('\0' != *ptmp) && ('\0' != *psuffix);
-             ptmp++, psuffix++) {
-          if (('.' == *ptmp) && (NULL == ppoint)) {
-            ppoint = ptmp;
-          }
-        }
-        if (('\0' == *ptmp) && (*ptmp == *psuffix)) {
-          res = CGRAPH_TRUE;
+    cgraph_size_t path_len = 0, suffix_len = 0, i;
+    while ('\0' != path[path_len]) {
+      path_len++;
+    }
+    while ('\0' != suffix[suffix_len]) {
+      suffix_len++;
+    }
+    if ((0 < suffix_len) && (suffix_len <= path_len)) {
+      for (res = CGRAPH_TRUE, i = 0; i < suffix_len; i++) {
+        if (path[path_len - suffix_len + i] != suffix[i]) {
+          res = CGRAPH_FALSE;
           break;
-        } else {
-          psuffix = (cgraph_char_t *)suffix;
-          ppath = (NULL != ppoint) ? ppoint - 1 : ptmp;
         }
+      }
+      if ((CGRAPH_TRUE == res) && ('.' != suffix[0]) &&
+          (suffix_len < path_len) &&
+          ('.' != path[path_len - suffix_len - 1])) {
+        res = CGRAPH_FALSE;
       }
     }
   }
@@ -150,16 +156,22 @@ cgraph_char_t *cgraph_file_path(cgraph_char_t *buffer, const cgraph_size_t size,
                                 const cgraph_char_t *path) {
   cgraph_size_t _size = size - 1;
   if (CGRAPH_ISSTR(path) && CGRAPH_ISBUF(buffer, _size)) {
-    cgraph_size_t i = 0, split_pos = 0;
-    for (; ('\0' != path[i]) && (i < _size); i++) {
-      buffer[i] = path[i];
-      if (cgraph_math_isendl(path[i], path[i + 1])) {
+    cgraph_size_t i = 0, split_pos = -1;
+    for (; '\0' != path[i]; i++) {
+      if (('/' == path[i]) || ('\\' == path[i]) || (__PLAT_PSEP_C == path[i])) {
         split_pos = i;
       }
     }
-    if (0 < split_pos) {
-      buffer[split_pos] = '\0';
+    if (0 <= split_pos) {
+      cgraph_size_t len = (0 < split_pos) ? split_pos : 1;
+      for (i = 0; (i < len) && (i < _size); i++) {
+        buffer[i] = path[i];
+      }
+      buffer[i] = '\0';
     } else {
+      for (i = 0; ('\0' != path[i]) && (i < _size); i++) {
+        buffer[i] = path[i];
+      }
       buffer[i] = '\0';
     }
   }
@@ -171,16 +183,36 @@ cgraph_char_t *cgraph_file_name(cgraph_char_t *buffer, const cgraph_size_t size,
                                 const cgraph_char_t *path) {
   cgraph_size_t _size = size - 1;
   if (CGRAPH_ISSTR(path) && CGRAPH_ISBUF(buffer, _size)) {
-    cgraph_size_t i = 0, split_pos = 0;
+    cgraph_size_t i = 0, start = 0;
     for (; '\0' != path[i]; i++) {
-      cgraph_int_t num = cgraph_math_isendl(path[i], path[i + 1]);
-      if (num > 0) {
-        num -= 1;
-        if ('\0' != path[i + num]) {
-          split_pos = i;
-        } else {
-          split_pos = -1;
-        }
+      if (('/' == path[i]) || ('\\' == path[i]) || (__PLAT_PSEP_C == path[i])) {
+        start = i + 1;
+      }
+    }
+    for (i = 0; ('\0' != path[start + i]) && (i < _size); i++) {
+      buffer[i] = path[start + i];
+    }
+    if ('\0' == path[start + i]) {
+      buffer[i] = '\0';
+    } else {
+      buffer[0] = '\0';
+    }
+  }
+
+  return buffer;
+}
+
+cgraph_char_t *cgraph_file_suffix(cgraph_char_t *buffer,
+                                  const cgraph_size_t size,
+                                  const cgraph_char_t *path) {
+  cgraph_size_t _size = size - 1;
+  if (CGRAPH_ISSTR(path) && CGRAPH_ISBUF(buffer, _size)) {
+    cgraph_size_t i = 0, split_pos = -1;
+    for (; '\0' != path[i]; i++) {
+      if (('/' == path[i]) || ('\\' == path[i]) || (__PLAT_PSEP_C == path[i])) {
+        split_pos = -1;
+      } else if ('.' == path[i]) {
+        split_pos = i;
       }
     }
     if (0 <= split_pos) {
@@ -193,33 +225,8 @@ cgraph_char_t *cgraph_file_name(cgraph_char_t *buffer, const cgraph_size_t size,
       } else {
         buffer[0] = '\0';
       }
-    }
-  }
-
-  return buffer;
-}
-
-cgraph_char_t *cgraph_file_suffix(cgraph_char_t *buffer,
-                                  const cgraph_size_t size,
-                                  const cgraph_char_t *path) {
-  cgraph_size_t _size = size - 1;
-  if (CGRAPH_ISSTR(path) && CGRAPH_ISBUF(buffer, _size)) {
-    cgraph_size_t i = 0, split_pos = 0;
-    for (; '\0' != path[i]; i++) {
-      if ('.' == path[i]) {
-        split_pos = i;
-      }
-    }
-    if (0 < split_pos) {
-      cgraph_char_t *ppath = (cgraph_char_t *)&(path[split_pos]);
-      for (i = 0; ('\0' != ppath[i]) && (i < _size); i++) {
-        buffer[i] = ppath[i];
-      }
-      if ('\0' == ppath[i]) {
-        buffer[i] = '\0';
-      } else {
-        buffer[0] = '\0';
-      }
+    } else {
+      buffer[0] = '\0';
     }
   }
 
@@ -231,20 +238,30 @@ cgraph_char_t *cgraph_file_joinpath(cgraph_char_t *root,
   va_list args;
   const cgraph_size_t size_1 = size - 1;
   cgraph_size_t i = 0;
-  cgraph_char_t *path = NULL, *proot = cgraph_bufend(root, '\0', size, &i);
-  if (size_1 <= i) {
+  cgraph_char_t *path = NULL;
+  if ((NULL == root) || (0 >= size_1)) {
     goto CERROR;
   }
-  proot = cgraph_bufendswith(root, __PLAT_PSEP_C, i, &i);
+  while (('\0' != root[i]) && (i < size_1)) {
+    i++;
+  }
+  while ((0 < i) && (('/' == root[i - 1]) || ('\\' == root[i - 1]) ||
+                     (__PLAT_PSEP_C == root[i - 1]))) {
+    i--;
+  }
   va_start(args, size);
   while ((NULL != (path = va_arg(args, cgraph_char_t *))) && ('\0' != *path)) {
-    for (*(proot++) = __PLAT_PSEP_C, i++; ('\0' != *path) && (size_1 > i);
-         proot++, path++, i++) {
-      *proot = *path;
+    if (0 < i) {
+      if (i < size_1) {
+        root[i++] = __PLAT_PSEP_C;
+      }
+    }
+    for (; ('\0' != *path) && (i < size_1); path++, i++) {
+      root[i] = *path;
     }
   }
   va_end(args);
-  *proot = '\0';
+  root[i] = '\0';
 
   return root;
 CERROR:
@@ -338,7 +355,8 @@ cgraph_size_t cgraph_file_fputs(const cgraph_char_t *cbuf,
     goto CERROR;
   }
 
-  return (0 < size) ? fwrite(cbuf, size, 1, fp) : fputs(cbuf, fp);
+  return (0 < size) ? (cgraph_size_t)fwrite(cbuf, 1, size, fp)
+                    : (cgraph_size_t)fputs(cbuf, fp);
 CERROR:
 #ifdef DEBUG
   if (NULL == cbuf) {
@@ -468,15 +486,18 @@ cgraph_size_t cgraph_file_printfln(const cgraph_char_t *format, ...) {
 cgraph_size_t cgraph_file_vsnprintf(cgraph_char_t *cbuf,
                                     const cgraph_size_t size,
                                     const cgraph_char_t *format, va_list args) {
-  if (BUFSIZ >= size) {
+  if (CGRAPH_ISNBUF(cbuf, size) || (NULL == format)) {
     goto CERROR;
   }
 
-  return vsnprintf(cbuf,
 #ifndef __NO_VSNPRINTF
-                   size,
+  return (cgraph_size_t)vsnprintf(cbuf, size, format, args);
+#else
+  if (BUFSIZ >= size) {
+    goto CERROR;
+  }
+  return (cgraph_size_t)vsprintf(cbuf, format, args);
 #endif
-                   format, args);
 CERROR:
 #if defined(DEBUG) && defined(__NO_VSNPRINTF)
   fprintf(stderr,
@@ -516,6 +537,7 @@ extern cgraph_size_t cgraph_file_fsnprintf(FILE *fp, cgraph_char_t *cbuf,
                                            const cgraph_size_t size,
                                            const cgraph_char_t *format, ...) {
   cgraph_size_t _size = 0;
+  cgraph_size_t _wsize = 0;
   va_list args;
   if (CGRAPH_ISNBUF(cbuf, size)) {
     goto CERROR;
@@ -523,7 +545,9 @@ extern cgraph_size_t cgraph_file_fsnprintf(FILE *fp, cgraph_char_t *cbuf,
   va_start(args, format);
   _size = cgraph_file_vsnprintf(cbuf, size, format, args);
   va_end(args);
-  cgraph_file_fputs(cbuf, _size, fp);
+  _wsize = ((_size < size) ? _size : (size - 1));
+  _wsize = (0 < _wsize) ? _wsize : 0;
+  cgraph_file_fputs(cbuf, _wsize, fp);
 
   return _size;
 CERROR:
@@ -571,7 +595,7 @@ CERROR:
 }
 
 cgraph_bool_t cgraph_file_fclose(FILE *fp) {
-  if (CGRAPH_ISNFILE(fp)) {
+  if (NULL == fp) {
     goto CERROR;
   }
 
@@ -591,25 +615,25 @@ CERROR:
 cgraph_size_t cgraph_file_fgets(cgraph_char_t *cbuf, const cgraph_size_t size,
                                 FILE *fp) {
   cgraph_size_t len = 0, _size = size - 1;
-  if (CGRAPH_ISBUF(cbuf, _size)) {
-    cgraph_char_t ch;
-    for (; (len < _size) && 0 != feof(fp); len++, cbuf++) {
-#if __PLAT_ENDL_TYPE == __PLAT_ENDL_WIN
-      if (__PLAT_ENDL_C0 == (ch = fgetc(fp))) {
-        if (__PLAT_ENDL_C1 == (ch = fgetc(fp))) {
-          break;
-        }
-        *cbuf = __PLAT_ENDL_C0;
-        continue;
-      }
-#else
-      if (__PLAT_ENDL_C == (ch = fgetc(fp))) {
+  if (CGRAPH_ISBUF(cbuf, _size) && (CGRAPH_FALSE == CGRAPH_ISNFILE(fp))) {
+    int ch;
+    while (len < _size) {
+      ch = fgetc(fp);
+      if (EOF == ch) {
         break;
       }
-#endif
-      *cbuf = ch;
+      if ('\r' == ch) {
+        ch = fgetc(fp);
+        if ((EOF != ch) && ('\n' != ch)) {
+          ungetc(ch, fp);
+        }
+        break;
+      } else if ('\n' == ch) {
+        break;
+      }
+      cbuf[len++] = (cgraph_char_t)ch;
     }
-    *cbuf = '\0';
+    cbuf[len] = '\0';
   }
 
   return len;
@@ -630,12 +654,11 @@ cgraph_size_t cgraph_file_fgets(cgraph_char_t *cbuf, const cgraph_size_t size,
 cgraph_size_t cgraph_file_fread(cgraph_char_t *cbuf, const cgraph_size_t size,
                                 FILE *fp) {
   cgraph_size_t len = 0;
-  if (CGRAPH_ISNBUF(cbuf, size) || ((len = cgraph_file_size(fp)) < size) ||
-      (0 == len)) {
+  if (CGRAPH_ISNBUF(cbuf, size) || CGRAPH_ISNFILE(fp)) {
     goto CERROR;
   }
-  len = fread(cbuf, len, 1, fp);
-  *(cbuf + len) = '\0';
+  len = (cgraph_size_t)fread(cbuf, 1, size - 1, fp);
+  cbuf[len] = '\0';
 
   return len;
 CERROR:
@@ -716,18 +739,20 @@ CERROR:
 
 cgraph_size_t cgraph_file_rows(FILE *fp) {
   cgraph_size_t rows = 0;
-  cgraph_char_t ch;
   fpos_t fp_init;
+  int ch, next;
   if (CGRAPH_ISNFILE(fp)) {
     goto CERROR;
   }
   fgetpos(fp, &fp_init);
-  while (0 != feof(fp)) {
-#if __PLAT_ENDL_TYPE == __PLAT_ENDL_WIN
-    if (('\r' == (ch = fgetc(fp))) && ('\n' == (ch = fgetc(fp)))) {
-#else
-    if (__PLAT_ENDL_C == (ch = fgetc(fp))) {
-#endif
+  while (EOF != (ch = fgetc(fp))) {
+    if ('\n' == ch) {
+      rows += 1;
+    } else if ('\r' == ch) {
+      next = fgetc(fp);
+      if ((EOF != next) && ('\n' != next)) {
+        ungetc(next, fp);
+      }
       rows += 1;
     }
   }
@@ -775,11 +800,16 @@ CERROR:
 
 cgraph_int32_t cgraph_file_size32(FILE *fp) {
   cgraph_int32_t len = 0;
+  fpos_t pos_init;
+  long end = 0;
   if (CGRAPH_ISNFILE(fp)) {
     goto CERROR;
   }
+  fgetpos(fp, &pos_init);
   fseek(fp, 0, SEEK_END);
-  len = ftell(fp);
+  end = ftell(fp);
+  fsetpos(fp, &pos_init);
+  len = (end < 0) ? 0 : (cgraph_int32_t)end;
 
   return len;
 CERROR:
@@ -793,21 +823,19 @@ CERROR:
 
 cgraph_int64_t cgraph_file_size64(FILE *fp) {
   cgraph_int64_t len = 0;
-#if __WORDSIZE == 32
-  fpos_t pos_init, pos_end;
-#endif
+  fpos_t pos_init;
   if (CGRAPH_ISNFILE(fp)) {
     goto CERROR;
   }
-#if __WORDSIZE == 32
   fgetpos(fp, &pos_init);
   fseek(fp, 0, SEEK_END);
-  fgetpos(fp, &pos_end);
-  len = pos_end - pos_init;
+#if defined(_WIN32) || defined(_WIN64)
+  len = (cgraph_int64_t)_ftelli64(fp);
 #else
-  fseek(fp, 0, SEEK_END);
-  len = ftell(fp);
+  len = (cgraph_int64_t)ftell(fp);
 #endif
+  fsetpos(fp, &pos_init);
+  len = (0 > len) ? 0 : len;
 
   return len;
 CERROR:
@@ -824,7 +852,7 @@ static const cgraph_char_t *_line_end = __PLAT_ENDL;
 
 /** judge platform information */
 #if __PLAT_ENDIAN == __PLAT_ENDIAN_UE
-const static union cgraph_endian_t {
+static const union cgraph_endian_t {
   cgraph_uint32_t num;
   cgraph_uint8_t byte[4];
 } cgraph_file_endian = {0x01};
@@ -868,7 +896,7 @@ __INLINE__ const cgraph_char_t *cgraph_file_psplit(void) { return _path_split; }
 
 __INLINE__ const cgraph_char_t *cgraph_file_lend(void) { return _line_end; }
 
-__INLINE__ const cgraph_bool_t cgraph_file_cpu_isle(void) {
+__INLINE__ cgraph_bool_t cgraph_file_cpu_isle(void) {
   return (cgraph_file_endian.byte[0] ? CGRAPH_TRUE : CGRAPH_FALSE);
 }
 

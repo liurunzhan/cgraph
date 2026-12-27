@@ -1,5 +1,6 @@
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 
 #include "cgraph_error.h"
 #include "cgraph_math.h"
@@ -231,7 +232,8 @@ cgraph_bool_t cgraph_memcmp(const void *mem1, const void *mem2,
 
 void *cgraph_memrev(void *mem, cgraph_size_t n) {
   cgraph_uint_t data;
-  cgraph_addr_t _start = (cgraph_addr_t)mem, _end = ((cgraph_addr_t)mem) + n,
+  cgraph_addr_t _start = (cgraph_addr_t)mem,
+                _end = ((cgraph_addr_t)mem) + n - 1,
                 ptmp = (cgraph_addr_t)&data;
   if ((NULL == mem) || (0 >= n)) {
     goto CERROR;
@@ -411,7 +413,7 @@ CERROR:
 
 cgraph_char_t *cgraph_strncpy(cgraph_char_t *dest, const cgraph_char_t *src,
                               const cgraph_size_t n) {
-  if (CGRAPH_ISNSTR2V(dest, src) || (0 >= n)) {
+  if ((NULL == dest) || (NULL == src) || (dest == src) || (0 >= n)) {
     goto CERROR;
   }
   return strncpy(dest, src, n);
@@ -600,13 +602,15 @@ cgraph_bool_t cgraph_strcasecmp(const cgraph_char_t *str1,
   if (str1 == str2) {
     flag = CGRAPH_TRUE;
   } else if ((NULL != str1) && (NULL != str2)) {
-    if (('\0' == *str1) && ('\0' == *str2)) {
-      flag = CGRAPH_TRUE;
-    } else if (('\0' != *str1) && ('\0' != *str2)) {
-      cgraph_char_t *_str1 = (cgraph_char_t *)str1,
-                    *_str2 = (cgraph_char_t *)str2;
-      flag = CGRAPH_TRUE;
+    const cgraph_char_t *_str1 = str1, *_str2 = str2;
+    while (('\0' != *_str1) && ('\0' != *_str2) &&
+           (tolower((unsigned char)*_str1) ==
+            tolower((unsigned char)*_str2))) {
+      _str1++;
+      _str2++;
     }
+    flag = CGRAPH_TEST(tolower((unsigned char)*_str1) ==
+                       tolower((unsigned char)*_str2));
   }
 
   return flag;
@@ -635,11 +639,16 @@ cgraph_bool_t cgraph_strncasecmp(const cgraph_char_t *str1,
   if (str1 == str2) {
     flag = CGRAPH_TRUE;
   } else if ((NULL != str1) && (NULL != str2)) {
-    if (('\0' == *str1) && ('\0' == *str2)) {
-      flag = CGRAPH_TRUE;
-    } else if (('\0' != *str1) && ('\0' != *str2)) {
-      cgraph_char_t *_str1 = (cgraph_char_t *)str1,
-                    *_str2 = (cgraph_char_t *)str2;
+    if (0 < n) {
+      cgraph_size_t i = 0;
+      while ((i < n) && ('\0' != str1[i]) && ('\0' != str2[i]) &&
+             (tolower((unsigned char)str1[i]) ==
+              tolower((unsigned char)str2[i]))) {
+        i++;
+      }
+      flag = CGRAPH_TEST((i >= n) || (tolower((unsigned char)str1[i]) ==
+                                      tolower((unsigned char)str2[i])));
+    } else if (0 == n) {
       flag = CGRAPH_TRUE;
     }
   }
@@ -670,7 +679,7 @@ CERROR:
 }
 
 cgraph_char_t *cgraph_strnrev(cgraph_char_t *str, const cgraph_size_t n) {
-  cgraph_char_t *_start = str, *_end = str + n;
+  cgraph_char_t *_start = str, *_end = str + n - 1;
   if (CGRAPH_ISNSTR(str) || (0 >= n)) {
     goto CERROR;
   }
@@ -699,7 +708,8 @@ CERROR:
 }
 
 cgraph_char_t *cgraph_strtok(cgraph_char_t *str, const cgraph_char_t *sep) {
-  if (CGRAPH_ISNSTR2V(str, sep)) {
+  if ((NULL == sep) || ('\0' == *sep) ||
+      ((NULL != str) && (('\0' == *str) || (str == sep)))) {
     goto CERROR;
   }
 

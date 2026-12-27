@@ -29,7 +29,7 @@ cgraph_bool_t FUNCTION(NAME, check)(const TYPE cthis) {
 
 cgraph_size_t FUNCTION(NAME, fprint)(FILE *fp, const TYPE cthis) {
   return fprintf(fp, OUT_FMT,
-#if defined(TYPE_FLOAT32) || defined(TYPE_FLOAT64)
+#if defined(TYPE_FLOAT32) || defined(TYPE_FLOAT64) || defined(TYPE_FLOAT128)
                  cthis
 #else
                  FUNCTION(NAME, encode)(cthis)
@@ -41,7 +41,7 @@ cgraph_size_t FUNCTION(NAME, snprint)(cgraph_char_t *cbuf,
                                       const cgraph_size_t size,
                                       const TYPE cthis) {
   return cgraph_file_snprintf(cbuf, size, OUT_FMT,
-#if defined(TYPE_FLOAT32) || defined(TYPE_FLOAT64)
+#if defined(TYPE_FLOAT32) || defined(TYPE_FLOAT64) || defined(TYPE_FLOAT128)
                               cthis
 #else
                               FUNCTION(NAME, encode)(cthis)
@@ -355,7 +355,7 @@ TYPE FUNCTION(NAME, rmin_gradient_descent)(const TYPE start, const TYPE end,
 }
 
 /**
- * @brief get the maximu value in given range [start, end]
+ * @brief get the maximum value in given range [start, end]
  */
 TYPE FUNCTION(NAME, rmax)(const TYPE start, const TYPE end,
                           TYPE func(const TYPE x)) {
@@ -368,7 +368,7 @@ TYPE FUNCTION(NAME, rmax)(const TYPE start, const TYPE end,
 }
 
 /**
- * @brief gradient boosting to get the minimum value in given range [start,
+ * @brief gradient boosting to get the maximum value in given range [start,
  * end]
  */
 TYPE FUNCTION(NAME, rmax_gradient_boosting)(const TYPE start, const TYPE end,
@@ -392,7 +392,13 @@ TYPE FUNCTION(NAME, reqt_bsearch)(const TYPE start, const TYPE end,
   do {
     _middle = 0.5 * (_start + _end);
     _middle_res = func(_middle);
-    if (!FUNCTION(NAME, cmpsignbit)(_start_res, _end_res)) {
+    if (EQ(ZERO, _middle_res)) {
+      return _middle;
+    }
+    if ((_middle == _start) || (_middle == _end)) {
+      return _middle;
+    }
+    if (!FUNCTION(NAME, cmpsignbit)(_start_res, _middle_res)) {
       _end = _middle;
       _end_res = _middle_res;
     } else {
@@ -475,15 +481,14 @@ TYPE FUNCTION(NAME, reqt_fixed_point_lambda)(const TYPE x, const TYPE lambda,
 }
 
 /**
- * @brief
- *
+ * @brief numerical derivative with a forward step of _epsilon
  */
 TYPE FUNCTION(NAME, sdiff)(const TYPE x, TYPE func(const TYPE x)) {
-  return (func(x + _epsilon) - func(x)) / x;
+  return (func(x + _epsilon) - func(x)) / _epsilon;
 }
 
 /**
- * @brief s-4 Runge-Kutta
+ * @brief 4-stage Runge-Kutta
  *        dy = f(x, y)
  *        delta = x(n+1) - x(n)
  *        y(n+1) = y(n) + delta/6.0 * (k1 + 2k2+ 2k3 + k4)
@@ -506,7 +511,7 @@ TYPE FUNCTION(NAME,
     k2 = func(_x, _y + _step_2 * k1);
     k3 = func(_x, _y + _step_2 * k2);
     _x += _step_2;
-    k4 = func(_x, _y + _step_2 * k3);
+    k4 = func(_x, _y + 2.0 * _step_2 * k3);
     _y += (_step_6 * (k1 + k4) + _step_3 * (k2 + k3));
   } while (LT(_x, x_end));
 
@@ -534,15 +539,14 @@ TYPE FUNCTION(NAME, rdiff_kutta_s4)(const TYPE x_start, const TYPE x_end,
 }
 
 /**
- * @brief
- *
+ * @brief single-step trapezoidal integration
  */
 TYPE FUNCTION(NAME, sint)(const TYPE x, TYPE func(const TYPE x)) {
   return 0.5 * x * (func(x) + func(x + _epsilon));
 }
 
 /**
- * @brief trapezoidal sint operation
+ * @brief trapezoidal integral operation
  *        delta = x(n+1) - x(n)
  *        df = 0.5 * delta * (f(x(n)) + f(x(n) + delta))
  */
@@ -559,7 +563,9 @@ TYPE FUNCTION(NAME, rint_trapezoidal)(const TYPE start, const TYPE end,
       _end = start;
     }
     do {
-      _res += _step_2 * (func(_start) + func(_start += _step));
+      TYPE _next = _start + _step;
+      _res += _step_2 * (func(_start) + func(_next));
+      _start = _next;
     } while (LT(_start, _end));
     if (GT(start, end)) {
       _res = -1.0 * _res;
@@ -592,8 +598,10 @@ TYPE FUNCTION(NAME, rint_simpson)(const TYPE start, const TYPE end,
       _end = start;
     }
     do {
+      TYPE _next = _start + _step;
       _res += _step_6 * (func(_start) + 4.0 * func(_start + _step_2) +
-                         func(_start += _step));
+                         func(_next));
+      _start = _next;
     } while (LT(_start, _end));
     if (GT(start, end)) {
       _res = -1.0 * _res;
@@ -626,10 +634,12 @@ TYPE FUNCTION(NAME, rint_simpson38)(const TYPE start, const TYPE end,
       _end = start;
     }
     do {
+      TYPE _next = _start + _step;
       _res +=
           _step_8 * (func(_start) +
                      3.0 * (func(_start + _step_3) + func(_start + _step2_3)) +
-                     func(_start += _step));
+                     func(_next));
+      _start = _next;
     } while (LT(_start, _end));
     if (GT(start, end)) {
       _res = -1.0 * _res;

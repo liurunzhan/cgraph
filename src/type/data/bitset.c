@@ -4,20 +4,28 @@
 /** object cgraph_bitset_t header */
 #include "cgraph_bitset.h"
 
-/** private apis  */
+/**
+ * private apis
+ * the bitset stores the least significant byte in data[0], and the least
+ * significant bit of every byte is bit 0 (the same order as the bitwise
+ * operators of C), so a bit position can be mapped to a byte offset by
+ * BITSET_BYTE_POSTION and to an offset in that byte by BITSET_BIT_POSTION.
+ */
 static const DATA_TYPE __bitset_bit_mask1__[DATA_BITS] = {
-    0x80U, 0x01U, 0x02U, 0x04U, 0x08U, 0x10U, 0x20U, 0x40U};
+    0x01U, 0x02U, 0x04U, 0x08U, 0x10U, 0x20U, 0x40U, 0x80U};
 static const DATA_TYPE __bitset_bit_mask0__[DATA_BITS] = {
-    0x7FU, 0xFEU, 0xFDU, 0xFBU, 0xF7U, 0xEFU, 0xDFU, 0xBFU};
-static const DATA_TYPE __bitset_bit_rmask1__[DATA_BITS] = {
-    0xFFU, 0x01U, 0x03U, 0x07U, 0x0FU, 0x1FU, 0x3FU, 0x7FU};
-static const DATA_TYPE __bitset_bit_lmask1__[DATA_BITS] = {
-    0x00U, 0xFEU, 0xFCU, 0xF8U, 0xF0U, 0xE0U, 0xC0U, 0x80U};
+    0xFEU, 0xFDU, 0xFBU, 0xF7U, 0xEFU, 0xDFU, 0xBFU, 0x7FU};
+/** masks of the low bits, indexed by the number of valid bits (0..8) */
+static const DATA_TYPE __bitset_bit_rmask1__[DATA_BITS + 1] = {
+    0x00U, 0x01U, 0x03U, 0x07U, 0x0FU, 0x1FU, 0x3FU, 0x7FU, 0xFFU};
+/** masks of the high bits, indexed by the number of valid bits (0..8) */
+static const DATA_TYPE __bitset_bit_lmask1__[DATA_BITS + 1] = {
+    0xFFU, 0xFEU, 0xFCU, 0xF8U, 0xF0U, 0xE0U, 0xC0U, 0x80U, 0x00U};
 
-#define BITSET_BIT_MASK1(pos) (__bitset_bit_mask1__[BITSET_BIT_POSTION(pos)])
-#define BITSET_BIT_MASK0(pos) (__bitset_bit_mask0__[BITSET_BIT_POSTION(pos)])
-#define BITSET_BIT_RMASK1(pos) (__bitset_bit_rmask1__[BITSET_BIT_POSTION(pos)])
-#define BITSET_BIT_LMASK1(pos) (__bitset_bit_lmask1__[BITSET_BIT_POSTION(pos)])
+#define BITSET_BIT_MASK1(pos) (__bitset_bit_mask1__[(pos)&0x07U])
+#define BITSET_BIT_MASK0(pos) (__bitset_bit_mask0__[(pos)&0x07U])
+#define BITSET_BIT_RMASK1(num) (__bitset_bit_rmask1__[(num)])
+#define BITSET_BIT_LMASK1(num) (__bitset_bit_lmask1__[(num)])
 
 #define BITSET_GET_RMASK1(x) BITSET_BIT_RMASK1(BITSET_BITNUM(x))
 #define BITSET_GET_RHALFMASK1(x) BITSET_BIT_RMASK1(BITSET_HALF(x))
@@ -44,13 +52,79 @@ static const DATA_TYPE __bitset_bit_lmask1__[DATA_BITS] = {
 /** template module */
 #include "template_data.ct"
 
+/** number of bytes needed to store the given number of bits */
+static cgraph_size_t FUNCTION(NAME, _bits2bytes)(const cgraph_size_t bits) {
+  return (bits + DATA_BITS - 1) >> DATA_L2BITS;
+}
+
+/** read one bit at a valid position (bit 0 is the least significant bit) */
+static DATA_TYPE FUNCTION(NAME, _getbit)(const TYPE *cthis,
+                                        const cgraph_size_t pos) {
+  return (DATA_TYPE)((cthis->data[pos >> DATA_L2BITS] >>
+                      (pos & (DATA_BITS - 1))) &
+                     0x01U);
+}
+
+/** write one bit at a valid position (bit 0 is the least significant bit) */
+static void FUNCTION(NAME, _putbit)(TYPE *cthis, const cgraph_size_t pos,
+                                    const DATA_TYPE bit) {
+  DATA_TYPE *data = &(cthis->data[pos >> DATA_L2BITS]);
+  if (CGRAPH_TRUE == bit) {
+    *data |= BITSET_BIT_MASK1(pos);
+  } else {
+    *data &= BITSET_BIT_MASK0(pos);
+  }
+}
+
+/** update the width metadata without reallocating the data memory */
+static TYPE *FUNCTION(NAME, _setbits)(TYPE *cthis, const cgraph_size_t bits) {
+  if ((NULL != cthis) && (0 < bits)) {
+    cgraph_size_t len = FUNCTION(NAME, _bits2bytes)(bits);
+    if (len <= cthis->size) {
+      cthis->len = len;
+      BITSET_BITNUM_UPDATE(cthis, bits - ((len - 1) << DATA_L2BITS));
+    }
+  }
+
+  return cthis;
+}
+
+/** copy x into y, allocating y when it is NULL */
+static TYPE *FUNCTION(NAME, _assign)(const TYPE *x, TYPE *y) {
+  if (CGRAPH_HASDATA(x) && (x != y)) {
+    cgraph_bool_t error = CGRAPH_FALSE;
+    y = FUNCTION(NAME, realloc)(y, DATA_ID, CGRAPH_SIZE(y), x->len, &error);
+    if ((NULL != y) && (CGRAPH_FALSE == error)) {
+      cgraph_memcpy(y->data, x->data, x->len);
+      y->len = x->len;
+      y->firstbyte = x->firstbyte;
+    }
+  }
+
+  return y;
+}
+
+/** resize z to the given width and clear all its bits */
+static TYPE *FUNCTION(NAME, _resize)(TYPE *z, const cgraph_size_t bits,
+                                     cgraph_bool_t *error) {
+  cgraph_size_t len = FUNCTION(NAME, _bits2bytes)(bits);
+  z = FUNCTION(NAME, realloc)(z, DATA_ID, CGRAPH_SIZE(z), len, error);
+  if ((NULL != z) && (CGRAPH_FALSE == *error)) {
+    cgraph_memset(z->data, DATA_ZERO, len);
+    z->len = len;
+    BITSET_BITNUM_UPDATE(z, bits - ((len - 1) << DATA_L2BITS));
+  }
+
+  return z;
+}
+
 cgraph_size_t FUNCTION(NAME, fprint)(FILE *fp, const TYPE *cthis) {
   return FUNCTION(NAME, fprinth)(fp, cthis);
 }
 
 cgraph_size_t FUNCTION(NAME, fprintb)(FILE *fp, const TYPE *cthis) {
   cgraph_size_t len = 0;
-  if (NULL != cthis) {
+  if (CGRAPH_HASDATA(cthis)) {
     cgraph_size_t i, j;
     DATA_TYPE *data = CGRAPH_DATA_TADDR(cthis);
     len = 2 + BITSET_BITS_NUM(cthis);
@@ -60,12 +134,12 @@ cgraph_size_t FUNCTION(NAME, fprintb)(FILE *fp, const TYPE *cthis) {
                           BITSET_GTHALF(cthis), BITSET_BITS_NUM(cthis));
 #endif
     fputs("0b", fp);
-    for (j = BITSET_BITNUM(cthis); j > 0; j--) {
-      fputc(cgraph_math_dec2bin(*data & BITSET_BIT_MASK1(j)), fp);
+    for (j = BITSET_BITNUM(cthis); 0 < j; j--) {
+      fputc(cgraph_math_dec2bin(*data & BITSET_BIT_MASK1(j - 1)), fp);
     }
     for (i = 1, data--; i < cthis->len; i++, data--) {
-      for (j = DATA_BITS; j > 0; j--) {
-        fputc(cgraph_math_dec2bin(*data & BITSET_BIT_MASK1(j)), fp);
+      for (j = DATA_BITS; 0 < j; j--) {
+        fputc(cgraph_math_dec2bin(*data & BITSET_BIT_MASK1(j - 1)), fp);
       }
     }
   }
@@ -75,17 +149,17 @@ cgraph_size_t FUNCTION(NAME, fprintb)(FILE *fp, const TYPE *cthis) {
 
 cgraph_size_t FUNCTION(NAME, fprinth)(FILE *fp, const TYPE *cthis) {
   cgraph_size_t len = 0;
-  if (NULL != cthis) {
+  if (CGRAPH_HASDATA(cthis)) {
     cgraph_size_t i = 0;
     DATA_TYPE *data = CGRAPH_DATA_TADDR(cthis);
-    len = 2 + cthis->len * 2;
+    len = 2 + (cthis->len - 1) * 2 + (BITSET_GTHALF(cthis) ? 2 : 1);
     fputs("0x", fp);
     if (BITSET_GTHALF(cthis)) {
       fputc(cgraph_math_dec2hex((*data >> 4) & BITSET_GET_RHALFMASK1(cthis)),
             fp);
-      fputc(cgraph_math_dec2hex((*(data)) & 0xFU), fp);
+      fputc(cgraph_math_dec2hex((*data) & 0xFU), fp);
     } else {
-      fputc(cgraph_math_dec2hex(*(data)&BITSET_GET_RMASK1(cthis)), fp);
+      fputc(cgraph_math_dec2hex((*data) & BITSET_GET_RMASK1(cthis)), fp);
     }
     for (i = 1, data--; i < cthis->len; i++, data--) {
       fputc(cgraph_math_dec2hex((*data >> 4) & 0xFU), fp);
@@ -106,17 +180,17 @@ cgraph_size_t FUNCTION(NAME, snprintb)(cgraph_char_t *cbuf,
                                        const cgraph_size_t size,
                                        const TYPE *cthis) {
   cgraph_size_t len = 0;
-  if ((NULL != cbuf) && (2 < size) && (NULL != cthis)) {
+  if ((NULL != cbuf) && (2 < size) && CGRAPH_HASDATA(cthis)) {
     cgraph_size_t i, j, _size = size - 1;
     DATA_TYPE *data = CGRAPH_DATA_TADDR(cthis);
     cbuf[len++] = '0';
     cbuf[len++] = 'b';
-    for (j = BITSET_BITNUM(cthis); j > DATA_BITS; j--) {
-      cbuf[len++] = cgraph_math_dec2bin(*data & BITSET_BIT_MASK1(j));
+    for (j = BITSET_BITNUM(cthis); (len < _size) && (0 < j); j--) {
+      cbuf[len++] = cgraph_math_dec2bin(*data & BITSET_BIT_MASK1(j - 1));
     }
-    for (i = 1, data--; i < cthis->len; data--, i++) {
+    for (i = 1, data--; (i < cthis->len) && (len < _size); data--, i++) {
       for (j = DATA_BITS; (len < _size) && (0 < j); j--) {
-        cbuf[len++] = cgraph_math_dec2bin(*data & BITSET_BIT_MASK1(j));
+        cbuf[len++] = cgraph_math_dec2bin(*data & BITSET_BIT_MASK1(j - 1));
       }
     }
     cbuf[len] = '\0';
@@ -129,25 +203,31 @@ cgraph_size_t FUNCTION(NAME, snprinth)(cgraph_char_t *cbuf,
                                        const cgraph_size_t size,
                                        const TYPE *cthis) {
   cgraph_size_t len = 0;
-  if ((NULL != cbuf) && (2 < size) && (NULL != cthis)) {
+  if ((NULL != cbuf) && (2 < size) && CGRAPH_HASDATA(cthis)) {
     cgraph_size_t i = 0, _size = size - 1;
     DATA_TYPE *data = CGRAPH_DATA_TADDR(cthis);
     cbuf[len++] = '0';
     cbuf[len++] = 'x';
     if (BITSET_GTHALF(cthis)) {
-      cbuf[len++] =
-          cgraph_math_dec2hex((*data >> 4) & BITSET_GET_RHALFMASK1(cthis));
-      cbuf[len++] = cgraph_math_dec2hex((*(data) >> 4) & 0xFU);
+      if (len < _size) {
+        cbuf[len++] =
+            cgraph_math_dec2hex((*data >> 4) & BITSET_GET_RHALFMASK1(cthis));
+      }
+      if (len < _size) {
+        cbuf[len++] = cgraph_math_dec2hex((*data) & 0xFU);
+      }
     } else {
-      cbuf[len++] =
-          cgraph_math_dec2hex((*(data) >> 4) & BITSET_GET_RMASK1(cthis));
+      if (len < _size) {
+        cbuf[len++] =
+            cgraph_math_dec2hex((*data) & BITSET_GET_RMASK1(cthis));
+      }
     }
-    for (i = 1, data--; i < cthis->len; data--, i++) {
-      if (len > _size) {
+    for (i = 1, data--; (i < cthis->len) && (len < _size); data--, i++) {
+      if (len >= _size) {
         break;
       }
       cbuf[len++] = cgraph_math_dec2hex((*data >> 4) & 0xFU);
-      if (len > _size) {
+      if (len >= _size) {
         break;
       }
       cbuf[len++] = cgraph_math_dec2hex(*data & 0xFU);
@@ -160,7 +240,7 @@ cgraph_size_t FUNCTION(NAME, snprinth)(cgraph_char_t *cbuf,
 
 cgraph_size_t FUNCTION(NAME, hash)(const TYPE *cthis) {
   cgraph_size_t hash = USIZE_C(0);
-  if (NULL != cthis) {
+  if (CGRAPH_HASDATA(cthis)) {
     cgraph_size_t i = cthis->len - 1;
     hash = (hash << 4) ^ (hash >> 28) ^
            (cthis->data[i] & BITSET_GET_RMASK1(cthis));
@@ -173,16 +253,29 @@ cgraph_size_t FUNCTION(NAME, hash)(const TYPE *cthis) {
 }
 
 cgraph_bool_t FUNCTION(NAME, check)(const TYPE *cthis) {
-  return CGRAPH_TEST(CGRAPH_HASDATA(cthis) && (cthis->len <= cthis->size) &&
-                     (0 <= BITSET_BITNUM(cthis)) && (8 > BITSET_BITNUM(cthis)));
+  return CGRAPH_TEST(
+      CGRAPH_HASDATA(cthis) && (cthis->len <= cthis->size) &&
+      (0 < BITSET_BITNUM(cthis)) && (DATA_BITS >= BITSET_BITNUM(cthis)) &&
+      (BITSET_BITPOS(cthis) == (BITSET_BITNUM(cthis) & 0x07U)) &&
+      ((cgraph_size_t)BITSET_HALF(cthis) ==
+       ((BITSET_BITNUM(cthis) - 4) & 0x0FU)) &&
+      (BITSET_GTHALF(cthis) ==
+       ((4 < BITSET_BITNUM(cthis)) ? CGRAPH_TRUE : CGRAPH_FALSE)) &&
+      (DATA_ZERO ==
+       (cthis->data[cthis->len - 1] & BITSET_GET_LMASK1(cthis))));
 }
 
 __INLINE__ cgraph_int_t FUNCTION(NAME, signbit)(const TYPE *cthis) {
+  /** a bitset is an unsigned type, so an existing object is always positive */
   return CGRAPH_TEST(NULL != cthis);
 }
 
 extern TYPE *FUNCTION(NAME, updatepos)(TYPE *cthis, const cgraph_size_t pos) {
   if (NULL != cthis) {
+    if (1 > cthis->len) {
+      cthis->len = 1;
+      cthis->data[0] = DATA_ZERO;
+    }
     BITSET_BITPOS_UPDATE(cthis, pos);
   }
 
@@ -191,7 +284,12 @@ extern TYPE *FUNCTION(NAME, updatepos)(TYPE *cthis, const cgraph_size_t pos) {
 
 TYPE *FUNCTION(NAME, updatenum)(TYPE *cthis, const cgraph_size_t num) {
   if (NULL != cthis) {
-    BITSET_BITNUM_UPDATE(cthis, num);
+    cgraph_size_t _num = ((0 < num) && (DATA_BITS >= num)) ? num : DATA_BITS;
+    if (1 > cthis->len) {
+      cthis->len = 1;
+      cthis->data[0] = DATA_ZERO;
+    }
+    BITSET_BITNUM_UPDATE(cthis, _num);
   }
 
   return cthis;
@@ -199,13 +297,13 @@ TYPE *FUNCTION(NAME, updatenum)(TYPE *cthis, const cgraph_size_t num) {
 
 TYPE *FUNCTION(NAME, bitcalloc)(const cgraph_size_t len_bits,
                                 const cgraph_size_t size_bits) {
-  cgraph_size_t size = (0 < size_bits) ? size_bits : len_bits;
+  /** at least one bit is always stored, size_bits is the capacity in bits */
+  cgraph_size_t bits = (0 < len_bits) ? len_bits : 1;
+  cgraph_size_t size = (bits < size_bits) ? size_bits : bits;
   TYPE *cthis =
-      FUNCTION(NAME, calloc)(DATA_ID, FUNCTION(DATA_NAME, ubitceil)(size));
+      FUNCTION(NAME, calloc)(DATA_ID, FUNCTION(NAME, _bits2bytes)(size));
   if (NULL != cthis) {
-    cthis->len =
-        (0 < size_bits) ? FUNCTION(DATA_NAME, ubitceil)(len_bits) : size;
-    BITSET_BITNUM(cthis) = BITSET_BIT_POSTION(len_bits);
+    FUNCTION(NAME, _setbits)(cthis, bits);
   }
 
   return cthis;
@@ -213,11 +311,11 @@ TYPE *FUNCTION(NAME, bitcalloc)(const cgraph_size_t len_bits,
 
 DATA_TYPE FUNCTION(NAME, bit)(const TYPE *cthis, const cgraph_size_t postion) {
   DATA_TYPE bit = 0;
-  if (NULL != cthis) {
+  if (CGRAPH_HASDATA(cthis)) {
     cgraph_size_t bits = BITSET_BITS_NUM(cthis),
                   _postion = BITSET_POS2POS(postion, bits);
-    if (_postion <= bits) {
-      bit = BITSET_GET_BIT(cthis, _postion);
+    if ((0 <= _postion) && (_postion < bits)) {
+      bit = FUNCTION(NAME, _getbit)(cthis, _postion);
     }
   }
 
@@ -225,11 +323,11 @@ DATA_TYPE FUNCTION(NAME, bit)(const TYPE *cthis, const cgraph_size_t postion) {
 }
 
 TYPE *FUNCTION(NAME, set)(TYPE *cthis, const cgraph_size_t postion) {
-  if (NULL != cthis) {
+  if (CGRAPH_HASDATA(cthis)) {
     cgraph_size_t bits = BITSET_BITS_NUM(cthis),
                   _postion = BITSET_POS2POS(postion, bits);
-    if (_postion <= bits) {
-      cthis->data[BITSET_BYTE_POSTION(_postion)] |= BITSET_BIT_MASK1(_postion);
+    if ((0 <= _postion) && (_postion < bits)) {
+      FUNCTION(NAME, _putbit)(cthis, _postion, DATA_ONE);
     }
   }
 
@@ -237,630 +335,46 @@ TYPE *FUNCTION(NAME, set)(TYPE *cthis, const cgraph_size_t postion) {
 }
 
 TYPE *FUNCTION(NAME, clr)(TYPE *cthis, const cgraph_size_t postion) {
-  if (NULL != cthis) {
+  if (CGRAPH_HASDATA(cthis)) {
     cgraph_size_t bits = BITSET_BITS_NUM(cthis),
                   _postion = BITSET_POS2POS(postion, bits);
-    if (_postion <= bits) {
-      cthis->data[BITSET_BYTE_POSTION(_postion)] &= BITSET_BIT_MASK0(_postion);
+    if ((0 <= _postion) && (_postion < bits)) {
+      FUNCTION(NAME, _putbit)(cthis, _postion, DATA_ZERO);
     }
   }
 
   return cthis;
 }
 
+/**
+ * @brief extract the bits in the inclusive range [min, max]
+ * @return a new bitset whose bit 0 is the bit min of cthis, or NULL when the
+ *         range does not intersect the bitset or the memory allocation fails
+ */
 TYPE *FUNCTION(NAME, bits)(const TYPE *cthis, const cgraph_size_t min,
                            const cgraph_size_t max) {
   TYPE *res = NULL;
-  if (NULL != cthis) {
+  if (CGRAPH_HASDATA(cthis)) {
     cgraph_size_t bits = BITSET_BITS_NUM(cthis),
                   _min = BITSET_POS2POS(min, bits),
-                  _min_byte = BITSET_BYTE_POSTION(_min),
-                  _min_bit = BITSET_BIT_POSTION(_min),
                   _max = BITSET_POS2POS(max, bits),
-                  _max_byte = BITSET_BYTE_POSTION(_max),
-                  _max_bit = BITSET_BIT_POSTION(_max);
-  }
-
-  return res;
-}
-
-TYPE *FUNCTION(NAME, sets)(TYPE *cthis, const cgraph_size_t min,
-                           const cgraph_size_t max) {
-  if (NULL != cthis) {
-    cgraph_size_t bits = BITSET_BITS_NUM(cthis),
-                  _min = BITSET_POS2POS(min, bits),
-                  _min_byte = BITSET_BYTE_POSTION(_min),
-                  _min_bit = BITSET_BIT_POSTION(_min),
-                  _max = BITSET_POS2POS(max, bits),
-                  _max_byte = BITSET_BYTE_POSTION(_max),
-                  _max_bit = BITSET_BIT_POSTION(_max);
-    cgraph_file_fprintfln(stdout, "min : %ld %ld max : %ld %ld", _min_byte,
-                          _min_bit, _max_byte, _max_bit);
-    if (_min_byte > _max_byte) {
-      cgraph_size_t i = _min_byte + 1;
-      cthis->data[_max_byte] |= (DATA_ONES << _max_bit);
-      cthis->data[_min_byte] |= ~(DATA_ONES << _min_bit);
-      for (; i > _max_byte; i--) {
-        cthis->data[i] = DATA_ONES;
-      }
-    } else if (_min_byte < _max_byte) {
-      cgraph_size_t i = _min_byte + 1;
-      cthis->data[_min_byte] |= (DATA_ONES << _min_bit);
-      cthis->data[_max_byte] |= ~(DATA_ONES << _max_bit);
-      for (; i < _max_byte; i++) {
-        cthis->data[i] = DATA_ONES;
-      }
-    } else {
-      if (_min_bit > _max_bit) {
-        cthis->data[_min_byte] |=
-            ((~(DATA_ONES << ((_min_bit) - (_max_bit)))) << _max_bit);
-      } else if (_min_bit < _max_bit) {
-        cthis->data[_min_byte] |=
-            ((~(DATA_ONES << ((_max_bit) - (_min_bit)))) << _min_bit);
-      }
+                  i, len;
+    if (_min > _max) {
+      cgraph_size_t tmp = _min;
+      _min = _max;
+      _max = tmp;
     }
-  }
-
-  return cthis;
-}
-
-TYPE *FUNCTION(NAME, clrs)(TYPE *cthis, const cgraph_size_t min,
-                           const cgraph_size_t max) {
-  if (NULL != cthis) {
-    cgraph_size_t bits = BITSET_BITS_NUM(cthis),
-                  _min = BITSET_POS2POS(min, bits),
-                  _min_byte = BITSET_BYTE_POSTION(_min),
-                  _min_bit = BITSET_BIT_POSTION(_min),
-                  _max = BITSET_POS2POS(max, bits),
-                  _max_byte = BITSET_BYTE_POSTION(_max),
-                  _max_bit = BITSET_BIT_POSTION(_max);
-    cgraph_file_fprintfln(stdout, "min : %ld %ld max : %ld %ld", _min_byte,
-                          _min_bit, _max_byte, _max_bit);
-    if (_min_byte > _max_byte) {
-      cgraph_size_t i = _min_byte + 1;
-      cthis->data[_max_byte] &= ~(DATA_ONES << _max_bit);
-      cthis->data[_min_byte] &= (DATA_ONES << _min_bit);
-      for (; i > _max_byte; i--) {
-        cthis->data[i] = DATA_ZERO;
-      }
-    } else if (_min_byte < _max_byte) {
-      cgraph_size_t i = _min_byte + 1;
-      cthis->data[_min_byte] &= ~(DATA_ONES << _min_bit);
-      cthis->data[_max_byte] &= (DATA_ONES << _max_bit);
-      for (; i < _max_byte; i++) {
-        cthis->data[i] = DATA_ZERO;
-      }
-    } else {
-      if (_min_bit > _max_bit) {
-        cthis->data[_min_byte] &=
-            ((DATA_ONES << (_min_bit)) | (~(DATA_ONES << (_max_bit))));
-      } else if (_min_bit < _max_bit) {
-        cthis->data[_min_byte] &=
-            ((DATA_ONES << (_max_bit)) | (~(DATA_ONES << (_min_bit))));
-      }
-    }
-  }
-
-  return cthis;
-}
-
-/** need check  */
-TYPE *FUNCTION(NAME, shl)(TYPE *cthis, const cgraph_size_t len) {
-  if ((NULL != cthis) && (0 < len)) {
-    cgraph_bool_t flag = CGRAPH_FALSE;
-    cgraph_size_t bytes = FUNCTION(DATA_NAME, bitfloor)(len),
-                  byte = FUNCTION(DATA_NAME, bitmod)(len),
-                  byte_right = DATA_BITS - byte;
-    cthis = FUNCTION(NAME, realloc)(cthis, DATA_ID, cthis->size,
-                                    cthis->len + bytes + 1, &flag);
-    if (CGRAPH_FALSE == flag) {
-      cgraph_size_t j = cthis->len - 1, i = cthis->len + bytes;
-      cgraph_int_t sum = BITSET_BITNUM(cthis) - BITSET_POS2NUM(byte);
-      const DATA_TYPE mask = ~(UINT32_C(-1) << byte);
-      cthis->data[i] = cthis->data[j] >> byte_right;
-      if (0 > sum) {
-        sum += DATA_BITS;
-        cthis->len += 1;
-      }
-      BITSET_BITNUM_UPDATE(cthis, sum);
-      for (i--; j > 0; i--, j--) {
-        cthis->data[i] =
-            (cthis->data[j] << byte) | (cthis->data[j - 1] >> byte_right);
-      }
-      cthis->data[i] = cthis->data[j] << byte;
-      cgraph_memset(CGRAPH_DATA_HADDR(cthis), DATA_ZERO, i);
-      cthis->len += bytes;
-    }
-  }
-
-  return cthis;
-}
-
-TYPE *FUNCTION(NAME, shr)(TYPE *cthis, const cgraph_size_t len) {
-  if (CGRAPH_HASDATA(cthis) && (0 < len)) {
-    cgraph_size_t bytes = FUNCTION(DATA_NAME, bitfloor)(len),
-                  byte = FUNCTION(DATA_NAME, bitmod)(len),
-                  byte_left = DATA_BITS - byte;
-    cgraph_size_t i = 0, j = bytes, _len = cthis->len - 1;
-    cgraph_int_t sum = BITSET_BITNUM(cthis) - BITSET_POS2NUM(byte);
-    const DATA_TYPE mask = ~(UINT32_C(-1) << byte);
-    for (; j < _len; i++, j++) {
-      cthis->data[i] =
-          (cthis->data[j] >> byte) | ((cthis->data[j + 1] & mask) << byte_left);
-    }
-    cthis->data[i] = cthis->data[j] >> byte;
-    if (DATA_ZERO == cthis->data[i]) {
-      cthis->len -= 1;
-    }
-    cthis->len -= bytes;
-    if (0 >= cthis->len) {
-      cthis->len = 1;
-      CGRAPH_DATA(cthis, 0) = 0;
-    }
-  }
-
-  return cthis;
-}
-
-TYPE *FUNCTION(NAME, swapbit1)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cgraph_size_t i, j;
-    DATA_TYPE byte;
-    if (DATA_BITS == BITSET_BITNUM(cthis)) {
-      for (i = 0, j = cthis->len - 1; i < j; i++, j--) {
-        byte = cthis->data[i];
-        cthis->data[i] = FUNCTION(DATA_NAME, swapbit1)(cthis->data[j]);
-        cthis->data[j] = FUNCTION(DATA_NAME, swapbit1)(byte);
-      }
-      if (i == j) {
-        cthis->data[i] = FUNCTION(DATA_NAME, swapbit1)(cthis->data[i]);
-      }
-    } else {
-    }
-  }
-
-  return cthis;
-}
-
-TYPE *FUNCTION(NAME, swapbit8)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cgraph_size_t i, j;
-    if (DATA_BITS == BITSET_BITNUM(cthis)) {
-      for (i = 0, j = cthis->len - 1; i < j; i++, j--) {
-        DATA_SWAP(cthis->data[i], cthis->data[j]);
-      }
-    } else {
-    }
-  }
-
-  return cthis;
-}
-
-TYPE *FUNCTION(NAME, swapbit16)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cgraph_size_t i, j;
-    if (DATA_BITS == BITSET_BITNUM(cthis)) {
-      for (i = 0, j = cthis->len - 1; i < j; i += 2, j -= 2) {
-        DATA_SWAP(cthis->data[i], cthis->data[j - 1]);
-        DATA_SWAP(cthis->data[i + 1], cthis->data[j]);
-      }
-    } else {
-    }
-  }
-
-  return cthis;
-}
-
-TYPE *FUNCTION(NAME, swapbit32)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cgraph_size_t i, j;
-    if (DATA_BITS == BITSET_BITNUM(cthis)) {
-      for (i = 0, j = cthis->len - 1; i < j; i += 4, j -= 4) {
-        DATA_SWAP(cthis->data[i], cthis->data[j - 3]);
-        DATA_SWAP(cthis->data[i + 1], cthis->data[j - 2]);
-        DATA_SWAP(cthis->data[i + 2], cthis->data[j - 1]);
-        DATA_SWAP(cthis->data[i + 3], cthis->data[j]);
-      }
-    } else {
-    }
-  }
-
-  return cthis;
-}
-
-cgraph_size_t FUNCTION(NAME, abitlen)(const TYPE *cthis) {
-  cgraph_size_t len = 0;
-  if (NULL != cthis) {
-    len = (2 < cthis->len)
-              ? (((cthis->len - 1) * DATA_BITS) +
-                 cgraph_math_abitlen(CGRAPH_DATA(cthis, cthis->len - 1)))
-              : ((1 == cthis->len) ? cgraph_math_abitlen(CGRAPH_DATA(cthis, 0))
-                                   : 0);
-  }
-
-  return len;
-}
-
-cgraph_size_t FUNCTION(NAME, cntones)(const TYPE *cthis) {
-  cgraph_size_t cnt = 0;
-  if (NULL != cthis) {
-    CGRAPH_LOOP(i, 0, cthis->len)
-    cnt += FUNCTION(DATA_NAME, cntones)(cthis->data[i]);
-    CGRAPH_LOOP_END
-  }
-
-  return cnt;
-}
-
-cgraph_size_t FUNCTION(NAME, cntzeros)(const TYPE *cthis) {
-  cgraph_size_t cnt = 0;
-  if (NULL != cthis) {
-    cgraph_size_t i, len = cthis->len - 1;
-    cnt = len * DATA_BITS;
-    for (i = 0; i < len; i++) {
-      cnt -= FUNCTION(DATA_NAME, cntones)(cthis->data[i]);
-    }
-    cnt += FUNCTION(DATA_NAME, cntzeros)(cthis->data[i]);
-  }
-
-  return cnt;
-}
-
-TYPE *FUNCTION(NAME, add)(const TYPE *x, const TYPE *y, TYPE *z) {
-  if ((NULL != x) && (NULL != y)) {
-    cgraph_size_t max_len = CGRAPH_MAX(x->len, y->len);
-    cgraph_bool_t error = CGRAPH_FALSE;
-    z = FUNCTION(NAME, realloc)(z, DATA_ID, 0, max_len, &error);
-    if (CGRAPH_FALSE == error) {
-      DATA_TYPE *xd = CGRAPH_DATA_HADDR(x), *yd = CGRAPH_DATA_HADDR(y),
-                *zd = CGRAPH_DATA_HADDR(z);
-      cgraph_size_t i = 0, min_len = CGRAPH_MIN(x->len, y->len);
-      z->len = max_len;
-      for (; i < min_len; i++, xd++, yd++, zd++) {
-        *zd = CGRAPH_XOR(*xd, *yd);
-      }
-      for (; i < x->len; i++, xd++, zd++) {
-        *zd = CGRAPH_NOT(*xd);
-      }
-      for (; i < y->len; i++, yd++, zd++) {
-        *zd = CGRAPH_NOT(*yd);
-      }
-    }
-  }
-
-  return z;
-}
-
-TYPE *FUNCTION(NAME, sub)(const TYPE *x, const TYPE *y, TYPE *z) {
-  return FUNCTION(NAME, add)(x, y, z);
-}
-
-TYPE *FUNCTION(NAME, mul)(const TYPE *x, const TYPE *y, TYPE *z) {
-  return FUNCTION(NAME, and)(x, y, z);
-}
-
-TYPE *FUNCTION(NAME, div)(const TYPE *x, const TYPE *y, TYPE *z) {
-  return FUNCTION(NAME, or)(x, y, z);
-}
-
-cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
-  cgraph_bool_t flag = CGRAPH_FALSE;
-  if ((NULL != x) && (NULL != y) && (x->len == y->len) &&
-      (BITSET_BITNUM(x) == BITSET_BITNUM(y))) {
-    DATA_TYPE *xd = CGRAPH_DATA_TADDR(x), *yd = CGRAPH_DATA_TADDR(y);
-    DATA_TYPE xd_bits = *xd & BITSET_GET_RMASK1(x),
-              yd_bits = *yd & BITSET_GET_RMASK1(y);
-    if (xd_bits == yd_bits) {
-      cgraph_size_t i = 1;
-      for (xd--, yd--, flag = CGRAPH_TRUE; i < x->len; i++, xd--, yd--) {
-        if (*xd != *yd) {
-          flag = CGRAPH_FALSE;
-          break;
-        }
-      }
-    }
-  } else if ((NULL == x) && (NULL == y)) {
-    flag = CGRAPH_TRUE;
-  }
-
-  return flag;
-}
-
-cgraph_bool_t FUNCTION(NAME, gt)(const TYPE *x, const TYPE *y) {
-  cgraph_bool_t flag = CGRAPH_FALSE;
-  if ((NULL != x) && (NULL != y)) {
-    if (x->len == y->len) {
-      if (BITSET_BITNUM(x) == BITSET_BITNUM(y)) {
-        DATA_TYPE *xd = CGRAPH_DATA_TADDR(x), *yd = CGRAPH_DATA_TADDR(y);
-        DATA_TYPE xd_bits = *xd & BITSET_GET_RMASK1(x),
-                  yd_bits = *yd & BITSET_GET_RMASK1(y);
-        if (xd_bits == yd_bits) {
-          cgraph_size_t i = 1;
-          for (xd--, yd--; (*xd == *yd) && (i < x->len); i++, xd--, yd--) {
+    _min = (0 > _min) ? 0 : _min;
+    _max = (bits <= _max) ? (bits - 1) : _max;
+    if (_min <= _max) {
+      len = _max - _min + 1;
+      res = FUNCTION(NAME, bitcalloc)(len, len);
+      if (NULL != res) {
+        for (i = 0; i < len; i++) {
+          if (CGRAPH_TRUE == FUNCTION(NAME, bit)(cthis, _min + i)) {
+            FUNCTION(NAME, _putbit)(res, i, DATA_ONE);
           }
-          if (*xd > *yd) {
-            flag = CGRAPH_TRUE;
-          }
-        } else if (xd_bits > yd_bits) {
-          flag = CGRAPH_TRUE;
         }
-      } else if (BITSET_BITNUM(x) > BITSET_BITNUM(y)) {
-        flag = CGRAPH_TRUE;
-      }
-    } else if (x->len > y->len) {
-      flag = CGRAPH_TRUE;
-    }
-  } else if ((NULL != x) && (NULL == y)) {
-    flag = CGRAPH_TRUE;
-  }
-
-  return flag;
-}
-
-TYPE *FUNCTION(NAME, fmt)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cgraph_size_t num = BITSET_BITNUM(cthis);
-    BITSET_BITNUM_UPDATE(cthis, num);
-  }
-
-  return cthis;
-}
-
-TYPE *FUNCTION(NAME, and)(const TYPE *x, const TYPE *y, TYPE *z) {
-  if ((NULL != x) && (NULL != y)) {
-    cgraph_size_t max_len = CGRAPH_MAX(x->len, y->len);
-    cgraph_bool_t error = CGRAPH_FALSE;
-    z = FUNCTION(NAME, realloc)(z, DATA_ID, 0, max_len, &error);
-    if (CGRAPH_FALSE == error) {
-      DATA_TYPE *xd = CGRAPH_DATA_HADDR(x), *yd = CGRAPH_DATA_HADDR(y),
-                *zd = CGRAPH_DATA_HADDR(z);
-      cgraph_size_t i = 0, min_len = CGRAPH_MIN(x->len, y->len);
-      z->len = max_len;
-      for (; i < min_len; i++, xd++, yd++, zd++) {
-        *zd = CGRAPH_AND(*xd, *yd);
-      }
-      cgraph_memset(zd, DATA_ZERO, max_len - i);
-    }
-  }
-
-  return z;
-}
-
-TYPE *FUNCTION(NAME, or)(const TYPE *x, const TYPE *y, TYPE *z) {
-  if ((NULL != x) && (NULL != y)) {
-    cgraph_size_t max_len = CGRAPH_MAX(x->len, y->len);
-    cgraph_bool_t error = CGRAPH_FALSE;
-    z = FUNCTION(NAME, realloc)(z, DATA_ID, 0, max_len, &error);
-    if (CGRAPH_FALSE == error) {
-      DATA_TYPE *xd = CGRAPH_DATA_HADDR(x), *yd = CGRAPH_DATA_HADDR(y),
-                *zd = CGRAPH_DATA_HADDR(z);
-      cgraph_size_t i = 0, min_len = CGRAPH_MIN(x->len, y->len);
-      z->len = max_len;
-      for (; i < min_len; i++, xd++, yd++, zd++) {
-        *zd = CGRAPH_OR(*xd, *yd);
-      }
-      cgraph_memcpy(zd, (i < x->len) ? xd : yd, max_len - i);
-    }
-  }
-
-  return z;
-}
-
-TYPE *FUNCTION(NAME, xor)(const TYPE *x, const TYPE *y, TYPE *z) {
-  if ((NULL != x) && (NULL != y)) {
-    cgraph_size_t max_len = CGRAPH_MAX(x->len, y->len);
-    cgraph_bool_t error = CGRAPH_FALSE;
-    z = FUNCTION(NAME, realloc)(z, DATA_ID, 0, max_len, &error);
-    if (CGRAPH_FALSE == error) {
-      DATA_TYPE *xd = CGRAPH_DATA_HADDR(x), *yd = CGRAPH_DATA_HADDR(y),
-                *zd = CGRAPH_DATA_HADDR(z);
-      cgraph_size_t i = 0, min_len = CGRAPH_MIN(x->len, y->len);
-      z->len = max_len;
-      for (i = 0; i < min_len; i++, xd++, yd++, zd++) {
-        *zd = CGRAPH_XOR(*xd, *yd);
-      }
-      cgraph_memcpy(zd, (i < x->len) ? xd : yd, max_len - i);
-    }
-  }
-
-  return z;
-}
-
-TYPE *FUNCTION(NAME, xnor)(const TYPE *x, const TYPE *y, TYPE *z) {
-  if ((NULL != x) && (NULL != y)) {
-    cgraph_size_t max_len = CGRAPH_MAX(x->len, y->len);
-    cgraph_bool_t error = CGRAPH_FALSE;
-    z = FUNCTION(NAME, realloc)(z, DATA_ID, 0, max_len, &error);
-    if (CGRAPH_FALSE == error) {
-      DATA_TYPE *xd = CGRAPH_DATA_HADDR(x), *yd = CGRAPH_DATA_HADDR(y),
-                *zd = CGRAPH_DATA_HADDR(z);
-      cgraph_size_t i = 0, min_len = CGRAPH_MIN(x->len, y->len);
-      z->len = max_len;
-      for (i = 0; i < min_len; i++, xd++, yd++, zd++) {
-        *zd = CGRAPH_XNOR(*xd, *yd);
-      }
-      for (; i < x->len; i++, xd++, zd++) {
-        *zd = CGRAPH_NOT(*xd);
-      }
-      for (; i < y->len; i++, yd++, zd++) {
-        *zd = CGRAPH_NOT(*yd);
-      }
-    }
-  }
-
-  return z;
-}
-
-TYPE *FUNCTION(NAME, not )(const TYPE *x, TYPE *y) {
-  if (NULL != x) {
-    cgraph_size_t len = x->len;
-    cgraph_bool_t error = CGRAPH_FALSE;
-    y = FUNCTION(NAME, realloc)(y, DATA_ID, 0, len, &error);
-    if (CGRAPH_FALSE == error) {
-      DATA_TYPE *xd = CGRAPH_DATA_HADDR(x), *yd = CGRAPH_DATA_HADDR(y);
-      cgraph_size_t i = 0;
-      for (; i < len; i++, xd++, yd++) {
-        *yd = CGRAPH_NOT(*xd);
-      }
-    }
-  }
-
-  return y;
-}
-
-TYPE *FUNCTION(NAME, abs)(TYPE *cthis) { return cthis; }
-
-TYPE *FUNCTION(NAME, opp)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cgraph_size_t i;
-    DATA_TYPE *data = CGRAPH_DATA_HADDR(cthis);
-    for (i = 0; i < cthis->len; i++, data++) {
-      *data = CGRAPH_NOT(*data);
-    }
-  }
-
-  return cthis;
-}
-
-TYPE *FUNCTION(NAME, unit)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cgraph_memset(cthis->data, DATA_MAX, cthis->len);
-    CGRAPH_DATA(cthis, cthis->len - 1) &= BITSET_GET_RMASK1(cthis);
-  }
-
-  return cthis;
-}
-
-TYPE *FUNCTION(NAME, unit_inv)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cgraph_memset(cthis->data, DATA_MIN, cthis->len);
-    CGRAPH_DATA(cthis, cthis->len - 1) &= BITSET_GET_RMASK1(cthis);
-  }
-
-  return cthis;
-}
-
-TYPE *FUNCTION(NAME, ceil)(const TYPE *x, TYPE *y) {
-  return FUNCTION(NAME, init)(y, x, 0);
-}
-
-TYPE *FUNCTION(NAME, floor)(const TYPE *x, TYPE *y) {
-  return FUNCTION(NAME, init)(y, x, 0);
-}
-
-TYPE *FUNCTION(NAME, pow)(const TYPE *x, const TYPE *y, TYPE *z) {
-  return FUNCTION(NAME, init)(z, x, 0);
-}
-
-TYPE *FUNCTION(NAME, sin)(const TYPE *x, TYPE *y) {
-  return FUNCTION(NAME, init)(y, x, 0);
-}
-
-TYPE *FUNCTION(NAME, cos)(const TYPE *x, TYPE *y) {
-  return FUNCTION(NAME, init)(y, x, 0);
-}
-
-TYPE *FUNCTION(NAME, tan)(const TYPE *x, TYPE *y) {
-  return FUNCTION(NAME, init)(y, x, 0);
-}
-
-TYPE *FUNCTION(NAME, asin)(const TYPE *x, TYPE *y) {
-  return FUNCTION(NAME, init)(y, x, 0);
-}
-
-TYPE *FUNCTION(NAME, acos)(const TYPE *x, TYPE *y) {
-  return FUNCTION(NAME, init)(y, x, 0);
-}
-
-TYPE *FUNCTION(NAME, atan)(const TYPE *x, TYPE *y) {
-  return FUNCTION(NAME, init)(y, x, 0);
-}
-
-TYPE *FUNCTION(NAME, sinh)(const TYPE *x, TYPE *y) {
-  return FUNCTION(NAME, init)(y, x, 0);
-}
-
-TYPE *FUNCTION(NAME, cosh)(const TYPE *x, TYPE *y) {
-  return FUNCTION(NAME, init)(y, x, 0);
-}
-
-TYPE *FUNCTION(NAME, tanh)(const TYPE *x, TYPE *y) {
-  return FUNCTION(NAME, init)(y, x, 0);
-}
-
-TYPE *FUNCTION(NAME, log)(const TYPE *x, TYPE *y) {
-  return FUNCTION(NAME, init)(y, x, 0);
-}
-
-TYPE *FUNCTION(NAME, log2)(const TYPE *x, TYPE *y) {
-  return FUNCTION(NAME, init)(y, x, 0);
-}
-
-TYPE *FUNCTION(NAME, log10)(const TYPE *x, TYPE *y) {
-  return FUNCTION(NAME, init)(y, x, 0);
-}
-
-TYPE *FUNCTION(NAME, exp)(const TYPE *x, TYPE *y) {
-  return FUNCTION(NAME, init)(y, x, 0);
-}
-
-TYPE *FUNCTION(NAME, sqrt)(const TYPE *x, TYPE *y) {
-  return FUNCTION(NAME, init)(y, x, 0);
-}
-
-DATA_TYPE FUNCTION(NAME, pos_and)(const TYPE *x, const cgraph_size_t pos) {
-  DATA_TYPE res = CGRAPH_FALSE;
-  if (NULL != x) {
-    cgraph_size_t mask = pos;
-    cgraph_size_t pos = 0;
-    for (; 0 < mask; mask >>= 1, pos++) {
-      if (mask & CGRAPH_TRUE) {
-        res = CGRAPH_AND(res, FUNCTION(NAME, bit)(x, pos));
-      }
-    }
-  }
-
-  return res;
-}
-
-DATA_TYPE FUNCTION(NAME, pos_or)(const TYPE *x, const cgraph_size_t pos) {
-  DATA_TYPE res = CGRAPH_FALSE;
-  if (NULL != x) {
-    cgraph_size_t mask = pos;
-    cgraph_size_t pos = 0;
-    for (; 0 < mask; mask >>= 1, pos++) {
-      if (mask & CGRAPH_TRUE) {
-        res = CGRAPH_OR(res, FUNCTION(NAME, bit)(x, pos));
-      }
-    }
-  }
-
-  return res;
-}
-
-DATA_TYPE FUNCTION(NAME, pos_xor)(const TYPE *x, const cgraph_size_t pos) {
-  DATA_TYPE res = CGRAPH_FALSE;
-  if (NULL != x) {
-    cgraph_size_t mask = pos;
-    cgraph_size_t pos = 0;
-    for (; 0 < mask; mask >>= 1, pos++) {
-      if (mask & CGRAPH_TRUE) {
-        res = CGRAPH_XOR(res, FUNCTION(NAME, bit)(x, pos));
-      }
-    }
-  }
-
-  return res;
-}
-
-DATA_TYPE FUNCTION(NAME, pos_xnor)(const TYPE *x, const cgraph_size_t pos) {
-  DATA_TYPE res = CGRAPH_FALSE;
-  if (NULL != x) {
-    cgraph_size_t mask = pos;
-    cgraph_size_t pos = 0;
-    for (; 0 < mask; mask >>= 1, pos++) {
-      if (mask & CGRAPH_TRUE) {
-        res = CGRAPH_XNOR(res, FUNCTION(NAME, bit)(x, pos));
       }
     }
   }
@@ -869,27 +383,867 @@ DATA_TYPE FUNCTION(NAME, pos_xnor)(const TYPE *x, const cgraph_size_t pos) {
 }
 
 /**
-  @details Hamming code:
-       length : 2^(x) - 1 >= n + x
-*/
+ * @brief set all bits in the inclusive range [min, max]
+ * @details negative positions are counted from the end of the bitset, and the
+ *          endpoints are exchanged when min is greater than max
+ */
+TYPE *FUNCTION(NAME, sets)(TYPE *cthis, const cgraph_size_t min,
+                           const cgraph_size_t max) {
+  if (CGRAPH_HASDATA(cthis)) {
+    cgraph_size_t bits = BITSET_BITS_NUM(cthis),
+                  _min = BITSET_POS2POS(min, bits),
+                  _max = BITSET_POS2POS(max, bits),
+                  _min_byte, _min_bit, _max_byte, _max_bit, i;
+    if (_min > _max) {
+      cgraph_size_t tmp = _min;
+      _min = _max;
+      _max = tmp;
+    }
+    _min = (0 > _min) ? 0 : _min;
+    _max = (bits <= _max) ? (bits - 1) : _max;
+    if (_min <= _max) {
+      _min_byte = BITSET_BYTE_POSTION(_min);
+      _min_bit = BITSET_BIT_POSTION(_min);
+      _max_byte = BITSET_BYTE_POSTION(_max);
+      _max_bit = BITSET_BIT_POSTION(_max);
+      if (_min_byte == _max_byte) {
+        cthis->data[_min_byte] |=
+            (DATA_TYPE)(BITSET_BIT_RMASK1(_max_bit + 1) &
+                        BITSET_BIT_LMASK1(_min_bit));
+      } else {
+        cthis->data[_min_byte] |= BITSET_BIT_LMASK1(_min_bit);
+        cthis->data[_max_byte] |= BITSET_BIT_RMASK1(_max_bit + 1);
+        for (i = _min_byte + 1; i < _max_byte; i++) {
+          cthis->data[i] = DATA_ONES;
+        }
+      }
+    }
+  }
+
+  return cthis;
+}
+
+/**
+ * @brief clear all bits in the inclusive range [min, max]
+ * @details negative positions are counted from the end of the bitset, and the
+ *          endpoints are exchanged when min is greater than max
+ */
+TYPE *FUNCTION(NAME, clrs)(TYPE *cthis, const cgraph_size_t min,
+                           const cgraph_size_t max) {
+  if (CGRAPH_HASDATA(cthis)) {
+    cgraph_size_t bits = BITSET_BITS_NUM(cthis),
+                  _min = BITSET_POS2POS(min, bits),
+                  _max = BITSET_POS2POS(max, bits),
+                  _min_byte, _min_bit, _max_byte, _max_bit, i;
+    if (_min > _max) {
+      cgraph_size_t tmp = _min;
+      _min = _max;
+      _max = tmp;
+    }
+    _min = (0 > _min) ? 0 : _min;
+    _max = (bits <= _max) ? (bits - 1) : _max;
+    if (_min <= _max) {
+      _min_byte = BITSET_BYTE_POSTION(_min);
+      _min_bit = BITSET_BIT_POSTION(_min);
+      _max_byte = BITSET_BYTE_POSTION(_max);
+      _max_bit = BITSET_BIT_POSTION(_max);
+      if (_min_byte == _max_byte) {
+        cthis->data[_min_byte] &=
+            (DATA_TYPE)(~(BITSET_BIT_RMASK1(_max_bit + 1) &
+                          BITSET_BIT_LMASK1(_min_bit)));
+      } else {
+        cthis->data[_min_byte] &= BITSET_BIT_RMASK1(_min_bit);
+        cthis->data[_max_byte] &= BITSET_BIT_LMASK1(_max_bit + 1);
+        for (i = _min_byte + 1; i < _max_byte; i++) {
+          cthis->data[i] = DATA_ZERO;
+        }
+      }
+    }
+  }
+
+  return cthis;
+}
+
+/**
+ * @brief shift the whole bit vector left by len bits
+ * @details the width grows by len bits, so the low len bits become zero
+ */
+TYPE *FUNCTION(NAME, shl)(TYPE *cthis, const cgraph_size_t len) {
+  if (CGRAPH_HASDATA(cthis) && (0 < len)) {
+    cgraph_size_t bits = BITSET_BITS_NUM(cthis), new_bits = bits + len;
+    if (len <= (CGRAPH_SIZE_MAX - bits)) {
+      cgraph_size_t old_len = cthis->len,
+                    new_len = FUNCTION(NAME, _bits2bytes)(new_bits),
+                    bytes = FUNCTION(DATA_NAME, bitfloor)(len),
+                    byte = FUNCTION(DATA_NAME, bitmod)(len),
+                    i;
+      cgraph_bool_t error = CGRAPH_FALSE;
+      if (new_len > cthis->size) {
+        cthis = FUNCTION(NAME, realloc)(cthis, DATA_ID, cthis->size, new_len,
+                                        &error);
+      }
+      if ((NULL != cthis) && (CGRAPH_FALSE == error)) {
+        /** move the bytes from the most significant end to keep the order */
+        for (i = new_len; 0 < i; i--) {
+          cgraph_size_t j = i - 1, src = j - bytes;
+          DATA_TYPE value = DATA_ZERO;
+          if (0 <= src) {
+            if (src < old_len) {
+              value = (DATA_TYPE)(cthis->data[src] << byte);
+            }
+            if ((0 < byte) && (0 < src) && ((src - 1) < old_len)) {
+              value |= (DATA_TYPE)(cthis->data[src - 1] >> (DATA_BITS - byte));
+            }
+          }
+          cthis->data[j] = value;
+        }
+        FUNCTION(NAME, _setbits)(cthis, new_bits);
+      }
+    }
+  }
+
+  return cthis;
+}
+
+/**
+ * @brief shift the whole bit vector right by len bits
+ * @details the width shrinks by len bits, but at least one zero bit remains
+ */
+TYPE *FUNCTION(NAME, shr)(TYPE *cthis, const cgraph_size_t len) {
+  if (CGRAPH_HASDATA(cthis) && (0 < len)) {
+    cgraph_size_t bits = BITSET_BITS_NUM(cthis), old_len = cthis->len;
+    if (bits <= len) {
+      cthis->len = 1;
+      cthis->data[0] = DATA_ZERO;
+      BITSET_BITNUM_UPDATE(cthis, 1);
+    } else {
+      cgraph_size_t new_bits = bits - len,
+                    new_len = FUNCTION(NAME, _bits2bytes)(new_bits),
+                    bytes = FUNCTION(DATA_NAME, bitfloor)(len),
+                    byte = FUNCTION(DATA_NAME, bitmod)(len),
+                    i;
+      /** move the bytes from the least significant end */
+      for (i = 0; i < new_len; i++) {
+        cgraph_size_t src = i + bytes;
+        DATA_TYPE value = DATA_ZERO;
+        if (src < old_len) {
+          value = (DATA_TYPE)(cthis->data[src] >> byte);
+          if ((0 < byte) && ((src + 1) < old_len)) {
+            value |= (DATA_TYPE)(cthis->data[src + 1] << (DATA_BITS - byte));
+          }
+        }
+        cthis->data[i] = value;
+      }
+      FUNCTION(NAME, _setbits)(cthis, new_bits);
+    }
+  }
+
+  return cthis;
+}
+
+/**
+ * @brief reverse the order of all valid bits (bit order becomes little endian)
+ */
+TYPE *FUNCTION(NAME, swapbit1)(TYPE *cthis) {
+  if (CGRAPH_HASDATA(cthis)) {
+    cgraph_size_t i, j, bits = BITSET_BITS_NUM(cthis);
+    for (i = 0, j = bits - 1; i < j; i++, j--) {
+      DATA_TYPE left = FUNCTION(NAME, _getbit)(cthis, i),
+                right = FUNCTION(NAME, _getbit)(cthis, j);
+      FUNCTION(NAME, _putbit)(cthis, i, right);
+      FUNCTION(NAME, _putbit)(cthis, j, left);
+    }
+  }
+
+  return cthis;
+}
+
+/**
+ * @brief reverse the order of bytes, valid when the bit width is a multiple
+ *        of DATA_BITS (bytes); otherwise the value is left unchanged
+ */
+TYPE *FUNCTION(NAME, swapbit8)(TYPE *cthis) {
+  if (CGRAPH_HASDATA(cthis) && (0 == (BITSET_BITS_NUM(cthis) % DATA_BITS))) {
+    cgraph_size_t i, j;
+    for (i = 0, j = cthis->len - 1; i < j; i++, j--) {
+      DATA_SWAP(cthis->data[i], cthis->data[j]);
+    }
+  }
+
+  return cthis;
+}
+
+/**
+ * @brief reverse the order of 16-bit units, valid when the bit width is a
+ *        multiple of 16; otherwise the value is left unchanged
+ */
+TYPE *FUNCTION(NAME, swapbit16)(TYPE *cthis) {
+  if (CGRAPH_HASDATA(cthis) && (0 == (BITSET_BITS_NUM(cthis) % 16))) {
+    cgraph_size_t i, j;
+    for (i = 0, j = cthis->len - 1; i < j; i += 2, j -= 2) {
+      DATA_SWAP(cthis->data[i], cthis->data[j - 1]);
+      DATA_SWAP(cthis->data[i + 1], cthis->data[j]);
+    }
+  }
+
+  return cthis;
+}
+
+/**
+ * @brief reverse the order of 32-bit units, valid when the bit width is a
+ *        multiple of 32; otherwise the value is left unchanged
+ */
+TYPE *FUNCTION(NAME, swapbit32)(TYPE *cthis) {
+  if (CGRAPH_HASDATA(cthis) && (0 == (BITSET_BITS_NUM(cthis) % 32))) {
+    cgraph_size_t i, j;
+    for (i = 0, j = cthis->len - 1; i < j; i += 4, j -= 4) {
+      DATA_SWAP(cthis->data[i], cthis->data[j - 3]);
+      DATA_SWAP(cthis->data[i + 1], cthis->data[j - 2]);
+      DATA_SWAP(cthis->data[i + 2], cthis->data[j - 1]);
+      DATA_SWAP(cthis->data[i + 3], cthis->data[j]);
+    }
+  }
+
+  return cthis;
+}
+
+/** the number of bits needed to represent the value (zero is one bit) */
+cgraph_size_t FUNCTION(NAME, abitlen)(const TYPE *cthis) {
+  cgraph_size_t len = 0;
+  if (CGRAPH_HASDATA(cthis)) {
+    cgraph_size_t i = cthis->len;
+    while ((1 < i) && (DATA_ZERO == cthis->data[i - 1])) {
+      i--;
+    }
+    len = (i - 1) * DATA_BITS + cgraph_math_abitlen(cthis->data[i - 1]);
+  }
+
+  return len;
+}
+
+cgraph_size_t FUNCTION(NAME, cntones)(const TYPE *cthis) {
+  cgraph_size_t cnt = 0;
+  if (CGRAPH_HASDATA(cthis)) {
+    cgraph_size_t i, len = cthis->len - 1;
+    for (i = 0; i < len; i++) {
+      cnt += FUNCTION(DATA_NAME, cntones)(cthis->data[i]);
+    }
+    cnt += FUNCTION(DATA_NAME, cntones)(cthis->data[len] &
+                                        BITSET_GET_RMASK1(cthis));
+  }
+
+  return cnt;
+}
+
+cgraph_size_t FUNCTION(NAME, cntzeros)(const TYPE *cthis) {
+  cgraph_size_t cnt = 0;
+  if (CGRAPH_HASDATA(cthis)) {
+    cnt = BITSET_BITS_NUM(cthis) - FUNCTION(NAME, cntones)(cthis);
+  }
+
+  return cnt;
+}
+
+/**
+ * @brief unsigned binary addition of x and y
+ * @details z receives max(width(x), width(y)) + 1 bits, the result is
+ *          normalized by fmt(), and z should not be the same object as x or y
+ */
+TYPE *FUNCTION(NAME, add)(const TYPE *x, const TYPE *y, TYPE *z) {
+  if (CGRAPH_HASDATA(x) && CGRAPH_HASDATA(y)) {
+    cgraph_size_t xbits = BITSET_BITS_NUM(x), ybits = BITSET_BITS_NUM(y),
+                  bits = CGRAPH_MAX(xbits, ybits), i;
+    cgraph_bool_t error = CGRAPH_FALSE;
+    cgraph_int_t carry = 0;
+    z = FUNCTION(NAME, _resize)(z, bits + 1, &error);
+    if ((NULL != z) && (CGRAPH_FALSE == error)) {
+      for (i = 0; i < bits; i++) {
+        cgraph_int_t sum = carry;
+        if (i < xbits) {
+          sum += FUNCTION(NAME, _getbit)(x, i);
+        }
+        if (i < ybits) {
+          sum += FUNCTION(NAME, _getbit)(y, i);
+        }
+        FUNCTION(NAME, _putbit)(z, i, (DATA_TYPE)(sum & 0x01));
+        carry = sum >> 1;
+      }
+      FUNCTION(NAME, _putbit)(z, bits, (DATA_TYPE)carry);
+      FUNCTION(NAME, fmt)(z);
+    }
+  }
+
+  return z;
+}
+
+/**
+ * @brief unsigned binary subtraction of y from x
+ * @details the result is computed modulo 2^max(width(x), width(y)) and then
+ *          normalized by fmt(); z should not be the same object as x or y
+ */
+TYPE *FUNCTION(NAME, sub)(const TYPE *x, const TYPE *y, TYPE *z) {
+  if (CGRAPH_HASDATA(x) && CGRAPH_HASDATA(y)) {
+    cgraph_size_t xbits = BITSET_BITS_NUM(x), ybits = BITSET_BITS_NUM(y),
+                  bits = CGRAPH_MAX(xbits, ybits), i;
+    cgraph_bool_t error = CGRAPH_FALSE;
+    cgraph_int_t borrow = 0;
+    z = FUNCTION(NAME, _resize)(z, bits, &error);
+    if ((NULL != z) && (CGRAPH_FALSE == error)) {
+      for (i = 0; i < bits; i++) {
+        cgraph_int_t diff = -borrow;
+        if (i < xbits) {
+          diff += FUNCTION(NAME, _getbit)(x, i);
+        }
+        if (i < ybits) {
+          diff -= FUNCTION(NAME, _getbit)(y, i);
+        }
+        if (0 > diff) {
+          diff += 2;
+          borrow = 1;
+        } else {
+          borrow = 0;
+        }
+        FUNCTION(NAME, _putbit)(z, i, (DATA_TYPE)(diff & 0x01));
+      }
+      FUNCTION(NAME, fmt)(z);
+    }
+  }
+
+  return z;
+}
+
+/**
+ * @brief unsigned binary multiplication using the shift-and-add algorithm
+ * @details z receives width(x) + width(y) bits and is normalized by fmt();
+ *          z should not be the same object as x or y
+ */
+TYPE *FUNCTION(NAME, mul)(const TYPE *x, const TYPE *y, TYPE *z) {
+  if (CGRAPH_HASDATA(x) && CGRAPH_HASDATA(y)) {
+    cgraph_size_t xbits = BITSET_BITS_NUM(x), ybits = BITSET_BITS_NUM(y);
+    if (ybits <= (CGRAPH_SIZE_MAX - xbits)) {
+      cgraph_size_t bits = xbits + ybits, i, j, k;
+      cgraph_bool_t error = CGRAPH_FALSE;
+      z = FUNCTION(NAME, _resize)(z, bits, &error);
+      if ((NULL != z) && (CGRAPH_FALSE == error)) {
+        for (i = 0; i < xbits; i++) {
+          if (CGRAPH_TRUE == FUNCTION(NAME, _getbit)(x, i)) {
+            cgraph_int_t carry = 0, sum;
+            for (j = 0; j < ybits; j++) {
+              sum = FUNCTION(NAME, _getbit)(z, i + j) +
+                    FUNCTION(NAME, _getbit)(y, j) + carry;
+              FUNCTION(NAME, _putbit)(z, i + j, (DATA_TYPE)(sum & 0x01));
+              carry = sum >> 1;
+            }
+            for (k = i + ybits; (0 < carry) && (k < bits); k++) {
+              sum = FUNCTION(NAME, _getbit)(z, k) + carry;
+              FUNCTION(NAME, _putbit)(z, k, (DATA_TYPE)(sum & 0x01));
+              carry = sum >> 1;
+            }
+          }
+        }
+        FUNCTION(NAME, fmt)(z);
+      }
+    }
+  }
+
+  return z;
+}
+
+/**
+ * @brief unsigned binary division using the restoring long division algorithm
+ * @return the quotient in z, or NULL when x or y is empty or y is zero;
+ *         z should not be the same object as x or y
+ */
+TYPE *FUNCTION(NAME, div)(const TYPE *x, const TYPE *y, TYPE *z) {
+  TYPE *res = NULL;
+  if (CGRAPH_HASDATA(x) && CGRAPH_HASDATA(y) &&
+      (CGRAPH_FALSE == FUNCTION(NAME, iszero)(y))) {
+    cgraph_size_t xbits = BITSET_BITS_NUM(x), ybits = BITSET_BITS_NUM(y), i,
+                  k;
+    TYPE *rem = FUNCTION(NAME, bitcalloc)(ybits + 1, ybits + 1);
+    if (NULL != rem) {
+      cgraph_bool_t error = CGRAPH_FALSE;
+      res = FUNCTION(NAME, _resize)(z, xbits, &error);
+      if ((NULL != res) && (CGRAPH_FALSE == error)) {
+        for (i = xbits; 0 < i; i--) {
+          cgraph_bool_t ge = CGRAPH_TRUE;
+          cgraph_int_t borrow = 0, diff;
+          /** rem = (rem << 1) | the next bit of x */
+          for (k = ybits; 0 < k; k--) {
+            FUNCTION(NAME, _putbit)(rem, k,
+                                    FUNCTION(NAME, _getbit)(rem, k - 1));
+          }
+          FUNCTION(NAME, _putbit)(rem, 0, FUNCTION(NAME, _getbit)(x, i - 1));
+          /** test whether rem >= y */
+          for (k = ybits; 0 <= k; k--) {
+            DATA_TYPE rb = FUNCTION(NAME, _getbit)(rem, k),
+                      yb = (k < ybits) ? FUNCTION(NAME, _getbit)(y, k)
+                                       : DATA_ZERO;
+            if (rb != yb) {
+              ge = (rb > yb) ? CGRAPH_TRUE : CGRAPH_FALSE;
+              break;
+            }
+          }
+          if (CGRAPH_TRUE == ge) {
+            for (k = 0; k <= ybits; k++) {
+              diff = FUNCTION(NAME, _getbit)(rem, k) - borrow;
+              if (k < ybits) {
+                diff -= FUNCTION(NAME, _getbit)(y, k);
+              }
+              if (0 > diff) {
+                diff += 2;
+                borrow = 1;
+              } else {
+                borrow = 0;
+              }
+              FUNCTION(NAME, _putbit)(rem, k, (DATA_TYPE)(diff & 0x01));
+            }
+            FUNCTION(NAME, _putbit)(res, i - 1, DATA_ONE);
+          }
+        }
+        FUNCTION(NAME, fmt)(res);
+      } else {
+        res = NULL;
+      }
+      FUNCTION(NAME, free)(rem);
+    }
+  }
+
+  return res;
+}
+
+cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
+  cgraph_bool_t flag = CGRAPH_FALSE;
+  if (CGRAPH_HASDATA(x) && CGRAPH_HASDATA(y) && (x->len == y->len) &&
+      (BITSET_BITNUM(x) == BITSET_BITNUM(y))) {
+    cgraph_size_t i, len = x->len - 1;
+    DATA_TYPE rmask = BITSET_GET_RMASK1(x);
+    for (flag = CGRAPH_TRUE, i = 0; i < len; i++) {
+      if (x->data[i] != y->data[i]) {
+        flag = CGRAPH_FALSE;
+        break;
+      }
+    }
+    if ((CGRAPH_TRUE == flag) &&
+        ((x->data[len] & rmask) != (y->data[len] & rmask))) {
+      flag = CGRAPH_FALSE;
+    }
+  } else if ((NULL == x) && (NULL == y)) {
+    flag = CGRAPH_TRUE;
+  }
+
+  return flag;
+}
+
+/**
+ * @brief compare two bitsets as (width, value), the wider one is greater
+ */
+cgraph_bool_t FUNCTION(NAME, gt)(const TYPE *x, const TYPE *y) {
+  cgraph_bool_t flag = CGRAPH_FALSE;
+  if (CGRAPH_HASDATA(x) && CGRAPH_HASDATA(y)) {
+    if (x->len != y->len) {
+      flag = (x->len > y->len) ? CGRAPH_TRUE : CGRAPH_FALSE;
+    } else if (BITSET_BITNUM(x) != BITSET_BITNUM(y)) {
+      flag = (BITSET_BITNUM(x) > BITSET_BITNUM(y)) ? CGRAPH_TRUE : CGRAPH_FALSE;
+    } else {
+      cgraph_size_t i = x->len - 1;
+      DATA_TYPE rmask = BITSET_GET_RMASK1(x);
+      while ((0 < i) && (x->data[i] == y->data[i])) {
+        i--;
+      }
+      if (i > 0) {
+        flag = (x->data[i] > y->data[i]) ? CGRAPH_TRUE : CGRAPH_FALSE;
+      } else if (1 < x->len) {
+        flag = (x->data[0] > y->data[0]) ? CGRAPH_TRUE : CGRAPH_FALSE;
+      } else {
+        flag = ((x->data[0] & rmask) > (y->data[0] & rmask)) ? CGRAPH_TRUE
+                                                              : CGRAPH_FALSE;
+      }
+    }
+  } else if (NULL != x) {
+    flag = CGRAPH_TRUE;
+  }
+
+  return flag;
+}
+
+/**
+ * @brief normalize the representation: remove empty high bytes, trim the
+ *        metadata of the highest byte and clear all padding bits
+ */
+TYPE *FUNCTION(NAME, fmt)(TYPE *cthis) {
+  if (CGRAPH_HASDATA(cthis)) {
+    cgraph_size_t num;
+    while ((1 < cthis->len) &&
+           (DATA_ZERO == cthis->data[cthis->len - 1])) {
+      cthis->len -= 1;
+    }
+    num = cgraph_math_abitlen(cthis->data[cthis->len - 1]);
+    BITSET_BITNUM_UPDATE(cthis, num);
+  }
+
+  return cthis;
+}
+
+TYPE *FUNCTION(NAME, and)(const TYPE *x, const TYPE *y, TYPE *z) {
+  if (CGRAPH_HASDATA(x) && CGRAPH_HASDATA(y)) {
+    cgraph_size_t xbits = BITSET_BITS_NUM(x), ybits = BITSET_BITS_NUM(y),
+                  bits = CGRAPH_MAX(xbits, ybits),
+                  len = FUNCTION(NAME, _bits2bytes)(bits), i;
+    cgraph_bool_t error = CGRAPH_FALSE;
+    z = FUNCTION(NAME, realloc)(z, DATA_ID, CGRAPH_SIZE(z), len, &error);
+    if ((NULL != z) && (CGRAPH_FALSE == error)) {
+      for (i = 0; i < len; i++) {
+        DATA_TYPE xd = (i < x->len) ? x->data[i] : DATA_ZERO,
+                  yd = (i < y->len) ? y->data[i] : DATA_ZERO;
+        z->data[i] = (DATA_TYPE)CGRAPH_AND(xd, yd);
+      }
+      FUNCTION(NAME, _setbits)(z, bits);
+    }
+  }
+
+  return z;
+}
+
+TYPE *FUNCTION(NAME, or)(const TYPE *x, const TYPE *y, TYPE *z) {
+  if (CGRAPH_HASDATA(x) && CGRAPH_HASDATA(y)) {
+    cgraph_size_t xbits = BITSET_BITS_NUM(x), ybits = BITSET_BITS_NUM(y),
+                  bits = CGRAPH_MAX(xbits, ybits),
+                  len = FUNCTION(NAME, _bits2bytes)(bits), i;
+    cgraph_bool_t error = CGRAPH_FALSE;
+    z = FUNCTION(NAME, realloc)(z, DATA_ID, CGRAPH_SIZE(z), len, &error);
+    if ((NULL != z) && (CGRAPH_FALSE == error)) {
+      for (i = 0; i < len; i++) {
+        DATA_TYPE xd = (i < x->len) ? x->data[i] : DATA_ZERO,
+                  yd = (i < y->len) ? y->data[i] : DATA_ZERO;
+        z->data[i] = (DATA_TYPE)CGRAPH_OR(xd, yd);
+      }
+      FUNCTION(NAME, _setbits)(z, bits);
+    }
+  }
+
+  return z;
+}
+
+TYPE *FUNCTION(NAME, xor)(const TYPE *x, const TYPE *y, TYPE *z) {
+  if (CGRAPH_HASDATA(x) && CGRAPH_HASDATA(y)) {
+    cgraph_size_t xbits = BITSET_BITS_NUM(x), ybits = BITSET_BITS_NUM(y),
+                  bits = CGRAPH_MAX(xbits, ybits),
+                  len = FUNCTION(NAME, _bits2bytes)(bits), i;
+    cgraph_bool_t error = CGRAPH_FALSE;
+    z = FUNCTION(NAME, realloc)(z, DATA_ID, CGRAPH_SIZE(z), len, &error);
+    if ((NULL != z) && (CGRAPH_FALSE == error)) {
+      for (i = 0; i < len; i++) {
+        DATA_TYPE xd = (i < x->len) ? x->data[i] : DATA_ZERO,
+                  yd = (i < y->len) ? y->data[i] : DATA_ZERO;
+        z->data[i] = (DATA_TYPE)CGRAPH_XOR(xd, yd);
+      }
+      FUNCTION(NAME, _setbits)(z, bits);
+    }
+  }
+
+  return z;
+}
+
+TYPE *FUNCTION(NAME, xnor)(const TYPE *x, const TYPE *y, TYPE *z) {
+  if (CGRAPH_HASDATA(x) && CGRAPH_HASDATA(y)) {
+    cgraph_size_t xbits = BITSET_BITS_NUM(x), ybits = BITSET_BITS_NUM(y),
+                  bits = CGRAPH_MAX(xbits, ybits),
+                  len = FUNCTION(NAME, _bits2bytes)(bits), i;
+    cgraph_bool_t error = CGRAPH_FALSE;
+    z = FUNCTION(NAME, realloc)(z, DATA_ID, CGRAPH_SIZE(z), len, &error);
+    if ((NULL != z) && (CGRAPH_FALSE == error)) {
+      for (i = 0; i < len; i++) {
+        DATA_TYPE xd = (i < x->len) ? x->data[i] : DATA_ZERO,
+                  yd = (i < y->len) ? y->data[i] : DATA_ZERO;
+        z->data[i] = (DATA_TYPE)CGRAPH_XNOR(xd, yd);
+      }
+      FUNCTION(NAME, _setbits)(z, bits);
+    }
+  }
+
+  return z;
+}
+
+TYPE *FUNCTION(NAME, not )(const TYPE *x, TYPE *y) {
+  if (CGRAPH_HASDATA(x)) {
+    cgraph_size_t len = x->len, bits = BITSET_BITS_NUM(x), i;
+    cgraph_bool_t error = CGRAPH_FALSE;
+    y = FUNCTION(NAME, realloc)(y, DATA_ID, CGRAPH_SIZE(y), len, &error);
+    if ((NULL != y) && (CGRAPH_FALSE == error)) {
+      for (i = 0; i < len; i++) {
+        y->data[i] = (DATA_TYPE)CGRAPH_NOT(x->data[i]);
+      }
+      FUNCTION(NAME, _setbits)(y, bits);
+    }
+  }
+
+  return y;
+}
+
+/** a bitset is unsigned, so its absolute value is itself */
+TYPE *FUNCTION(NAME, abs)(TYPE *cthis) { return cthis; }
+
+/**
+ * @brief two's complement negation inside the current bit width
+ * @details the width is kept unchanged, so the result of zero is still zero
+ */
+TYPE *FUNCTION(NAME, opp)(TYPE *cthis) {
+  if (CGRAPH_HASDATA(cthis)) {
+    cgraph_size_t bits = BITSET_BITS_NUM(cthis), i;
+    cgraph_int_t carry = 1;
+    for (i = 0; i < bits; i++) {
+      FUNCTION(NAME, _putbit)(
+          cthis, i,
+          (CGRAPH_TRUE == FUNCTION(NAME, _getbit)(cthis, i)) ? DATA_ZERO
+                                                             : DATA_ONE);
+    }
+    for (i = 0; (i < bits) && (1 == carry); i++) {
+      if (CGRAPH_TRUE == FUNCTION(NAME, _getbit)(cthis, i)) {
+        FUNCTION(NAME, _putbit)(cthis, i, DATA_ZERO);
+      } else {
+        FUNCTION(NAME, _putbit)(cthis, i, DATA_ONE);
+        carry = 0;
+      }
+    }
+  }
+
+  return cthis;
+}
+
+TYPE *FUNCTION(NAME, unit)(TYPE *cthis) {
+  if (CGRAPH_HASDATA(cthis)) {
+    cgraph_memset(cthis->data, DATA_MAX, cthis->len);
+    CGRAPH_DATA(cthis, cthis->len - 1) &= BITSET_GET_RMASK1(cthis);
+  }
+
+  return cthis;
+}
+
+TYPE *FUNCTION(NAME, unit_inv)(TYPE *cthis) {
+  if (CGRAPH_HASDATA(cthis)) {
+    cgraph_memset(cthis->data, DATA_MIN, cthis->len);
+    CGRAPH_DATA(cthis, cthis->len - 1) &= BITSET_GET_RMASK1(cthis);
+  }
+
+  return cthis;
+}
+
+/**
+ * @brief numeric interfaces required by the generic data template
+ * @details a bitset is a bit vector rather than a floating-point number, so
+ *          the functions below only copy x into the result object to keep
+ *          the same interface as the integer-like types in this library
+ */
+TYPE *FUNCTION(NAME, ceil)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, _assign)(x, y);
+}
+
+TYPE *FUNCTION(NAME, floor)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, _assign)(x, y);
+}
+
+TYPE *FUNCTION(NAME, pow)(const TYPE *x, const TYPE *y, TYPE *z) {
+  return FUNCTION(NAME, _assign)(x, z);
+}
+
+TYPE *FUNCTION(NAME, sin)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, _assign)(x, y);
+}
+
+TYPE *FUNCTION(NAME, cos)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, _assign)(x, y);
+}
+
+TYPE *FUNCTION(NAME, tan)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, _assign)(x, y);
+}
+
+TYPE *FUNCTION(NAME, asin)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, _assign)(x, y);
+}
+
+TYPE *FUNCTION(NAME, acos)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, _assign)(x, y);
+}
+
+TYPE *FUNCTION(NAME, atan)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, _assign)(x, y);
+}
+
+TYPE *FUNCTION(NAME, sinh)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, _assign)(x, y);
+}
+
+TYPE *FUNCTION(NAME, cosh)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, _assign)(x, y);
+}
+
+TYPE *FUNCTION(NAME, tanh)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, _assign)(x, y);
+}
+
+TYPE *FUNCTION(NAME, log)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, _assign)(x, y);
+}
+
+TYPE *FUNCTION(NAME, log2)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, _assign)(x, y);
+}
+
+TYPE *FUNCTION(NAME, log10)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, _assign)(x, y);
+}
+
+TYPE *FUNCTION(NAME, exp)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, _assign)(x, y);
+}
+
+TYPE *FUNCTION(NAME, sqrt)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, _assign)(x, y);
+}
+
+/**
+ * @brief AND the bits of x whose positions are marked in pos
+ * @details pos bit i selects bit i of x, and the AND of an empty selection is
+ *          true following the identity of the AND operation
+ */
+DATA_TYPE FUNCTION(NAME, pos_and)(const TYPE *x, const cgraph_size_t pos) {
+  DATA_TYPE res = CGRAPH_FALSE;
+  if (NULL != x) {
+    cgraph_size_t mask = pos, i = 0;
+    for (res = CGRAPH_TRUE; 0 < mask; mask >>= 1, i++) {
+      if (0 != (mask & 0x01)) {
+        res = (DATA_TYPE)CGRAPH_AND(res, FUNCTION(NAME, bit)(x, i));
+      }
+    }
+  }
+
+  return res;
+}
+
+/**
+ * @brief OR the bits of x whose positions are marked in pos
+ * @details pos bit i selects bit i of x, and the OR of an empty selection is
+ *          false following the identity of the OR operation
+ */
+DATA_TYPE FUNCTION(NAME, pos_or)(const TYPE *x, const cgraph_size_t pos) {
+  DATA_TYPE res = CGRAPH_FALSE;
+  if (NULL != x) {
+    cgraph_size_t mask = pos, i = 0;
+    for (; 0 < mask; mask >>= 1, i++) {
+      if (0 != (mask & 0x01)) {
+        res = (DATA_TYPE)CGRAPH_OR(res, FUNCTION(NAME, bit)(x, i));
+      }
+    }
+  }
+
+  return res;
+}
+
+/**
+ * @brief XOR (parity) the bits of x whose positions are marked in pos
+ * @details pos bit i selects bit i of x, and the XOR of an empty selection is
+ *          false
+ */
+DATA_TYPE FUNCTION(NAME, pos_xor)(const TYPE *x, const cgraph_size_t pos) {
+  DATA_TYPE res = CGRAPH_FALSE;
+  if (NULL != x) {
+    cgraph_size_t mask = pos, i = 0;
+    for (; 0 < mask; mask >>= 1, i++) {
+      if (0 != (mask & 0x01)) {
+        res = (DATA_TYPE)CGRAPH_XOR(res, FUNCTION(NAME, bit)(x, i));
+      }
+    }
+  }
+
+  return res;
+}
+
+/**
+ * @brief XNOR the bits of x whose positions are marked in pos
+ * @details this is the complement of the XOR over the selected bits (even
+ *          parity); the XNOR of an empty selection is true
+ */
+DATA_TYPE FUNCTION(NAME, pos_xnor)(const TYPE *x, const cgraph_size_t pos) {
+  DATA_TYPE res = CGRAPH_FALSE;
+  if (NULL != x) {
+    cgraph_size_t mask = pos, i = 0;
+    for (res = CGRAPH_TRUE; 0 < mask; mask >>= 1, i++) {
+      if (0 != (mask & 0x01)) {
+        res = (DATA_TYPE)CGRAPH_XOR(res, FUNCTION(NAME, bit)(x, i));
+      }
+    }
+  }
+
+  return res;
+}
+
+/**
+ * @brief the total number of bits of the Hamming code of x
+ * @details with n data bits and p parity bits, the code is valid when
+ *          2^(p) >= n + p + 1, i.e. 2^(p) - 1 >= n + p, and the returned
+ *          length is n + p; zero is returned for an invalid object
+ */
 cgraph_size_t FUNCTION(NAME, hamming_bits)(const TYPE *x) {
   cgraph_size_t code_bits = 0;
-  if ((NULL != x) && (0 < x->len)) {
-    const cgraph_size_t f_const = x->len + 1;
-    code_bits = x->len;
-    while ((1 << code_bits) < (code_bits + f_const)) {
-      code_bits += 1;
+  if (CGRAPH_HASDATA(x)) {
+    const cgraph_size_t data_bits = BITSET_BITS_NUM(x);
+    cgraph_size_t parity_bits = 0;
+    while ((parity_bits < 62) &&
+           ((((cgraph_size_t)1) << parity_bits) <
+            (data_bits + parity_bits + 1))) {
+      parity_bits += 1;
     }
+    code_bits = data_bits + parity_bits;
   }
 
   return code_bits;
 }
 
+/**
+ * @brief encode x with the single-error-correcting Hamming code
+ * @details parity bits are placed at the 1-based positions 1, 2, 4, ...,
+ *          the data bits of x are placed at the other positions from low to
+ *          high, and every parity bit is the XOR of the positions that it
+ *          covers; the result is written to y when y is not NULL
+ */
 TYPE *FUNCTION(NAME, hamming)(const TYPE *x, TYPE *y) {
-  const cgraph_size_t hamming_bits = FUNCTION(NAME, hamming_bits)(x);
   TYPE *res = NULL;
-  if ((0 < hamming_bits) && (NULL != (res = FUNCTION(NAME, bitcalloc)(
-                                          hamming_bits, hamming_bits + 1)))) {
+  if (CGRAPH_HASDATA(x)) {
+    cgraph_size_t data_bits = BITSET_BITS_NUM(x),
+                  code_bits = FUNCTION(NAME, hamming_bits)(x),
+                  parity_bits = code_bits - data_bits,
+                  len = FUNCTION(NAME, _bits2bytes)(code_bits), pos, data_pos,
+                  p;
+    cgraph_bool_t error = CGRAPH_FALSE;
+    res = FUNCTION(NAME, realloc)(y, DATA_ID, CGRAPH_SIZE(y), len, &error);
+    if ((NULL != res) && (CGRAPH_FALSE == error)) {
+      cgraph_memset(res->data, DATA_ZERO, len);
+      res->len = len;
+      BITSET_BITNUM_UPDATE(res, code_bits - ((len - 1) << DATA_L2BITS));
+      for (pos = 1, data_pos = 0;
+           (pos <= code_bits) && (data_pos < data_bits); pos++) {
+        if (0 != (pos & (pos - 1))) {
+          FUNCTION(NAME, _putbit)(res, pos - 1,
+                                  FUNCTION(NAME, _getbit)(x, data_pos));
+          data_pos += 1;
+        }
+      }
+      for (p = 0; p < parity_bits; p++) {
+        cgraph_size_t parity_pos = ((cgraph_size_t)1) << p;
+        DATA_TYPE parity = CGRAPH_FALSE;
+        for (pos = 1; pos <= code_bits; pos++) {
+          if ((pos != parity_pos) && (0 != (pos & parity_pos))) {
+            parity = (DATA_TYPE)CGRAPH_XOR(
+                parity, FUNCTION(NAME, _getbit)(res, pos - 1));
+          }
+        }
+        FUNCTION(NAME, _putbit)(res, parity_pos - 1, parity);
+      }
+    } else {
+      res = (CGRAPH_FALSE == error) ? res : NULL;
+    }
   }
 
   return res;

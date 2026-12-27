@@ -63,7 +63,7 @@ cgraph_size_t cgraph_error_details_md(FILE *fp) {
   if (CGRAPH_ISNFILE(fp)) {
     goto CERROR;
   }
-  len = cgraph_file_fprintfln(fp, "| ERROR TYPE | ERROR DETAIL |"
+  len = cgraph_file_fprintfln(fp, "| ERROR TYPE | ERROR DETAIL |" __PLAT_ENDL
                                   "| :-: | :-: |");
   CGRAPH_LOOP(i, 0, CGRAPH_ERROR_SIZE)
   len +=
@@ -194,12 +194,10 @@ cgraph_size_t cgraph_error_printfln(const cgraph_char_t *file,
 CERROR:
 #ifdef DEBUG
   if (CGRAPH_ISNFILE(fp)) {
-    cgraph_error_printfln(CGRAPH_ERROR_TIME_FUNCTION_STYLE_ENTRY,
-                          CGRAPH_LEVEL_FATAL, "file handle is error");
+    fprintf(stderr, "file handle is error" __PLAT_ENDL);
   }
   if (NULL == format) {
-    cgraph_error_printfln(CGRAPH_ERROR_TIME_FUNCTION_STYLE_ENTRY,
-                          CGRAPH_LEVEL_FATAL, "style format is empty");
+    fprintf(stderr, "style format is empty" __PLAT_ENDL);
   }
 #endif
 
@@ -239,12 +237,10 @@ cgraph_size_t cgraph_error_fprintfln(FILE *fp, const cgraph_char_t *file,
 CERROR:
 #ifdef DEBUG
   if (CGRAPH_ISNFILE(fp)) {
-    cgraph_error_printfln(CGRAPH_ERROR_TIME_FUNCTION_STYLE_ENTRY,
-                          CGRAPH_LEVEL_FATAL, "file handle is error");
+    fprintf(stderr, "file handle is error" __PLAT_ENDL);
   }
   if (NULL == format) {
-    cgraph_error_printfln(CGRAPH_ERROR_TIME_FUNCTION_STYLE_ENTRY,
-                          CGRAPH_LEVEL_FATAL, "style format is empty");
+    fprintf(stderr, "style format is empty" __PLAT_ENDL);
   }
 #endif
 
@@ -258,42 +254,38 @@ cgraph_size_t cgraph_error_snprintfln(cgraph_char_t *cbuf, cgraph_size_t size,
                                       const cgraph_level_t level,
                                       const cgraph_char_t *format, ...) {
   cgraph_size_t len = 0;
-  FILE *fp = (NULL == cgraph_error_ptr ? stderr : cgraph_error_ptr);
   const cgraph_char_t *level_name = cgraph_error_level(level);
-  if (CGRAPH_ISNFILE(fp) || CGRAPH_ISNBUF(cbuf, size) || (NULL == level_name)) {
+  if (CGRAPH_ISNBUF(cbuf, size) || (NULL == level_name)) {
     goto CERROR;
-  }
-  if (NULL != file) {
-    if (NULL != function) {
-      len = cgraph_file_snprintf(cbuf, size, CGRAPH_ERROR_TIME_FUNCTION_STYLE,
-                                 cgraph_error_time(), file, function, line,
-                                 level_name);
-    } else {
-      len = cgraph_file_snprintf(cbuf, size, CGRAPH_ERROR_TIME_STYLE,
-                                 cgraph_error_time(), file, line, level_name);
-    }
   }
   if (NULL != format) {
     va_list args;
     va_start(args, format);
-    len += cgraph_file_vsnprintf(cbuf, size - len, format, args);
+    cgraph_file_vsnprintf(__cgraph_log_cbuf__, CGRAPH_LOG_CBUF_SIZE, format,
+                          args);
     va_end(args);
+  } else {
+    __cgraph_log_cbuf__[0] = '\0';
+  }
+  if (NULL != file) {
+    if (NULL != function) {
+      len = cgraph_file_snprintf(cbuf, size, CGRAPH_ERROR_TIME_FUNCTION_STYLE "%s",
+                                 cgraph_error_time(), file, function, line,
+                                 level_name, __cgraph_log_cbuf__);
+    } else {
+      len = cgraph_file_snprintf(cbuf, size, CGRAPH_ERROR_TIME_STYLE "%s",
+                                 cgraph_error_time(), file, line, level_name,
+                                 __cgraph_log_cbuf__);
+    }
+  } else {
+    len = cgraph_file_snprintf(cbuf, size, "%s", __cgraph_log_cbuf__);
   }
 
   return len;
 CERROR:
 #ifdef DEBUG
-  if (CGRAPH_ISNFILE(fp)) {
-    cgraph_error_printfln(CGRAPH_ERROR_TIME_FUNCTION_STYLE_ENTRY,
-                          CGRAPH_LEVEL_FATAL, "file handle is error");
-  }
   if ((NULL == cbuf) || (0 >= size)) {
-    cgraph_error_printfln(CGRAPH_ERROR_TIME_FUNCTION_STYLE_ENTRY,
-                          CGRAPH_LEVEL_FATAL, "cbuf is empty");
-  }
-  if (NULL == format) {
-    cgraph_error_printfln(CGRAPH_ERROR_TIME_FUNCTION_STYLE_ENTRY,
-                          CGRAPH_LEVEL_FATAL, "style format is empty");
+    fprintf(stderr, "cbuf is empty" __PLAT_ENDL);
   }
 #endif
 
@@ -308,9 +300,19 @@ cgraph_size_t cgraph_error_fsnprintfln(FILE *fp, cgraph_char_t *cbuf,
                                        const cgraph_level_t level,
                                        const cgraph_char_t *format, ...) {
   cgraph_size_t len = 0;
+  cgraph_size_t wlen = 0;
   const cgraph_char_t *level_name = cgraph_error_level(level);
   if (CGRAPH_ISNFILE(fp) || CGRAPH_ISNBUF(cbuf, size) || (NULL == level_name)) {
     goto CERROR;
+  }
+  if (NULL != format) {
+    va_list args;
+    va_start(args, format);
+    cgraph_file_vsnprintf(__cgraph_log_cbuf__, CGRAPH_LOG_CBUF_SIZE, format,
+                          args);
+    va_end(args);
+  } else {
+    __cgraph_log_cbuf__[0] = '\0';
   }
   if (NULL != file) {
     if (NULL != function) {
@@ -323,29 +325,21 @@ cgraph_size_t cgraph_error_fsnprintfln(FILE *fp, cgraph_char_t *cbuf,
                                  cgraph_error_time(), file, line, level_name,
                                  __cgraph_log_cbuf__);
     }
+  } else {
+    len = cgraph_file_snprintf(cbuf, size, "%s", __cgraph_log_cbuf__);
   }
-  if (NULL != format) {
-    va_list args;
-    va_start(args, format);
-    len += cgraph_file_vsnprintf(cbuf, size - len, format, args);
-    va_end(args);
-  }
-  len = cgraph_file_fputs(cbuf, len, fp);
+  wlen = ((len < size) ? len : (size - 1));
+  wlen = (0 < wlen) ? wlen : 0;
+  len = cgraph_file_fputs(cbuf, wlen, fp);
 
   return len;
 CERROR:
 #ifdef DEBUG
   if (CGRAPH_ISNFILE(fp)) {
-    cgraph_error_printfln(CGRAPH_ERROR_TIME_FUNCTION_STYLE_ENTRY,
-                          CGRAPH_LEVEL_FATAL, "file handle is error");
+    fprintf(stderr, "file handle is error" __PLAT_ENDL);
   }
   if ((NULL == cbuf) || (0 >= size)) {
-    cgraph_error_printfln(CGRAPH_ERROR_TIME_FUNCTION_STYLE_ENTRY,
-                          CGRAPH_LEVEL_FATAL, "cbuf is empty");
-  }
-  if (NULL == format) {
-    cgraph_error_printfln(CGRAPH_ERROR_TIME_FUNCTION_STYLE_ENTRY,
-                          CGRAPH_LEVEL_FATAL, "style format is empty");
+    fprintf(stderr, "cbuf is empty" __PLAT_ENDL);
   }
 #endif
 

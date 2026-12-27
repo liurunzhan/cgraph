@@ -1,144 +1,100 @@
+#include <stdio.h>
+#include <string.h>
+
 #include "cgraph_base.h"
 
 #include "cgraph_bigint.h"
+#include "cgraph_assert.h"
+
+static void test_text(const TYPE *value, const char *expected, const int line) {
+  cgraph_char_t buf[256];
+  cgraph_size_t len = FUNCTION(NAME, snprint)(buf, sizeof(buf), value);
+  CGRAPH_ASSERT_FMT((0 < len) && (0 == strcmp(buf, expected)),
+                    "expected [%s], got [%s] (line %d)", expected,
+                    (0 < len) ? buf : "", line);
+}
+
+#define TEST_BIGINT(value, expected)                                           \
+  test_text((value), (expected), __LINE__)
 
 int main(int argc, char *argv[]) {
-  TYPE *bigint1 = FUNCTION(NAME, calloc)(DATA_ID, 20);
-  TYPE *bigint2 = FUNCTION(NAME, calloc)(DATA_ID, 20);
-  TYPE *bigint3 = FUNCTION(NAME, calloc)(DATA_ID, 20);
-  TYPE *bigint4 = NULL;
-  TYPE *bigint5 = FUNCTION(NAME, calloc)(DATA_ID, 20);
-  TYPE *bigint6 = FUNCTION(NAME, calloc)(DATA_ID, 20);
-  TYPE *bigint7 = FUNCTION(NAME, calloc)(DATA_ID, 20);
-  TYPE *bigint8 = FUNCTION(NAME, calloc)(DATA_ID, 20);
-  TYPE *bigint9 = NULL;
-  cgraph_char_t *data = "000001234567890";
-  cgraph_char_t *data6 = "254";
-  cgraph_char_t *data7 = "-002255";
-  cgraph_size_t i;
+  CGRAPH_ASSERT_BEGIN("bigint");
+  TYPE *a = FUNCTION(NAME, atoi)("1234567890");
+  TYPE *b = FUNCTION(NAME, atoi)("-2255");
+  TYPE *c = NULL;
+  TYPE *zero = FUNCTION(NAME, atoi)("0");
+  (void)argc;
+  (void)argv;
 
-  bigint1->postive = CGRAPH_TRUE;
-  bigint1->data[0] = 255;
-  bigint1->data[1] = 255;
-  bigint1->data[2] = 255;
-  bigint1->len = 3;
-  bigint2->postive = CGRAPH_FALSE;
-  bigint2->data[0] = 254;
-  bigint2->data[1] = 255;
-  bigint2->data[2] = 253;
-  bigint2->data[3] = 254;
-  bigint2->len = 4;
+  TEST_BIGINT(a, "1234567890");
+  TEST_BIGINT(b, "-2255");
+  c = FUNCTION(NAME, add)(a, b, NULL);
+  TEST_BIGINT(c, "1234565635");
+  FUNCTION(NAME, free)(c);
+  c = FUNCTION(NAME, sub)(a, b, NULL);
+  TEST_BIGINT(c, "1234570145");
+  FUNCTION(NAME, free)(c);
+  c = FUNCTION(NAME, mul)(a, b, NULL);
+  TEST_BIGINT(c, "-2783950591950");
+  FUNCTION(NAME, free)(c);
+  c = FUNCTION(NAME, div)(a, b, NULL);
+  TEST_BIGINT(c, "-547480");
+  FUNCTION(NAME, free)(c);
+  c = FUNCTION(NAME, mod)(a, b, NULL);
+  TEST_BIGINT(c, "490");
+  FUNCTION(NAME, free)(c);
 
-  bigint6->postive = CGRAPH_TRUE;
-  bigint6->data[0] = 254;
-  bigint6->data[1] = 255;
-  bigint6->data[2] = 255;
-  bigint6->len = 3;
-  bigint7->postive = CGRAPH_FALSE;
-  bigint7->data[0] = 255;
-  bigint7->data[1] = 253;
-  bigint7->data[2] = 255;
-  bigint7->data[3] = 255;
-  bigint7->len = 4;
+  c = FUNCTION(NAME, add)(a, FUNCTION(NAME, opp)(b), NULL);
+  TEST_BIGINT(c, "1234570145");
+  FUNCTION(NAME, free)(c);
+  FUNCTION(NAME, opp)(b);
+  c = FUNCTION(NAME, add)(a, zero, NULL);
+  TEST_BIGINT(c, "1234567890");
+  FUNCTION(NAME, free)(c);
 
-  fprintf(stdout, "check add function\n");
-  FUNCTION(NAME, fprintln)(stdout, bigint6);
-  FUNCTION(NAME, fprintln)(stdout, bigint7);
-  FUNCTION(NAME, fprintln)(stdout, bigint3);
-  FUNCTION(NAME, add)(bigint6, bigint7, bigint3);
-  FUNCTION(NAME, fprintln)(stdout, bigint6);
-  FUNCTION(NAME, fprintln)(stdout, bigint7);
-  FUNCTION(NAME, fprintln)(stdout, bigint3);
+  c = FUNCTION(NAME, atoi)("999");
+  c = FUNCTION(NAME, add1)(c);
+  TEST_BIGINT(c, "1000");
+  c = FUNCTION(NAME, sub1)(c);
+  TEST_BIGINT(c, "999");
+  FUNCTION(NAME, free)(c);
+  c = FUNCTION(NAME, atoi)("-1");
+  c = FUNCTION(NAME, add1)(c);
+  TEST_BIGINT(c, "0");
+  c = FUNCTION(NAME, sub1)(c);
+  TEST_BIGINT(c, "-1");
+  c = FUNCTION(NAME, sub1)(c);
+  TEST_BIGINT(c, "-2");
+  FUNCTION(NAME, free)(c);
 
-  cgraph_file_fprintfln(stdout, "check add function");
-  bigint4 = FUNCTION(NAME, atoi)(data);
-  FUNCTION(NAME, fprintln)(stdout, bigint4);
-  bigint9 = FUNCTION(NAME, atoi)(data7);
-  FUNCTION(NAME, fprintln)(stdout, bigint9);
-  FUNCTION(NAME, add)(bigint4, bigint9, bigint3);
-  FUNCTION(NAME, fprintln)(stdout, bigint4);
-  FUNCTION(NAME, fprintln)(stdout, bigint9);
-  FUNCTION(NAME, fprintln)(stdout, bigint3);
+  c = FUNCTION(NAME, atoi)("3");
+  c = FUNCTION(NAME, shl)(c, 4);
+  TEST_BIGINT(c, "48");
+  c = FUNCTION(NAME, shr)(c, 4);
+  TEST_BIGINT(c, "3");
+  FUNCTION(NAME, free)(c);
+  c = FUNCTION(NAME, atoi)("-3");
+  c = FUNCTION(NAME, shl)(c, 1);
+  TEST_BIGINT(c, "-6");
+  c = FUNCTION(NAME, shr)(c, 1);
+  TEST_BIGINT(c, "-3");
+  FUNCTION(NAME, free)(c);
 
-  cgraph_file_fprintfln(stdout, "check mul function");
-  FUNCTION(NAME, fprintln)(stdout, bigint1);
-  FUNCTION(NAME, fprintln)(stdout, bigint2);
-  FUNCTION(NAME, mul)(bigint1, bigint2, bigint5);
-  FUNCTION(NAME, fprintln)(stdout, bigint5);
-  FUNCTION(NAME, fprintln)(stdout, bigint2);
-  FUNCTION(NAME, fprintln)(stdout, bigint1);
-
-  cgraph_file_fprintfln(stdout, "check div function");
-  FUNCTION(NAME, div)(bigint5, bigint2, bigint1);
-  FUNCTION(NAME, fprintln)(stdout, bigint5);
-  FUNCTION(NAME, fprintln)(stdout, bigint2);
-  FUNCTION(NAME, fprintln)(stdout, bigint1);
-
-  cgraph_file_fprintfln(stdout, "check mod function");
-  FUNCTION(NAME, mod)(bigint5, bigint2, bigint1);
-  FUNCTION(NAME, fprintln)(stdout, bigint5);
-  FUNCTION(NAME, fprintln)(stdout, bigint2);
-  FUNCTION(NAME, fprintln)(stdout, bigint1);
-
-  cgraph_file_fprintfln(stdout, "check shift left and shift right function");
-  bigint8->data[0] = 0;
-  bigint8->data[1] = 0;
-  bigint8->data[2] = 0;
-  bigint8->data[3] = 0;
-  bigint8->data[4] = 1;
-  bigint8->len = 5;
-  FUNCTION(NAME, fprintln)(stdout, bigint8);
-  for (i = 0; i < 33; i++) {
-    cgraph_file_fprintfln(stdout, "%ld : %ld", i, bigint8->len);
-    FUNCTION(NAME, fprintln)(stdout, bigint8 = FUNCTION(NAME, shr)(bigint8, i));
-    FUNCTION(NAME, fprintln)(stdout, bigint8 = FUNCTION(NAME, shl)(bigint8, i));
+  c = FUNCTION(NAME, atoi)("10");
+  CGRAPH_ASSERT(FUNCTION(NAME, eq)(a, a), "eq reflexive");
+  {
+    TYPE *two = FUNCTION(NAME, atoi)("2");
+    TEST_BIGINT(two, "2");
+    CGRAPH_ASSERT(FUNCTION(NAME, gt)(c, two), "gt");
+    FUNCTION(NAME, free)(two);
   }
+  CGRAPH_ASSERT(!FUNCTION(NAME, gt)(b, a), "negative gt");
+  FUNCTION(NAME, free)(c);
 
-  bigint8->data[0] = 255;
-  bigint8->data[1] = 255;
-  bigint8->data[2] = 255;
-  bigint8->data[3] = 255;
-  bigint8->data[4] = 255;
-  bigint8->len = 5;
-  FUNCTION(NAME, fprintln)(stdout, bigint8);
-  for (i = 0; i < 33; i++) {
-    cgraph_file_fprintfln(stdout, "%ld : %ld", i, bigint8->len);
-    FUNCTION(NAME, fprintln)(stdout, bigint8 = FUNCTION(NAME, shl)(bigint8, i));
-    FUNCTION(NAME, fprintln)(stdout, bigint8 = FUNCTION(NAME, shr)(bigint8, i));
-  }
-  bigint8 = FUNCTION(NAME, zero)(bigint8);
-  for (i = 0; i < 5; i++) {
-    cgraph_file_fprintfln(stdout, "%ld : %ld", i, bigint8->len);
-    FUNCTION(NAME, fprintln)(stdout, bigint8 = FUNCTION(NAME, add1)(bigint8));
-  }
-  bigint8->postive = CGRAPH_FALSE;
-  for (i = 0; i < 5; i++) {
-    cgraph_file_fprintfln(stdout, "%ld : %ld", i, bigint8->len);
-    FUNCTION(NAME, fprintln)(stdout, bigint8 = FUNCTION(NAME, add1)(bigint8));
-  }
-
-  FUNCTION(NAME, free)(bigint1);
-  FUNCTION(NAME, free)(bigint2);
-  FUNCTION(NAME, free)(bigint3);
-  FUNCTION(NAME, free)(bigint4);
-  FUNCTION(NAME, free)(bigint5);
-  FUNCTION(NAME, free)(bigint6);
-  FUNCTION(NAME, free)(bigint7);
-  FUNCTION(NAME, free)(bigint8);
-  FUNCTION(NAME, free)(bigint9);
-
-  FUNCTION(NAME, bufdel)();
-  for (i = 0; i < 4; i++) {
-    FUNCTION(NAME, bufmem)(4096 * i);
-    cgraph_file_fprintfln(stdout, "buflen %ld", FUNCTION(NAME, buflen)());
-    FUNCTION(NAME, bufputln)(stdout, 40);
-  }
-  for (; i >= 0; i--) {
-    FUNCTION(NAME, bufmem)(4096 * i);
-    cgraph_file_fprintfln(stdout, "buflen %ld", FUNCTION(NAME, buflen)());
-    FUNCTION(NAME, bufputln)(stdout, 40);
-  }
-  FUNCTION(NAME, bufdel)();
-
-  return 0;
+  FUNCTION(NAME, free)(zero);
+  FUNCTION(NAME, free)(a);
+  FUNCTION(NAME, free)(b);
+  return CGRAPH_ASSERT_SUMMARY();
 }
+
+#undef TEST_BIGINT

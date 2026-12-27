@@ -789,11 +789,13 @@ cgraph_int_t cgraph_math_abitlen(const cgraph_uint_t data) {
 }
 
 __INLINE__ cgraph_bool_t cgraph_math_ispow2i(const cgraph_int_t x) {
-  return CGRAPH_TEST(x & (x - 1));
+  return CGRAPH_TEST((0 < x) && (0 == (x & (x - 1))));
 }
 
 __INLINE__ cgraph_int_t cgraph_math_pow2i(const cgraph_int_t n) {
-  return (0 <= n) ? (1 << n) : 0;
+  return ((0 <= n) && (n < (cgraph_int_t)(8 * sizeof(cgraph_int_t) - 1)))
+             ? (cgraph_int_t)((cgraph_uint_t)1 << n)
+             : 0;
 }
 
 cgraph_int_t cgraph_math_log2i(const cgraph_int_t x) {
@@ -812,7 +814,14 @@ __INLINE__ cgraph_int_t cgraph_math_mod2i(const cgraph_int_t x) {
 
 __INLINE__ cgraph_int_t cgraph_math_rmod2i(const cgraph_int_t x,
                                            const cgraph_int_t n) {
-  return (x & (~(CGRAPH_INT_MASK << n)));
+  if (0 >= n) {
+    return 0;
+  } else if (n >= (cgraph_int_t)(8 * sizeof(cgraph_int_t))) {
+    return x;
+  } else {
+    return (cgraph_int_t)((cgraph_uint_t)x &
+                          ((((cgraph_uint_t)1) << n) - 1));
+  }
 }
 
 __INLINE__ cgraph_uint_t cgraph_math_bin2gray(const cgraph_uint_t data) {
@@ -820,14 +829,19 @@ __INLINE__ cgraph_uint_t cgraph_math_bin2gray(const cgraph_uint_t data) {
 }
 
 __INLINE__ cgraph_uint_t cgraph_math_gray2bin(const cgraph_uint_t data) {
-  return (data ^ (data << 1));
+  cgraph_uint_t res = data, shift;
+  for (shift = 1; shift < UINT_BITS; shift <<= 1) {
+    res ^= (res >> shift);
+  }
+
+  return res;
 }
 
 __INLINE__ cgraph_uint_t cgraph_math_int2bcd(const cgraph_uint_t data) {
-  cgraph_uint_t res = UINT_C(0);
-
+  cgraph_uint_t res = UINT_C(0), value = data;
   CGRAPH_LOOP(i, 0, UINT_BITS >> 2)
-
+  res |= (value % 10) << (i << 2);
+  value /= 10;
   CGRAPH_LOOP_END
 
   return res;
@@ -835,21 +849,26 @@ __INLINE__ cgraph_uint_t cgraph_math_int2bcd(const cgraph_uint_t data) {
 
 __INLINE__ cgraph_uint_t cgraph_math_bcd2int(const cgraph_uint_t data) {
   cgraph_uint_t res = UINT_C(0);
-  cgraph_uint8_t *ptr = (cgraph_uint8_t *)&res;
-  CGRAPH_LOOP(i, 0, UINT_BITS >> 2)
-
+  CGRAPH_RLOOP(i, (UINT_BITS >> 2) - 1, -1)
+  res = res * 10 + ((data >> (i << 2)) & 0x0F);
   CGRAPH_LOOP_END
 
   return res;
 }
 
 cgraph_int_t cgraph_math_ceili_pow2(const cgraph_int_t x) {
-  cgraph_int_t temp, res = x;
-  while (temp = (res & (res - 1))) {
-    res = temp;
+  cgraph_int_t res = 1;
+  if (0 >= x) {
+    return 0;
+  }
+  while (res < x) {
+    if (res > (CGRAPH_INT_MAX / 2)) {
+      return 0;
+    }
+    res <<= 1;
   }
 
-  return res << 1;
+  return res;
 }
 
 __INLINE__ cgraph_int_t cgraph_math_ceili(const cgraph_int_t x,

@@ -9,7 +9,8 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, check)(const TYPE cthis) {
 }
 
 /**
- * Fowler，Landon Curt Noll and Phong Vo in 1991) :
+ * FNV hash proposed by Glenn Fowler, Landon Curt Noll and Kiem-Phong Vo
+ * in 1991:
  * begin_of_algorithm
  * hash = offset_basis for byte_of_data in data
  * begin
@@ -171,7 +172,12 @@ __INLINE__ TYPE FUNCTION(NAME, mod2)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return (CGRAPH_FALSE != y) ? x : CGRAPH_FALSE;
 #else
-  return IN_BRANGE(y) ? (x & (~(MIN << y))) : x;
+  if (IN_BRANGE(y)) {
+    UTYPE mask = (0 == y) ? (UTYPE)ZERO
+                          : (UTYPE)(((UTYPE)(~((UTYPE)0))) >> (BITS - y));
+    return (TYPE)((UTYPE)x & mask);
+  }
+  return x;
 #endif
 }
 
@@ -650,6 +656,9 @@ cgraph_bool_t FUNCTION(NAME, subovfl)(const TYPE x, const TYPE y) {
 }
 
 cgraph_bool_t FUNCTION(NAME, mulovfl)(const TYPE x, const TYPE y) {
+  if ((ZERO == x) || (ZERO == y)) {
+    return CGRAPH_FALSE;
+  }
   return ((-ONE == x) && (MIN == y)) || ((MIN == x) && (-ONE == y)) ||
          (y > (MAX / x));
 }
@@ -663,6 +672,9 @@ cgraph_bool_t FUNCTION(NAME, subudf)(const TYPE x, const TYPE y) {
 }
 
 cgraph_bool_t FUNCTION(NAME, muludf)(const TYPE x, const TYPE y) {
+  if (ZERO == x) {
+    return CGRAPH_FALSE;
+  }
   return (y < (MIN / x));
 }
 

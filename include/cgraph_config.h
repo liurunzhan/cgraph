@@ -21,7 +21,7 @@ extern "C" {
  * @brief basic c-type definitions:
  * support for C89/C90 and higher
  * integer number types : char int long int8_t int16_t int32_t int64_t
- * float number types   : float double
+ * floating-point types : float double
  * c-type string type   : char *
  */
 #include <float.h>
@@ -603,11 +603,11 @@ typedef double cgraph_float64_t;
 #define CGRAPH_FLOAT64_OUT_FMT "%g"
 #define CGRAPH_FLOAT64_FRAC_BITS (52)
 #define CGRAPH_FLOAT64_FRAC_OFFSET (0)
-#define CGRAPH_FLOAT64_FRAC_MASK (0)
+#define CGRAPH_FLOAT64_FRAC_MASK (UINT64_C(0xFFFFFFFFFFFFF))
 #define CGRAPH_FLOAT64_EXP_BITS (11)
 #define CGRAPH_FLOAT64_EXP_OFFSET CGRAPH_FLOAT64_FRAC_BITS
-#define CGRAPH_FLOAT64_EXP_MASK (0x3FFU)
-#define CGRAPH_FLOAT64_EXP_BIAS (0x2FFU)
+#define CGRAPH_FLOAT64_EXP_MASK (0x7FFU)
+#define CGRAPH_FLOAT64_EXP_BIAS (0x3FFU)
 #define CGRAPH_FLOAT64_SIG_BITS (1)
 #define CGRAPH_FLOAT64_SIG_OFFSET                                              \
   (CGRAPH_FLOAT64_EXP_BITS + CGRAPH_FLOAT64_FRAC_BITS)
@@ -621,8 +621,8 @@ typedef double cgraph_float64_t;
 typedef FLT128 cgraph_float128_t;
 /** \defgroup group_float128 cgraph_float128_t */
 /** @{ */
-#define CGRAPH_FLOAT128_MAX FLT128_MIN
-#define CGRAPH_FLOAT128_MIN FLT128_MAX
+#define CGRAPH_FLOAT128_MAX FLT128_MAX
+#define CGRAPH_FLOAT128_MIN FLT128_MIN
 #define CGRAPH_FLOAT128_NAN FLT128_NAN
 #define CGRAPH_FLOAT128_INF FLT128_INF
 #define CGRAPH_FLOAT128_PINF FLT128_PINF
@@ -642,7 +642,7 @@ typedef FLT128 cgraph_float128_t;
 /** @} */
 
 /**
- * the hash values of some special float point numbers:
+ * the hash values of some special floating-point numbers:
  * nan/+inf/-inf
  */
 #define CGRAPH_FLOAT_NAN_HASH USIZE_C(3141592653)

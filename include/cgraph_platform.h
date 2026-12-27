@@ -584,7 +584,10 @@ __EXTENSION__ typedef unsigned long long uint64_t;
 
 /** */
 /** @{ */
-#if __WORDSIZE == 64
+/** the width of long follows the ABI (LLP64 Windows has a 32-bit long) */
+#if (defined(__SIZEOF_LONG__) && (__SIZEOF_LONG__ == 8)) ||                     \
+    (!defined(__SIZEOF_LONG__) && (__WORDSIZE == 64) &&                        \
+     !defined(_WIN32) && !defined(_WIN64))
 #define LONG_MASK UINT64_MAX
 #define LONG_MASK1 UINT64_MASK1
 #define LONG_MASK2 UINT64_MASK2
@@ -604,7 +607,7 @@ __EXTENSION__ typedef unsigned long long uint64_t;
 #define ULONG_MASK32 UINT64_MASK32
 #define ULONG_BITS UINT64_BITS
 #define ULONG_L2BITS UINT64_L2BITS
-#elif __WORDSIZE == 32
+#else
 #define LONG_MASK UINT32_MAX
 #define LONG_MASK1 ULONG_C(0xAAAAAAAA)
 #define LONG_MASK2 ULONG_C(0xCCCCCCCC)
@@ -638,7 +641,7 @@ __EXTENSION__ typedef unsigned long long uint64_t;
 
 /** @} */
 
-/**< 128-bit float number details */
+/**< 128-bit integer number details */
 #if __STDC_VERSION__ >= 199901L && defined(__SIZEOF_INT128__)
 #define __WITH_INT128_SIZE128
 typedef int64_t int128_t;
@@ -717,11 +720,9 @@ typedef uint64_t uint128_t;
 #endif
 
 /**
- * 8-bit float point number
- * sign bit 1
- * exp bit 3 (bias=5)
- * fra bit 4
- * value(sign, exp, bias, fra) = sign * fra * 2^(exp + bias)
+ * 8-bit floating-point number
+ * sign bits: 1, exponent bits: 3 (bias 5), fraction bits: 4
+ * normalized finite value: (-1)^sign * (1.fraction) * 2^(exp - bias)
  */
 /** @{ */
 #define FLT8_BITS (8)
@@ -729,10 +730,10 @@ typedef uint64_t uint128_t;
 #define FLT8_DIG UINT8_EPSILON
 #define FLT8_MASK UINT8_MASK
 #define FLT8_EXP_DIG (3)
-#define FLT8_EXP_BIAS (0)
+#define FLT8_EXP_BIAS (5)
 #define FLT8_EXP_BITS FLT8_EXP_DIG
 #define FLT8_EXP_MASK UINT8_C(0x07)
-#define FLT8_EXP_OFFSET (0)
+#define FLT8_EXP_OFFSET (4)
 #define FLT8_FRAC_DIG (4)
 #define FLT8_FRAC_BIAS FLT8_EXP_BITS
 #define FLT8_FRAC_BITS FLT8_FRAC_DIG
@@ -740,7 +741,7 @@ typedef uint64_t uint128_t;
 #define FLT8_FRAC_OFFSET (0)
 #define FLT8_SIG_DIG (0)
 #define FLT8_SIG_BITS (1)
-#define FLT8_SIG_MASK (0)
+#define FLT8_SIG_MASK UINT8_C(0x01)
 
 #pragma pack(1)
 typedef struct {
@@ -776,11 +777,9 @@ typedef uint8_t float8_t;
 /** @} */
 
 /**
- * 16-bit float point number
- * sign bit 1
- * exp bit 5 (bias=15)
- * fra bit 10
- * value(sign, exp, bias, fra) = sign * fra * 2^(exp + bias)
+ * 16-bit floating-point number
+ * sign bits: 1, exponent bits: 5 (bias 15), fraction bits: 10
+ * normalized finite value: (-1)^sign * (1.fraction) * 2^(exp - bias)
  */
 /** @{ */
 #define FLT16_BITS (16)
@@ -788,10 +787,10 @@ typedef uint8_t float8_t;
 #define FLT16_DIG (0)
 #define FLT16_MASK UINT16_MASK
 #define FLT16_EXP_DIG (5)
-#define FLT16_EXP_BIAS (0)
+#define FLT16_EXP_BIAS (15)
 #define FLT16_EXP_BITS FLT16_EXP_DIG
 #define FLT16_EXP_MASK UINT16_C(0x1F)
-#define FLT16_EXP_OFFSET (0)
+#define FLT16_EXP_OFFSET (10)
 #define FLT16_FRAC_DIG (10)
 #define FLT16_FRAC_BIAS (0)
 #define FLT16_FRAC_BITS FLT16_FRAC_DIG
@@ -799,7 +798,7 @@ typedef uint8_t float8_t;
 #define FLT16_FRAC_OFFSET (0)
 #define FLT16_SIG_DIG (0)
 #define FLT16_SIG_BITS (1)
-#define FLT16_SIG_MASK UINT16_C(0)
+#define FLT16_SIG_MASK UINT16_C(0x01)
 
 #pragma pack(1)
 typedef struct {
@@ -834,7 +833,7 @@ typedef uint16_t float16_t;
 #define FLT16_NINF FLT16_C(0xFC00)
 /** @} */
 
-/** 32-bit float point number */
+/** 32-bit floating-point number */
 /** @{ */
 #define FLT_C(x) (x##F)
 #define FLT_NAN (FLT_C(0.0) / FLT_C(0.0))
@@ -843,16 +842,16 @@ typedef uint16_t float16_t;
 #define FLT_NINF (FLT_C(-1.0) / FLT_C(0.0))
 /** @} */
 
-/** 64-bit float point number */
+/** 64-bit floating-point number */
 /** @{ */
 #define DBL_C(x) (x)
 #define DBL_NAN (DBL_C(0.0) / DBL_C(0.0))
 #define DBL_INF (DBL_C(1.0) / DBL_C(0.0))
-#define DBL_PINF FLT_INF
+#define DBL_PINF DBL_INF
 #define DBL_NINF (DBL_C(-1.0) / DBL_C(0.0))
 /** @} */
 
-/**< 128-bit float number */
+/**< 128-bit floating-point number */
 /** @{ */
 #if __STDC_VERSION__ >= 199901L || defined(__HAVE_LONG_DOUBLE)
 #define LDBL_C(x) __EXTENSION__(x##L)
@@ -863,18 +862,25 @@ typedef uint16_t float16_t;
 #define FLT128 long double
 #define FLT128_MIN LDBL_MIN
 #define FLT128_MAX LDBL_MAX
-#define FLT128_EPSILON UINT128_MASK
+#define FLT128_EPSILON LDBL_EPSILON
 #define FLT128_DIG LDBL_DIG
 #define FLT128_BITS (8 * sizeof(FLT128))
 #define FLT128_IN_FMT "Lg"
 #define FLT128_OUT_FMT "Lg"
 #define FLT128_HASH_OFFSET (12)
-#define FLT128_FRA_BITS (15)
-#define FLT128_FRA_OFFSET (0)
+#define FLT128_EXP_BITS (15)
+#define FLT128_EXP_OFFSET (LDBL_MANT_DIG - 1)
+#define FLT128_EXP_MASK UINT16_C(0x7FFF)
+#define FLT128_EXP_BIAS (0x3FFF)
+#define FLT128_FRAC_BITS (LDBL_MANT_DIG - 1)
+#define FLT128_FRAC_OFFSET (0)
+#define FLT128_FRAC_MASK (UINT64_MAX >> (64 - (LDBL_MANT_DIG - 1)))
+#define FLT128_SIG_BITS (1)
+#define FLT128_SIG_OFFSET (FLT128_EXP_OFFSET + FLT128_EXP_BITS)
+#define FLT128_SIG_MASK (0)
+#define FLT128_FRA_BITS FLT128_FRAC_BITS
+#define FLT128_FRA_OFFSET FLT128_FRAC_OFFSET
 #define FLT128_FRA_EPSILON (0x7FFF)
-#define FLT128_EXP_BITS (64)
-#define FLT128_EXP_OFFSET FLT128_FRA_BITS
-#define FLT128_EXP_MASK UINT64_MASK
 #else
 #define __WITH_FLOAT128_SIZE64
 #define LDBL_C(x) __EXTENSION__(x)
@@ -890,12 +896,19 @@ typedef uint16_t float16_t;
 #define FLT128_IN_FMT "g"
 #define FLT128_OUT_FMT "g"
 #define FLT128_HASH_OFFSET (8)
-#define FLT128_FRA_BITS (11)
-#define FLT128_FRA_OFFSET (0)
-#define FLT128_FRA_EPSILON (0x7FFFU)
-#define FLT128_EXP_BITS (52)
-#define FLT128_EXP_OFFSET FLT128_FRA_BITS
-#define FLT128_EXP_MASK UINT64_C(0xFFFFFFFFFFFFF)
+#define FLT128_EXP_BITS (11)
+#define FLT128_EXP_OFFSET (52)
+#define FLT128_EXP_MASK UINT64_C(0x7FF)
+#define FLT128_EXP_BIAS (0x3FF)
+#define FLT128_FRAC_BITS (52)
+#define FLT128_FRAC_OFFSET (0)
+#define FLT128_FRAC_MASK UINT64_C(0xFFFFFFFFFFFFF)
+#define FLT128_SIG_BITS (1)
+#define FLT128_SIG_OFFSET (FLT128_EXP_OFFSET + FLT128_EXP_BITS)
+#define FLT128_SIG_MASK (0)
+#define FLT128_FRA_BITS FLT128_FRAC_BITS
+#define FLT128_FRA_OFFSET FLT128_FRAC_OFFSET
+#define FLT128_FRA_EPSILON (0x7FFF)
 #endif
 #define FLT128_NAN (FLT128_ZERO / FLT128_ZERO)
 #define FLT128_INF (FLT128_ONE / FLT128_ZERO)
@@ -926,7 +939,7 @@ typedef uint16_t float16_t;
 #endif
 
 /**
- * @details the moemory size to allocate objects
+ * @details the memory size to allocate objects
  */
 /** @{ */
 #if __STDC_VERSION__ >= 199901L
@@ -941,8 +954,8 @@ typedef uint16_t float16_t;
  * A simple way to use for-loop block locally, in C89/C90, C99, C11 or higher,
  * which will
  * 1) limit the variable scope, and reduce variable misusage
- * 2) avoid the location limitation of variable declearation in C89/C90.
- * 3) be more easier to do optimization
+ * 2) avoid the location limitation of variable declaration in C89/C90.
+ * 3) make optimization easier
  */
 #if __STDC_VERSION__ >= 199901L
 #define CGRAPH_BEGIN {

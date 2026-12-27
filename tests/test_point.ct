@@ -1,7 +1,28 @@
+#include <stdio.h>
+
 #include "cgraph_file.h"
+#include "cgraph_assert.h"
 
 int main(int argc, char *argv[]) {
-  cgraph_file_fprintfln(stdout, "ID = %d", ID);
+  CGRAPH_ASSERT_BEGIN(STRING(NAME));
+  TYPE zero = FUNCTION(NAME, zero)();
+  TYPE one = FUNCTION(NAME, one)();
+  TYPE sum = FUNCTION(NAME, add)(one, one);
+  TYPE diff = FUNCTION(NAME, sub)(sum, one);
+  (void)argc;
+  (void)argv;
 
-  return 0;
+  CGRAPH_ASSERT(FUNCTION(NAME, iszero)(zero), "zero is zero");
+  CGRAPH_ASSERT(!FUNCTION(NAME, iszero)(one), "one is not zero");
+  CGRAPH_ASSERT(0.0 == FUNCTION(NAME, mag2)(FUNCTION(NAME, sub)(one, one)),
+                "one equals one");
+  CGRAPH_ASSERT(0.5 <
+                FUNCTION(NAME, mag2)(FUNCTION(NAME, sub)(zero, one)),
+                "zero differs from one");
+  CGRAPH_ASSERT(1.0 == FUNCTION(NAME, mag2)(one), "mag2(one) is 1");
+  CGRAPH_ASSERT(0.0 == FUNCTION(NAME, mag2)(FUNCTION(NAME, sub)(diff, one)),
+                "(one + one) - one equals one");
+  CGRAPH_ASSERT(4.0 == FUNCTION(NAME, mag2)(sum), "mag2(one + one) is 4");
+
+  return CGRAPH_ASSERT_SUMMARY();
 }

@@ -107,19 +107,21 @@ AC_SUBST(STDC, $stdc)
 AC_CHECK_FILES([include/cgraph_template_off.h.in tools/template_off.macro include/cgraph_template_check.h.in tools/template_check.macro include/cgraph_stdchk.h.in tools/stdchk.macro tools/macro.py tools/enum2array.py], AC_SUBST(in_git_repo, true), AC_SUBST(in_git_repo, false))
 AM_CONDITIONAL(BUILD_IN_GIT_REPO, test x$in_git_repo = xtrue)
 
-AC_CONFIG_FILES([Makefile
-                 cgraph.pc
-								 Doxyfile
-                 doc/Makefile
-                 src/Makefile
-								 src/func/Makefile
-								 src/game/Makefile
-								 src/graph/Makefile
-								 src/type/Makefile
-								 src/type/basic/Makefile
-								 src/type/data/Makefile
-								 src/type/object/Makefile
-								 src/type/structure/Makefile
-                 tests/Makefile
-								 tools/cgraph.json])
+AC_CONFIG_FILES([
+   Makefile
+   cgraph.pc
+   Doxyfile
+   doc/Makefile
+   src/Makefile
+   src/func/Makefile
+   src/game/Makefile
+   src/graph/Makefile
+   src/type/Makefile
+   src/type/basic/Makefile
+   src/type/data/Makefile
+   src/type/object/Makefile
+   src/type/structure/Makefile
+   tests/Makefile
+   tools/cgraph.json
+])
 AC_OUTPUT

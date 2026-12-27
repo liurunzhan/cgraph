@@ -1,51 +1,72 @@
-#include <math.h>
+#include <stdio.h>
+
+#include "cgraph_file.h"
+#include "cgraph_assert.h"
 
 int main(int argc, char *argv[]) {
-  TYPE old_value = 0x01, new_value;
-  fprintf(stdout, "name : %s", STRING(TYPE));
-  cgraph_file_fprintfln(stdout, "size : %ld", sizeof(TYPE));
+  CGRAPH_ASSERT_BEGIN(STRING(NAME));
+  TYPE value = ZERO;
+  (void)argc;
+  (void)argv;
+
+  CGRAPH_ASSERT(FUNCTION(NAME, zero)() == ZERO, "zero");
+  CGRAPH_ASSERT(FUNCTION(NAME, one)() == ONE, "one");
+  CGRAPH_ASSERT(FUNCTION(NAME, iszero)(ZERO), "iszero");
+  CGRAPH_ASSERT(FUNCTION(NAME, isone)(ONE), "isone");
+#if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
+  CGRAPH_ASSERT(FUNCTION(NAME, and)(ONE, ONE) == (UTYPE)ONE, "and");
+  CGRAPH_ASSERT(FUNCTION(NAME, and)(ONE, ZERO) == (UTYPE)ZERO, "and false");
+  CGRAPH_ASSERT(FUNCTION(NAME, or)(ONE, ZERO) == (UTYPE)ONE, "or");
+  CGRAPH_ASSERT(FUNCTION(NAME, or)(ZERO, ZERO) == (UTYPE)ZERO, "or false");
+  CGRAPH_ASSERT(FUNCTION(NAME, xor)(ONE, ONE) == (UTYPE)ZERO, "xor");
+  CGRAPH_ASSERT(FUNCTION(NAME, xor)(ONE, ZERO) == (UTYPE)ONE, "xor true");
+  CGRAPH_ASSERT(FUNCTION(NAME, xnor)(ONE, ONE) == (UTYPE)ONE, "xnor");
+  CGRAPH_ASSERT(FUNCTION(NAME, not)(ONE) == (UTYPE)ZERO, "not");
+  CGRAPH_ASSERT(FUNCTION(NAME, not)(ZERO) == (UTYPE)ONE, "not false");
+  CGRAPH_ASSERT(FUNCTION(NAME, eq)(ONE, ONE), "eq");
+  CGRAPH_ASSERT(!FUNCTION(NAME, eq)(ONE, ZERO), "eq false");
+  CGRAPH_ASSERT(FUNCTION(NAME, gt)(ONE, ZERO), "gt");
+#endif
 #if !(defined(TYPE_BOOL) || defined(TYPE_LOGIC))
-  CGRAPH_LOOP(i, -5, 5)
-  cgraph_file_fprintfln(stdout, "%d", FUNCTION(NAME, isodd)(i));
-  cgraph_file_fprintfln(stdout, "%d", FUNCTION(NAME, iseven)(i));
-  CGRAPH_LOOP_END
-  if (TYPE_C(0) < new_value) {
-    cgraph_file_fprintfln(stderr, "error bit swap function");
-  }
-  CGRAPH_LOOP(i, 0, BITS - 1)
-  new_value = FUNCTION(NAME, bitswap)(old_value, i, i + 1);
-  cgraph_file_fprintfln(stdout, "old value=" OUT_FMT " new value=" OUT_FMT,
-                        old_value, new_value);
-  old_value = new_value;
-  CGRAPH_LOOP_END cgraph_file_fprintfln(stdout, "%d : " OUT_FMT, 4,
-                                        FUNCTION(NAME, usqrt_s)(4));
-  cgraph_file_fprintfln(stdout, OUT_FMT " : " OUT_FMT, MAX,
-                        FUNCTION(NAME, usqrt_s)(MAX));
-  cgraph_file_fprintfln(stdout, OUT_FMT " " OUT_FMT " " OUT_FMT, -64, 64,
-                        FUNCTION(NAME, mul_s)(-64, 64));
-  cgraph_file_fprintfln(stdout, OUT_FMT " " OUT_FMT " " OUT_FMT, 128, 4,
-                        FUNCTION(NAME, udiv_s)(128, 4));
-  cgraph_file_fprintfln(stdout, OUT_FMT " " OUT_FMT " " OUT_FMT, 127, 3,
-                        FUNCTION(NAME, udiv_s)(127, 3));
-  cgraph_file_fprintfln(stdout, OUT_FMT " " OUT_FMT " " OUT_FMT, -128, 4,
-                        FUNCTION(NAME, div_s)(-128, 4));
-  cgraph_file_fprintfln(stdout, OUT_FMT " " OUT_FMT " " OUT_FMT, -127, 3,
-                        FUNCTION(NAME, div_s)(-127, 3));
-  cgraph_file_fprintfln(stdout, OUT_FMT, FUNCTION(NAME, ufact_s)(4));
-  cgraph_file_fprintfln(stdout, OUT_FMT, -64 >> 2);
-  cgraph_file_fprintfln(stdout, OUT_FMT, -127 >> 2);
-  cgraph_file_fprintfln(stdout, OUT_FMT, (127 ^ 127) >> (BITS - 1));
-  cgraph_file_fprintfln(stdout, "GCD : %d %d %d", 23, 17,
-                        FUNCTION(NAME, gcd)(23, 17));
-  CGRAPH_LOOP(i, 0, 255)
-  if (((TYPE)pow(i, 1.0 / 3.0)) != FUNCTION(NAME, ucube_s)(i)) {
-    cgraph_file_fprintfln(stdout, "CUBE : %u %g %u", i, pow(i, 1.0 / 3.0),
-                          FUNCTION(NAME, ucube_s)(i));
-  }
-  CGRAPH_LOOP_END
-  cgraph_file_fprintfln(stdout, "CUBE : %u %g %u", MAX, pow(MAX, 1.0 / 3.0),
-                        FUNCTION(NAME, ucube_s)(MAX));
+  CGRAPH_ASSERT(FUNCTION(NAME, min)() == MIN, "min");
+  CGRAPH_ASSERT(FUNCTION(NAME, max)() == MAX, "max");
+  CGRAPH_ASSERT(FUNCTION(NAME, isodd)((TYPE)-3), "isodd negative");
+  CGRAPH_ASSERT(!FUNCTION(NAME, isodd)((TYPE)4), "isodd non-odd");
+  CGRAPH_ASSERT(FUNCTION(NAME, iseven)((TYPE)-4), "iseven negative");
+  CGRAPH_ASSERT(!FUNCTION(NAME, iseven)((TYPE)3), "iseven non-even");
+  CGRAPH_ASSERT(FUNCTION(NAME, ispos)((TYPE)3), "ispos");
+  CGRAPH_ASSERT(FUNCTION(NAME, isneg)((TYPE)-3), "isneg");
+  CGRAPH_ASSERT(!FUNCTION(NAME, isneg)((TYPE)3), "isneg false");
+  CGRAPH_ASSERT(FUNCTION(NAME, eq)((TYPE)5, (TYPE)5), "eq true");
+  CGRAPH_ASSERT(!FUNCTION(NAME, eq)((TYPE)5, (TYPE)6), "eq false");
+  CGRAPH_ASSERT(FUNCTION(NAME, gt)((TYPE)6, (TYPE)5), "gt true");
+  CGRAPH_ASSERT(!FUNCTION(NAME, gt)((TYPE)5, (TYPE)6), "gt false");
+  CGRAPH_ASSERT(FUNCTION(NAME, add)((TYPE)3, (TYPE)4) == (TYPE)7, "add");
+  CGRAPH_ASSERT(FUNCTION(NAME, sub)((TYPE)3, (TYPE)4) == (TYPE)-1, "sub");
+  CGRAPH_ASSERT(FUNCTION(NAME, mul)((TYPE)3, (TYPE)4) == (TYPE)12, "mul");
+  CGRAPH_ASSERT(FUNCTION(NAME, div)((TYPE)12, (TYPE)4) == (TYPE)3, "div");
+  CGRAPH_ASSERT(FUNCTION(NAME, mod)((TYPE)13, (TYPE)5) == (TYPE)3, "mod");
+  CGRAPH_ASSERT(FUNCTION(NAME, mod2)((TYPE)13, (TYPE)2) == (TYPE)1, "mod2");
+  CGRAPH_ASSERT(FUNCTION(NAME, gcd)((TYPE)12, (TYPE)18) == (TYPE)6, "gcd");
+  CGRAPH_ASSERT(FUNCTION(NAME, gcd)((TYPE)23, (TYPE)17) == (TYPE)1,
+                "gcd prime");
+  CGRAPH_ASSERT(FUNCTION(NAME, usqrt_s)((TYPE)9) == (UTYPE)3, "usqrt_s");
+  CGRAPH_ASSERT(FUNCTION(NAME, ucube_s)((TYPE)27) == (UTYPE)3, "ucube_s");
+  CGRAPH_ASSERT(FUNCTION(NAME, ufact_s)((TYPE)5) == (UTYPE)120, "ufact_s");
+  CGRAPH_ASSERT(FUNCTION(NAME, mul_s)((TYPE)-6, (TYPE)7) == (TYPE)-42,
+                "mul_s");
+  CGRAPH_ASSERT(FUNCTION(NAME, udiv_s)((TYPE)127, (TYPE)3) == (TYPE)42,
+                "udiv_s");
+  CGRAPH_ASSERT(FUNCTION(NAME, div_s)((TYPE)-127, (TYPE)3) == (TYPE)-42,
+                "div_s");
+#if !defined(TYPE_INT128)
+  CGRAPH_ASSERT(FUNCTION(NAME, bitswap)((TYPE)1, 0, 1) == (TYPE)2, "bitswap");
+  CGRAPH_ASSERT(FUNCTION(NAME, cntones)((UTYPE)7) == 3, "cntones");
+  value = FUNCTION(NAME, shl)((TYPE)1, 3);
+  CGRAPH_ASSERT(value == (TYPE)8, "shl");
+  CGRAPH_ASSERT(FUNCTION(NAME, shr)(value, 2) == (TYPE)2, "shr");
+#endif
 #endif
 
-  return 0;
+  return CGRAPH_ASSERT_SUMMARY();
 }

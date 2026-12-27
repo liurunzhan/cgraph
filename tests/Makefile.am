@@ -26,15 +26,15 @@ float128_SOURCES  = float128.c
 fraction_SOURCES  = fraction.c
 bool_SOURCES      = bool.c
 logic_SOURCES     = logic.c
-int8_SOURCE       = int8.c
-int16_SOURCE      = int16.c
-int32_SOURCE      = int32.c
-int64_SOURCE      = int64.c
-int128_SOURCE     = int128.c
-int_SOURCE        = int.c
-long_SOURCE       = long.c
-point2d_SOURCE    = point2d.c
-point3d_SOURCE    = point3d.c
+int8_SOURCES      = int8.c
+int16_SOURCES     = int16.c
+int32_SOURCES     = int32.c
+int64_SOURCES     = int64.c
+int128_SOURCES    = int128.c
+int_SOURCES       = int.c
+long_SOURCES      = long.c
+point2d_SOURCES   = point2d.c
+point3d_SOURCES   = point3d.c
 matrix_SOURCES    = matrix.c
 matrix3d_SOURCES  = matrix3d.c
 spamat_SOURCES    = spamat.c
@@ -45,6 +45,8 @@ vector_SOURCES    = vector.c
 verilog_SOURCES   = verilog.c
 version_SOURCES   = version.c
 game_SOURCES      = game.c
+
+EXTRA_DIST = test_int.ct test_float.ct test_point.ct matrix.ct matrix3d.ct
 
 clean-local:
 	-rm -f .deps/*

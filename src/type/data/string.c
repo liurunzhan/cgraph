@@ -34,8 +34,7 @@ cgraph_size_t FUNCTION(NAME, snprint)(cgraph_char_t *cbuf,
 
 /**
   times 33 hash algorithm proposed by Daniel J. Bernstein
-  hash = hash * 33 + cthis->data[i] or
-  hash += hash << 5 + cthis->data[i]
+  hash = hash * 33 + cthis->data[i]
 */
 cgraph_size_t FUNCTION(NAME, hash)(const TYPE *cthis) {
   cgraph_size_t hash = USIZE_C(0);
@@ -349,6 +348,9 @@ TYPE *FUNCTION(NAME, initc)(TYPE *cthis, const cgraph_char_t *data,
     cgraph_size_t _len = CGRAPH_MIN(len, cthis->size);
     cgraph_strncpy(cthis->data, data, _len);
     cthis->len = _len;
+    if (_len < cthis->size) {
+      cthis->data[_len] = '\0';
+    }
   }
 
   return cthis;
@@ -531,7 +533,7 @@ TYPE *FUNCTION(NAME, mul)(const TYPE *x, const TYPE *y, TYPE *z) {
       if (cgraph_math_isnum(x->data[0]) && cgraph_math_isnum(y->data[0])) {
         DATA_TYPE *xd = CGRAPH_DATA_TADDR(x), *yd, *zd;
         DATA_UTYPE carry, sum;
-        for (i = x->len - 1; i >= 0; i--, xd--) {
+        for (i = x->len; i > 0; i--, xd--) {
           for (carry = 0, j = 0, yd = CGRAPH_DATA_TADDR(y),
               zd = &(z->data[--len]);
                j < y->len; j++, yd--, zd--) {
@@ -1031,15 +1033,8 @@ cgraph_bool_t FUNCTION(NAME, endswithln)(const TYPE *cthis) {
 cgraph_bool_t FUNCTION(NAME, startswithc)(const TYPE *cthis,
                                           const DATA_TYPE ch) {
   cgraph_bool_t flag = CGRAPH_FALSE;
-  if ((NULL != cthis) && (0 <= cthis->len)) {
-    DATA_TYPE *data = CGRAPH_DATA_HADDR(cthis);
-    flag = CGRAPH_TRUE;
-    CGRAPH_LOOP(i, 0, cthis->len)
-    if (ch != data[i]) {
-      flag = CGRAPH_FALSE;
-      break;
-    }
-    CGRAPH_LOOP_END
+  if (CGRAPH_HASDATA(cthis)) {
+    flag = CGRAPH_TEST(ch == CGRAPH_DATA(cthis, 0));
   }
 
   return flag;
@@ -1047,15 +1042,8 @@ cgraph_bool_t FUNCTION(NAME, startswithc)(const TYPE *cthis,
 
 cgraph_bool_t FUNCTION(NAME, endswithc)(const TYPE *cthis, const DATA_TYPE ch) {
   cgraph_bool_t flag = CGRAPH_FALSE;
-  if ((NULL != cthis) && (0 <= cthis->len)) {
-    DATA_TYPE *data = CGRAPH_DATA_TADDR(cthis);
-    flag = CGRAPH_TRUE;
-    CGRAPH_LOOP(i, 0, cthis->len)
-    if (ch != data[i]) {
-      flag = CGRAPH_FALSE;
-      break;
-    }
-    CGRAPH_LOOP_END
+  if (CGRAPH_HASDATA(cthis)) {
+    flag = CGRAPH_TEST(ch == CGRAPH_DATA(cthis, cthis->len - 1));
   }
 
   return flag;
@@ -1197,7 +1185,7 @@ cgraph_size_t FUNCTION(NAME, len_big5)(const TYPE *cthis) {
  * | bits | start | end | bytes | 0 | 1 | 2 | 3 | 4 | 5 | 6 |
  * | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: | :-: |
  * |  7 | U+0000    | U+007F     | 1 | 0x0XXXXXXX |            | | | | | |
- * | 11 | U+0090    | U+07FF     | 2 | 0x110XXXXX | 0x10XXXXXX | | | | | |
+ * | 11 | U+0080    | U+07FF     | 2 | 0x110XXXXX | 0x10XXXXXX | | | | | |
  * | 16 | U+0800    | U+FFFF     | 3 | 0x1110XXXX | 0x10XXXXXX |.|.| | | |
  * | 21 | U+10000   | U+1FFFFF   | 4 | 0x11110XXX | 0x10XXXXXX |.|.|.| | |
  * | 26 | U+200000  | U+3FFFFFF  | 5 | 0x111110XX | 0x10XXXXXX |.|.|.|.| |

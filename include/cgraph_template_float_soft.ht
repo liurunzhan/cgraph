@@ -1,6 +1,6 @@
 /**
  * @file cgraph_template_float_soft.ht
- * @brief the common apis of software-defined float point number
+ * @brief the common apis of software-defined floating-point numbers
  * @author liurunzhan
  * @email liurunzhan@sina.com
  * @package cgraph
@@ -10,7 +10,7 @@
  * @url https://github.com/liurunzhan/cgraph
  */
 
-/** fraction part of software-defined signed float point number */
+/** fraction part of a software-defined signed floating-point number */
 #define TYPE_PTR TYPE
 
 #define FLOAT_SOFT(sig, exp, frac)                                             \
@@ -28,7 +28,7 @@
 #define FLOAT_SOFT_EXP_SET(a, b) ((a) | (((b)&EXP_MASK) << EXP_OFFSET))
 #define FLOAT_SOFT_TOSIG(a) (((a)&SIG_MASK) << SIG_OFFSET)
 #define FLOAT_SOFT_SIG(a) (((a) >> SIG_OFFSET) & SIG_MASK)
-#define FLOAT_SOFT_SIG_CLR(a) ((a) & (~(SIG_MASK << SIG_MASK)))
+#define FLOAT_SOFT_SIG_CLR(a) ((a) & (~(SIG_MASK << SIG_OFFSET)))
 #define FLOAT_SOFT_SIG_SET(a) ((a) | (SIG_MASK << SIG_OFFSET))
 
 #define DATA_TEST(a) FUNCTION(NAME, test)((a))
@@ -91,7 +91,7 @@ extern TYPE FUNCTION(NAME, subfrac)(const TYPE x, const cgraph_int_t y);
 extern TYPE FUNCTION(NAME, mulfrac)(const TYPE x, const cgraph_int_t y);
 extern TYPE FUNCTION(NAME, divfrac)(const TYPE x, const cgraph_int_t y);
 
-/** exponent part of software-defined signed float point number */
+/** exponent part of a software-defined signed floating-point number */
 extern TYPE FUNCTION(NAME, setexp)(const TYPE x, const cgraph_int_t bit);
 extern TYPE FUNCTION(NAME, setexps)(const TYPE x, const cgraph_int_t y);
 extern TYPE FUNCTION(NAME, clrexp)(const TYPE x, const cgraph_int_t bit);
@@ -103,7 +103,7 @@ extern TYPE FUNCTION(NAME, subexp)(const TYPE x, const cgraph_int_t y);
 extern TYPE FUNCTION(NAME, mulexp)(const TYPE x, const cgraph_int_t y);
 extern TYPE FUNCTION(NAME, divexp)(const TYPE x, const cgraph_int_t y);
 
-/** software-defined signed float point number functions */
+/** software-defined signed floating-point number functions */
 extern TYPE FUNCTION(NAME, initf32)(const cgraph_float32_t x);
 extern cgraph_float32_t FUNCTION(NAME, tof32)(const TYPE x);
 extern TYPE FUNCTION(NAME, initf64)(const cgraph_float64_t x);

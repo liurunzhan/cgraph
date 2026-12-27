@@ -37,21 +37,21 @@ cgraph_uint32_t cgraph_rand32_rand(void) { return cgraph_rand32_intgen(); }
  * Arguments :
  * a = 16807 or 48271
  * b = 0
- * m = 2147483647 (CGRAPH_UINT32_MAX = 2^31 - 1 or 2 << 31 - 1)
+ * m = 2147483647 (2^31 - 1, the Mersenne prime modulus)
  * returning a 32-bit integer [1, 2147483647]
  */
 cgraph_uint32_t cgraph_rand32_miller(void) {
 #define MILLER_A UINT32_C(48271)
-#define MILLER_B (0)
-#define MILLER_M CGRAPH_UINT32_MAX
-  cgraph_int32_t hi = rand32_seed / (MILLER_M / MILLER_A),
-                 lo = rand32_seed % (MILLER_M % MILLER_A);
-
-  rand32_seed = (MILLER_A * lo - (MILLER_M % MILLER_A) * hi);
+#define MILLER_M UINT64_C(2147483647)
+  rand32_seed =
+      (cgraph_uint32_t)((UINT64_C(48271) * (cgraph_uint64_t)rand32_seed) %
+                        MILLER_M);
+  if (0 == rand32_seed) {
+    rand32_seed = UINT32_C(1);
+  }
 
   return rand32_seed;
 #undef MILLER_A
-#undef MILLER_B
 #undef MILLER_M
 }
 
@@ -78,7 +78,7 @@ cgraph_uint32_t cgraph_rand32_xorshift(void) {
 
 /**
  * @brief 32-bit xoshiro-128 algorithm
- * Refered from https://prng.di.unimi.it
+ * Reference: https://prng.di.unimi.it
  */
 #define XOSHIRO xoshiro128_32
 #define XOSHIRO_BITS (32)
@@ -137,7 +137,7 @@ void cgraph_rand32_xoshiro128_longjmp(cgraph_uint32_t (*xoshiro128)(void)) {
 
 cgraph_uint32_t cgraph_rand32_xoshiro128pp(void) {
   cgraph_uint32_t res = XOSHIRO_ROTL(XOSHIRO[0] + XOSHIRO[3], 7) + XOSHIRO[0];
-  const uint64_t t = XOSHIRO[1] << 9;
+  const cgraph_uint32_t t = XOSHIRO[1] << 9;
 
   XOSHIRO[2] ^= XOSHIRO[0];
   XOSHIRO[3] ^= XOSHIRO[1];
@@ -151,7 +151,7 @@ cgraph_uint32_t cgraph_rand32_xoshiro128pp(void) {
 
 cgraph_uint32_t cgraph_rand32_xoshiro128ss(void) {
   cgraph_uint32_t res = XOSHIRO_ROTL(XOSHIRO[1] * 5, 7) * 9;
-  const uint64_t t = XOSHIRO[1] << 9;
+  const cgraph_uint32_t t = XOSHIRO[1] << 9;
 
   XOSHIRO[2] ^= XOSHIRO[0];
   XOSHIRO[3] ^= XOSHIRO[1];
@@ -204,6 +204,7 @@ cgraph_uint32_t cgraph_rand32_xoshiro128ss(void) {
 #endif
 
 static cgraph_uint32_t MT19937[MT19937_N];
+static cgraph_size_t mt19937_index = MT19937_N;
 
 void cgraph_rand32_mt19937_init(void) {
   MT19937[0] = MT19937_SEED;
@@ -212,12 +213,12 @@ void cgraph_rand32_mt19937_init(void) {
       MT19937_F * ((MT19937[i - 1] ^ (MT19937[i - 1] >> (MT19937_W - 2))) +
                    (cgraph_uint32_t)i);
   CGRAPH_LOOP_END
+  mt19937_index = MT19937_N;
 }
 
 cgraph_uint32_t cgraph_rand32_mt19937(void) {
-  static cgraph_size_t index = MT19937_N;
   cgraph_uint32_t seed;
-  if (MT19937_N <= index) {
+  if (MT19937_N <= mt19937_index) {
     cgraph_uint32_t y;
     cgraph_size_t i;
     for (i = 0; i < (MT19937_N - MT19937_M); i++) {
@@ -231,14 +232,14 @@ cgraph_uint32_t cgraph_rand32_mt19937(void) {
     }
     y = MT19937_TWIST(i, 0);
     MT19937[i] = MT19937[MT19937_M - 1] ^ (y >> 1) ^ MT19937_A_OR(y);
-    index = 0;
+    mt19937_index = 0;
   }
-  seed = MT19937[index];
+  seed = MT19937[mt19937_index];
   seed ^= (seed >> MT19937_U) & MT19937_D;
   seed ^= (seed << MT19937_S) & MT19937_B;
   seed ^= (seed << MT19937_T) & MT19937_C;
   seed ^= (seed >> MT19937_L);
-  index++;
+  mt19937_index++;
 
   return seed;
 }
@@ -416,7 +417,7 @@ cgraph_uint64_t cgraph_rand64_xorshift128p(void) {
 
 /**
  * @brief 64-bit xoshiro-256 algorithm
- * Refered from https://prng.di.unimi.it
+ * Reference: https://prng.di.unimi.it
  */
 #define XOSHIRO xoshiro256_64
 #define XOSHIRO_BITS (64)
@@ -505,7 +506,7 @@ cgraph_uint64_t cgraph_rand64_xoshiro256ss(void) {
 
 /**
  * @brief mt19937-64
- * Authers   : Makoto Matsumoto and Takuji Nishimura
+ * Authors   : Makoto Matsumoto and Takuji Nishimura
  * Method    : 64-bit Mersenne Twister Algorithm
  * Arguments :
  * (w, n, m, r) = (64, 312, 156, 31)

@@ -56,7 +56,7 @@ extern "C" {
 
 /**
  * @struct cgraph_bignum_t
- * @brief the object of big float number
+ * @brief the object of a big floating-point number
  */
 typedef struct {
   CGRAPH_BASE

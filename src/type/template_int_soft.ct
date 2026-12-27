@@ -273,9 +273,14 @@ UTYPE FUNCTION(NAME, ucomb2_s)(const UTYPE x) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return ABS(x);
 #else
-  UTYPE _x = 1 << x, y = _x + 1;
+  cgraph_size_t n = x, k = n >> 1, i;
+  cgraph_uint64_t res = 1;
 
-  return (FUNCTION(NAME, upow_s)(y, x) >> ((x >> 1) * x)) & (_x - 1);
+  for (i = 1; i <= k; i++) {
+    res = res * (n - k + i) / i;
+  }
+
+  return (UTYPE)res;
 #endif
 }
 
