@@ -644,10 +644,10 @@ __EXTENSION__ typedef unsigned long long uint64_t;
 /**< 128-bit integer number details */
 #if __STDC_VERSION__ >= 199901L && defined(__SIZEOF_INT128__)
 #define __WITH_INT128_SIZE128
-typedef int64_t int128_t;
-#define INT128_MIN (-1)
-#define INT128_MAX (0)
-#define INT128_MASK INT64_MASK
+__extension__ typedef __int128 int128_t;
+#define INT128_MIN ((int128_t)(((uint128_t)1) << 127))
+#define INT128_MAX ((int128_t)((((uint128_t)1) << 127) - 1))
+#define INT128_MASK ((int128_t)-1)
 #define INT128_EPSILON (1)
 #define INT128_BITS (128)
 #define INT128_L2BITS (7)
@@ -663,12 +663,12 @@ typedef int64_t int128_t;
 #define INT128_MASK64 INT64_MASK64
 #define INT128_DTYPE __int128
 
-typedef uint64_t uint128_t;
+__extension__ typedef unsigned __int128 uint128_t;
 #define UINT128_MIN (0)
-#define UINT128_MAX (1)
-#define UINT128_MASK UINT64_MASK
+#define UINT128_MAX ((((uint128_t)1) << 128) - 1)
+#define UINT128_MASK ((uint128_t)-1)
 #define UINT128_EPSILON (1)
-#define UINT128_BITS UINT64_BITS
+#define UINT128_BITS (128)
 #define UINT128_L2BITS (7)
 #define SCNd128 "s"
 #define PRId128 "s"

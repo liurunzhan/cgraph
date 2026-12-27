@@ -27,20 +27,22 @@ TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
                             cgraph_bool_t *error) {
   TYPE res = FUNCTION(NAME, zero)();
   cgraph_bool_t _error = CGRAPH_FALSE;
-  if (CGRAPH_ISSTR(cstr)) {
-    cgraph_int_t hit =
-        sscanf(cstr, IN_FMT, &(COMPLEX_REAL(res)), &(COMPLEX_IMAG(res)));
-    if ((0 == hit) || (EOF == hit)) {
-      hit = sscanf(cstr, IN_FMT_IMAG, &(COMPLEX_IMAG(res)));
-      if (1 == hit) {
-        COMPLEX_REAL(res) = DATA_ZERO;
-      } else {
-        _error = CGRAPH_TRUE;
-      }
-    } else if (1 == hit) {
-      COMPLEX_IMAG(res) = DATA_ZERO;
-    }
+  cgraph_int_t hit;
+  if (!CGRAPH_ISSTR(cstr)) {
+    goto done;
   }
+  hit = sscanf(cstr, IN_FMT, &(COMPLEX_REAL(res)), &(COMPLEX_IMAG(res)));
+  if ((0 == hit) || (EOF == hit)) {
+    hit = sscanf(cstr, IN_FMT_IMAG, &(COMPLEX_IMAG(res)));
+    if (1 == hit) {
+      COMPLEX_REAL(res) = DATA_ZERO;
+    } else {
+      _error = CGRAPH_TRUE;
+    }
+  } else if (1 == hit) {
+    COMPLEX_IMAG(res) = DATA_ZERO;
+  }
+done:
   if (NULL != error) {
     *error = _error;
   }
@@ -79,9 +81,11 @@ cgraph_size_t FUNCTION(NAME, snprint)(cgraph_char_t *cbuf,
 }
 
 cgraph_size_t FUNCTION(NAME, hash)(const TYPE cthis) {
-  cgraph_size_t hash = USIZE_C(142857);
-  hash *= COMPLEX_REAL(cthis);
-  hash += hash * COMPLEX_IMAG(cthis);
+  cgraph_size_t hash = USIZE_C(2166136261);
+  hash = (hash ^ FUNCTION(DATA_NAME, hash)(COMPLEX_REAL(cthis))) *
+         USIZE_C(16777619);
+  hash = (hash ^ FUNCTION(DATA_NAME, hash)(COMPLEX_IMAG(cthis))) *
+         USIZE_C(16777619);
 
   return CGRAPH_ABS(hash);
 }
@@ -984,6 +988,14 @@ TYPE FUNCTION(NAME, divr)(const TYPE x, const DATA_TYPE y) {
   return res;
 }
 
+TYPE FUNCTION(NAME, modr)(const TYPE x, const DATA_TYPE y) {
+  TYPE res;
+  COMPLEX_REAL(res) = fmod(COMPLEX_REAL(x), y);
+  COMPLEX_IMAG(res) = fmod(COMPLEX_IMAG(x), y);
+
+  return res;
+}
+
 TYPE FUNCTION(NAME, powr)(const TYPE x, const DATA_TYPE y) {
   const DATA_TYPE mag = pow(FUNCTION(NAME, mag)(x), y),
                   angle = FUNCTION(NAME, angle)(x) * y;
@@ -1028,13 +1040,22 @@ TYPE FUNCTION(NAME, rxdiv)(const DATA_TYPE x, const TYPE y) {
 }
 
 TYPE FUNCTION(NAME, rxmod)(const DATA_TYPE x, const TYPE y) {
+  /** real modulo a complex number: modulo the magnitude */
+  const DATA_TYPE m = FUNCTION(NAME, mag)(y);
   TYPE res;
+  COMPLEX_REAL(res) = fmod(x, m);
+  COMPLEX_IMAG(res) = 0;
 
   return res;
 }
 
 TYPE FUNCTION(NAME, rxpow)(const DATA_TYPE x, const TYPE y) {
+  /** x^y = exp(y ln x) for x > 0 */
+  const DATA_TYPE lx = log(x);
+  const DATA_TYPE m = pow(x, COMPLEX_REAL(y));
   TYPE res;
+  COMPLEX_REAL(res) = m * cos(COMPLEX_IMAG(y) * lx);
+  COMPLEX_IMAG(res) = m * sin(COMPLEX_IMAG(y) * lx);
 
   return res;
 }
@@ -1069,6 +1090,14 @@ TYPE FUNCTION(NAME, divi)(const TYPE x, const DATA_TYPE y) {
   TYPE res;
   COMPLEX_REAL(res) = y_inv * COMPLEX_IMAG(x);
   COMPLEX_IMAG(res) = -y_inv * COMPLEX_REAL(x);
+
+  return res;
+}
+
+TYPE FUNCTION(NAME, modi)(const TYPE x, const DATA_TYPE y) {
+  TYPE res;
+  COMPLEX_REAL(res) = fmod(COMPLEX_REAL(x), y);
+  COMPLEX_IMAG(res) = fmod(COMPLEX_IMAG(x), y);
 
   return res;
 }
@@ -1111,13 +1140,24 @@ TYPE FUNCTION(NAME, ixdiv)(const DATA_TYPE x, const TYPE y) {
 }
 
 TYPE FUNCTION(NAME, ixmod)(const DATA_TYPE x, const TYPE y) {
+  /** imaginary unit times real, modulo a complex number */
+  const DATA_TYPE m = FUNCTION(NAME, mag)(y);
   TYPE res;
+  COMPLEX_REAL(res) = 0;
+  COMPLEX_IMAG(res) = fmod(x, m);
 
   return res;
 }
 
 TYPE FUNCTION(NAME, ixpow)(const DATA_TYPE x, const TYPE y) {
+  /** (i*x)^y = exp(y (ln x + i*pi/2)) */
+  const DATA_TYPE lx = log(x);
+  const DATA_TYPE a = COMPLEX_REAL(y) * lx - COMPLEX_IMAG(y) * M_PI / 2;
+  const DATA_TYPE b = COMPLEX_REAL(y) * M_PI / 2 + COMPLEX_IMAG(y) * lx;
+  const DATA_TYPE e = exp(a);
   TYPE res;
+  COMPLEX_REAL(res) = e * cos(b);
+  COMPLEX_IMAG(res) = e * sin(b);
 
   return res;
 }

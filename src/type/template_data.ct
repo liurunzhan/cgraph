@@ -15,29 +15,30 @@ __INLINE__ static void *FUNCTION(NAME, _update)(void *cthis,
                                                 const cgraph_size_t size) {
   TYPE *_cthis = (TYPE *)cthis;
 #ifdef TYPE_WITH_DATA
-  if (NULL != _cthis) {
-    _cthis->len = ((0 <= len) ? len : _cthis->len);
-    _cthis->size = ((0 < size) ? size : _cthis->size);
-#if (__STDC_VERSION__ >= 199901L)
-    _cthis->data = (DATA_TYPE *)(&(_cthis->root[CGRAPH_MEMORY_HEADER_SIZE]));
-#else
-    _cthis->root =
-        (DATA_TYPE *)CGRAPH_PTRADDR2V(_cthis, FUNCTION(NAME, tsize)());
-    _cthis->data = _cthis->root + CGRAPH_MEMORY_HEADER_SIZE;
-#endif /**< __STDC_VERSION__ */
-    _cthis->data[_cthis->len] = DATA_END;
-#ifdef TYPE_BITSET
-    if (0 < _cthis->len) {
-      BITSET_BITPOS_UPDATE(_cthis, BITSET_BITPOS(_cthis));
-    } else {
-      /** no data yet: use a complete byte as the default metadata */
-      BITSET_BITPOS(_cthis) = 0;
-      BITSET_BITNUM(_cthis) = DATA_BITS;
-      BITSET_HALF(_cthis) = DATA_BITS - 4;
-      BITSET_GTHALF(_cthis) = CGRAPH_TRUE;
-    }
-#endif
+  if (NULL == _cthis) {
+    return _cthis;
   }
+  _cthis->len = ((0 <= len) ? len : _cthis->len);
+  _cthis->size = ((0 < size) ? size : _cthis->size);
+#if (__STDC_VERSION__ >= 199901L)
+  _cthis->data = (DATA_TYPE *)(&(_cthis->root[CGRAPH_MEMORY_HEADER_SIZE]));
+#else
+  _cthis->root =
+      (DATA_TYPE *)CGRAPH_PTRADDR2V(_cthis, FUNCTION(NAME, tsize)());
+  _cthis->data = _cthis->root + CGRAPH_MEMORY_HEADER_SIZE;
+#endif /**< __STDC_VERSION__ */
+  _cthis->data[_cthis->len] = DATA_END;
+#ifdef TYPE_BITSET
+  if (0 < _cthis->len) {
+    BITSET_BITPOS_UPDATE(_cthis, BITSET_BITPOS(_cthis));
+  } else {
+    /** no data yet: use a complete byte as the default metadata */
+    BITSET_BITPOS(_cthis) = 0;
+    BITSET_BITNUM(_cthis) = DATA_BITS;
+    BITSET_HALF(_cthis) = DATA_BITS - 4;
+    BITSET_GTHALF(_cthis) = CGRAPH_TRUE;
+  }
+#endif
 #endif
 
   return _cthis;
@@ -97,22 +98,19 @@ TYPE *FUNCTION(NAME, realloc)(TYPE *cthis, const cgraph_type_t type,
                               cgraph_size_t new_size, cgraph_bool_t *error) {
 #ifdef TYPE_WITH_DATA
   cgraph_size_t cthis_size = CGRAPH_SIZE(cthis), real_size = new_size;
-  if (cthis_size > real_size) {
-    cgraph_size_t tmp_size = real_size;
-    if ((tmp_size = (CGRAPH_DATA_SIZE2 * real_size)) < cthis_size) {
-      real_size = tmp_size;
-    } else if ((tmp_size = (CGRAPH_DATA_SIZE1 * real_size)) < cthis_size) {
-      real_size = tmp_size;
-    } else if ((tmp_size = (CGRAPH_DATA_SIZE0 * real_size)) < cthis_size) {
-      real_size = tmp_size;
-    }
-  } else {
-    cgraph_size_t tmp_size = real_size;
+  cgraph_size_t tmp_size = real_size;
+  if (cthis_size <= real_size) {
     if (new_size < (tmp_size = (CGRAPH_DATA_SIZE1 * cthis_size))) {
       real_size = tmp_size;
     } else if (new_size < (tmp_size = (CGRAPH_DATA_SIZE0 * cthis_size))) {
       real_size = tmp_size;
     }
+  } else if ((tmp_size = (CGRAPH_DATA_SIZE2 * real_size)) < cthis_size) {
+    real_size = tmp_size;
+  } else if ((tmp_size = (CGRAPH_DATA_SIZE1 * real_size)) < cthis_size) {
+    real_size = tmp_size;
+  } else if ((tmp_size = (CGRAPH_DATA_SIZE0 * real_size)) < cthis_size) {
+    real_size = tmp_size;
   }
   cthis = (TYPE *)cgraph_realloc(cthis, FUNCTION(NAME, msize)(type, cthis_size),
                                  FUNCTION(NAME, msize)(type, real_size), error);
@@ -129,19 +127,24 @@ TYPE *FUNCTION(NAME, realloc)(TYPE *cthis, const cgraph_type_t type,
 
 TYPE *FUNCTION(NAME, copy)(const TYPE *cthis, const cgraph_size_t size) {
   TYPE *_cthis = NULL;
-  if (NULL != cthis) {
 #ifdef TYPE_WITH_DATA
-    cgraph_size_t _size = cthis->size;
-    _cthis = FUNCTION(NAME, calloc)(DATA_ID, _size);
-    _cthis = (TYPE *)cgraph_memcpy(_cthis, cthis,
-                                   FUNCTION(NAME, msize)(DATA_ID, _size));
-    _cthis = FUNCTION(NAME, _update)(_cthis, DATA_ID, -1, _size);
-#else
-    _cthis = FUNCTION(NAME, calloc)(ID, size);
-    _cthis =
-        (TYPE *)cgraph_memcpy(_cthis, cthis, FUNCTION(NAME, msize)(ID, size));
-#endif
+  cgraph_size_t _size;
+  if (NULL == cthis) {
+    return _cthis;
   }
+  _size = cthis->size;
+  _cthis = FUNCTION(NAME, calloc)(DATA_ID, _size);
+  _cthis = (TYPE *)cgraph_memcpy(_cthis, cthis,
+                                 FUNCTION(NAME, msize)(DATA_ID, _size));
+  _cthis = FUNCTION(NAME, _update)(_cthis, DATA_ID, -1, _size);
+#else
+  if (NULL == cthis) {
+    return _cthis;
+  }
+  _cthis = FUNCTION(NAME, calloc)(ID, size);
+  _cthis =
+      (TYPE *)cgraph_memcpy(_cthis, cthis, FUNCTION(NAME, msize)(ID, size));
+#endif
 
   return _cthis;
 }
@@ -149,15 +152,20 @@ TYPE *FUNCTION(NAME, copy)(const TYPE *cthis, const cgraph_size_t size) {
 void FUNCTION(NAME, free)(TYPE *cthis) { cgraph_free(cthis); }
 
 TYPE *FUNCTION(NAME, memcpy)(TYPE *x, const TYPE *y, const cgraph_size_t size) {
-  if (NULL != x || NULL != y) {
 #ifdef TYPE_WITH_DATA
-    cgraph_size_t _size = CGRAPH_MIN(x->size, y->size);
-    x = cgraph_memcpy(x, y, FUNCTION(NAME, msize)(DATA_ID, _size));
-    x = FUNCTION(NAME, _update)(x, DATA_ID, -1, _size);
-#else
-    x = cgraph_memcpy(x, y, FUNCTION(NAME, msize)(ID, size));
-#endif
+  cgraph_size_t _size;
+  if ((NULL == x) && (NULL == y)) {
+    return x;
   }
+  _size = CGRAPH_MIN(x->size, y->size);
+  x = cgraph_memcpy(x, y, FUNCTION(NAME, msize)(DATA_ID, _size));
+  x = FUNCTION(NAME, _update)(x, DATA_ID, -1, _size);
+#else
+  if ((NULL == x) && (NULL == y)) {
+    return x;
+  }
+  x = cgraph_memcpy(x, y, FUNCTION(NAME, msize)(ID, size));
+#endif
 
   return x;
 }
@@ -165,28 +173,32 @@ TYPE *FUNCTION(NAME, memcpy)(TYPE *x, const TYPE *y, const cgraph_size_t size) {
 TYPE *FUNCTION(NAME, init)(TYPE *cthis, const TYPE *data,
                            const cgraph_size_t size) {
 #ifdef TYPE_WITH_DATA
-  if (NULL != data) {
-    cgraph_size_t _size = CGRAPH_SIZE(cthis),
-                  _len = ((0 < size) ? size : CGRAPH_LEN(data));
-    cgraph_bool_t error = CGRAPH_FALSE;
-    cthis = FUNCTION(NAME, realloc)(cthis, DATA_ID, _size, _len, &error);
-    if (CGRAPH_FALSE == error) {
-      cthis->data = cgraph_memcpy(cthis->data, data->data,
-                                  FUNCTION(NAME, msize)(DATA_ID, _len));
-      cthis = FUNCTION(NAME, _update)(cthis, DATA_ID, _len, _len);
-#ifdef TYPE_BITSET
-      /** the generic update keeps the metadata of cthis, so copy the bit
-       *  metadata from the source when the complete data is copied */
-      if ((0 < cthis->len) && (_len == data->len)) {
-        BITSET_BITPOS(cthis) = BITSET_BITPOS(data);
-        BITSET_BITNUM(cthis) = BITSET_BITNUM(data);
-        BITSET_HALF(cthis) = BITSET_HALF(data);
-        BITSET_GTHALF(cthis) = BITSET_GTHALF(data);
-        BITSET_BITPOS_UPDATE(cthis, BITSET_BITPOS(cthis));
-      }
-#endif
-    }
+  cgraph_size_t _size = CGRAPH_SIZE(cthis),
+                _len = ((0 < size) ? size : CGRAPH_LEN(data));
+  cgraph_bool_t error = CGRAPH_FALSE;
+  if (NULL == data) {
+    return cthis;
   }
+  cthis = FUNCTION(NAME, realloc)(cthis, DATA_ID, _size, _len, &error);
+  if (CGRAPH_FALSE != error) {
+    return cthis;
+  }
+  /** copy the whole object so that header fields (postive, point) are
+   *  preserved; _update repairs len/size and the data pointer */
+  cthis = (TYPE *)cgraph_memcpy(cthis, data,
+                                FUNCTION(NAME, msize)(DATA_ID, _len));
+  cthis = FUNCTION(NAME, _update)(cthis, DATA_ID, _len, _len);
+#ifdef TYPE_BITSET
+  /** the generic update keeps the metadata of cthis, so copy the bit
+   *  metadata from the source when the complete data is copied */
+  if ((0 < cthis->len) && (_len == data->len)) {
+    BITSET_BITPOS(cthis) = BITSET_BITPOS(data);
+    BITSET_BITNUM(cthis) = BITSET_BITNUM(data);
+    BITSET_HALF(cthis) = BITSET_HALF(data);
+    BITSET_GTHALF(cthis) = BITSET_GTHALF(data);
+    BITSET_BITPOS_UPDATE(cthis, BITSET_BITPOS(cthis));
+  }
+#endif
 
   return cthis;
 #else
@@ -197,17 +209,19 @@ TYPE *FUNCTION(NAME, init)(TYPE *cthis, const TYPE *data,
 #ifdef TYPE_WITH_DATA
 TYPE *FUNCTION(NAME, initdt)(TYPE *cthis, const DATA_TYPE *data,
                              const cgraph_size_t size) {
-  if (NULL != data) {
-    cgraph_size_t _size = CGRAPH_SIZE(cthis),
-                  _len = ((0 < size) ? size : CGRAPH_LEN(cthis));
-    cgraph_bool_t error = CGRAPH_FALSE;
-    cthis = FUNCTION(NAME, realloc)(cthis, DATA_ID, _size, _len, &error);
-    if (CGRAPH_FALSE == error) {
-      cthis->data =
-          cgraph_memcpy(cthis->data, data, _len * FUNCTION(NAME, tdatsize)());
-      cthis = FUNCTION(NAME, _update)(cthis, DATA_ID, _len, _len);
-    }
+  cgraph_size_t _size = CGRAPH_SIZE(cthis),
+                _len = ((0 < size) ? size : CGRAPH_LEN(cthis));
+  cgraph_bool_t error = CGRAPH_FALSE;
+  if (NULL == data) {
+    return cthis;
   }
+  cthis = FUNCTION(NAME, realloc)(cthis, DATA_ID, _size, _len, &error);
+  if (CGRAPH_FALSE != error) {
+    return cthis;
+  }
+  cthis->data =
+      cgraph_memcpy(cthis->data, data, _len * FUNCTION(NAME, tdatsize)());
+  cthis = FUNCTION(NAME, _update)(cthis, DATA_ID, _len, _len);
 #else
 TYPE *FUNCTION(NAME, initdt)(TYPE *cthis, const TYPE *data,
                              const cgraph_size_t size) {
@@ -244,13 +258,8 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, isnumber)(const TYPE cthis) {
 
 #ifdef TYPE_WITH_DATA
 __INLINE__ cgraph_bool_t FUNCTION(NAME, need_realloc)(const TYPE *cthis) {
-  cgraph_bool_t res = CGRAPH_TRUE;
-  if ((NULL != cthis) && (cthis->root != cthis->data) &&
-      (cthis->len < cthis->size)) {
-    res = CGRAPH_FALSE;
-  }
-
-  return res;
+  return CGRAPH_TEST((NULL == cthis) || (cthis->root == cthis->data) ||
+                     (cthis->size <= cthis->len));
 }
 #else
 __INLINE__ cgraph_bool_t FUNCTION(NAME, need_realloc)(const TYPE cthis) {
@@ -274,12 +283,12 @@ __INLINE__ cgraph_int_t FUNCTION(NAME, cmpsignbit)(const TYPE x, const TYPE y) {
 __INLINE__ cgraph_size_t FUNCTION(NAME, minoflen)(const TYPE *cthis,
                                                   const cgraph_size_t len) {
   cgraph_size_t _len = len;
-  if (NULL != cthis) {
-    _len = (0 >= _len) ? ((0 >= cthis->len) ? cthis->size : cthis->len)
-                       : CGRAPH_MIN(cthis->size, _len);
+  if (NULL == cthis) {
+    return _len;
   }
 
-  return _len;
+  return (0 >= _len) ? ((0 >= cthis->len) ? cthis->size : cthis->len)
+                     : CGRAPH_MIN(cthis->size, _len);
 }
 #else
 __INLINE__ cgraph_size_t FUNCTION(NAME, minoflen)(const TYPE cthis,
@@ -290,183 +299,200 @@ __INLINE__ cgraph_size_t FUNCTION(NAME, minoflen)(const TYPE cthis,
 
 #ifdef TYPE_WITH_DATA
 TYPE *FUNCTION(NAME, zero)(TYPE *cthis) {
-  if (NULL != cthis) {
-    CGRAPH_DATA(cthis, 0) = DATA_ZERO;
-    cthis->len = 1;
+  if (NULL == cthis) {
+    return cthis;
+  }
+  CGRAPH_DATA(cthis, 0) = DATA_ZERO;
+  cthis->len = 1;
 #if defined(TYPE_BIGINT) || defined(TYPE_BIGNUM)
-    cthis->postive = CGRAPH_TRUE;
+  cthis->postive = CGRAPH_TRUE;
 #ifdef TYPE_BIGNUM
-    cthis->point = 0;
+  cthis->point = 0;
 #endif
 #elif defined(TYPE_BITSET)
-    BITSET_BITPOS_UPDATE(cthis, 1);
+  BITSET_BITPOS_UPDATE(cthis, 1);
 #endif
-  }
 
   return cthis;
 }
 
 TYPE *FUNCTION(NAME, one)(TYPE *cthis) {
-  if (NULL != cthis) {
-    CGRAPH_DATA(cthis, 0) = DATA_ONE;
-    cthis->len = 1;
+  if (NULL == cthis) {
+    return cthis;
+  }
+  CGRAPH_DATA(cthis, 0) = DATA_ONE;
+  cthis->len = 1;
 #if defined(TYPE_BIGINT) || defined(TYPE_BIGNUM)
-    cthis->postive = CGRAPH_TRUE;
+  cthis->postive = CGRAPH_TRUE;
 #ifdef TYPE_BIGNUM
-    cthis->point = 0;
+  cthis->point = 0;
 #endif
 #elif defined(TYPE_BITSET)
-    BITSET_BITPOS_UPDATE(cthis, 1);
+  BITSET_BITPOS_UPDATE(cthis, 1);
 #endif
-  }
 
   return cthis;
 }
 
 TYPE *FUNCTION(NAME, ones)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cgraph_memset(cthis->data, DATA_ONES, cthis->len);
-#ifdef TYPE_BITSET
-    if (0 < cthis->len) {
-      CGRAPH_DATA(cthis, cthis->len - 1) &= BITSET_GET_RMASK1(cthis);
-    }
-#endif
+  if (NULL == cthis) {
+    return cthis;
   }
+  cgraph_memset(cthis->data, DATA_ONES, cthis->len);
+#ifdef TYPE_BITSET
+  if (0 < cthis->len) {
+    CGRAPH_DATA(cthis, cthis->len - 1) &= BITSET_GET_RMASK1(cthis);
+  }
+#endif
 
   return cthis;
 }
 
 TYPE *FUNCTION(NAME, rand)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cgraph_size_t i;
-    for (i = 0; i < cthis->len; i++) {
-      cthis->data[i] = cgraph_rand32_uniform(DATA_MIN, DATA_MAX + 1);
-    }
+  cgraph_size_t i;
+  if (NULL == cthis) {
+    return cthis;
+  }
+  /** randomize the whole buffer so that freshly allocated objects get a
+   *  value too */
+  cthis->len = cthis->size;
+  for (i = 0; i < cthis->len; i++) {
+    cthis->data[i] = cgraph_rand32_uniform(DATA_MIN, DATA_MAX + 1);
+  }
 #ifdef TYPE_BITSET
-    if (0 < cthis->len) {
-      BITSET_BITPOS_UPDATE(cthis, BITSET_BITPOS(cthis));
-    }
+  if (0 < cthis->len) {
+    BITSET_BITPOS_UPDATE(cthis, BITSET_BITPOS(cthis));
+  }
 #endif
 #if defined(TYPE_BIGNUM) || defined(TYPE_BIGINT)
-    cthis->postive = cgraph_rand_bool();
+  cthis->postive = cgraph_rand_bool();
 #if defined(TYPE_BIGNUM)
-    cthis->point = cgraph_rand_size(cthis->len);
+  cthis->point = cgraph_rand_size(cthis->len + 1);
 #endif
 #endif
-  }
+  /** normalize: trim redundant digits and force a positive zero */
+  FUNCTION(NAME, fmt)(cthis);
 
   return cthis;
 }
 
 TYPE *FUNCTION(NAME, min)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cthis->len = (((0 < cthis->len) ? cthis->len : cthis->size));
+  if (NULL == cthis) {
+    return cthis;
+  }
+  cthis->len = (((0 < cthis->len) ? cthis->len : cthis->size));
 #if defined(TYPE_BIGINT) || defined(TYPE_BIGNUM)
-    cgraph_memset(cthis->data, DATA_MAX, cthis->len);
-    cthis->postive = CGRAPH_FALSE;
+  cgraph_memset(cthis->data, DATA_MAX, cthis->len);
+  cthis->postive = CGRAPH_FALSE;
 #ifdef TYPE_BIGNUM
-    cthis->point = cthis->len - 1;
+  cthis->point = cthis->len - 1;
 #endif
 #else
-    cgraph_memset(cthis->data, DATA_MIN, cthis->len);
+  cgraph_memset(cthis->data, DATA_MIN, cthis->len);
 #endif
-  }
 
   return cthis;
 }
 
 TYPE *FUNCTION(NAME, max)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cthis->len = ((0 < cthis->len) ? cthis->len : cthis->size);
-    cgraph_memset(cthis->data, DATA_MAX, cthis->len);
+  if (NULL == cthis) {
+    return cthis;
+  }
+  cthis->len = ((0 < cthis->len) ? cthis->len : cthis->size);
+  cgraph_memset(cthis->data, DATA_MAX, cthis->len);
 #ifdef TYPE_BITSET
-    if (0 < cthis->len) {
-      CGRAPH_DATA(cthis, cthis->len - 1) &= BITSET_GET_RMASK1(cthis);
-    }
+  if (0 < cthis->len) {
+    CGRAPH_DATA(cthis, cthis->len - 1) &= BITSET_GET_RMASK1(cthis);
+  }
 #endif
 #if defined(TYPE_BIGINT) || defined(TYPE_BIGNUM)
-    cthis->postive = CGRAPH_TRUE;
+  cthis->postive = CGRAPH_TRUE;
 #ifdef TYPE_BIGNUM
-    cthis->point = 0;
+  cthis->point = 0;
 #endif
 #endif
-  }
 
   return cthis;
 }
 
 TYPE *FUNCTION(NAME, inf)(TYPE *cthis) {
-  if (NULL != cthis) {
-#if defined(TYPE_BIGNUM)
-    cthis->postive = CGRAPH_TRUE;
-    cthis->len = CGRAPH_CSTR_INFR_SIZE;
-    cgraph_memcpy(cthis->data, CGRAPH_CSTR_INFR, CGRAPH_CSTR_INFR_SIZE);
-#elif defined(TYPE_STRING)
-    cthis->len = CGRAPH_CSTR_INF_SIZE;
-    cgraph_memcpy(cthis->data, CGRAPH_CSTR_INF, CGRAPH_CSTR_INF_SIZE);
-    cthis->data[CGRAPH_CSTR_INF_SIZE] = '\0';
-#endif
+  if (NULL == cthis) {
+    return cthis;
   }
+#if defined(TYPE_BIGNUM)
+  cthis->postive = CGRAPH_TRUE;
+  cthis->len = CGRAPH_CSTR_INFR_SIZE;
+  cgraph_memcpy(cthis->data, CGRAPH_CSTR_INFR, CGRAPH_CSTR_INFR_SIZE);
+#elif defined(TYPE_STRING)
+  cthis->len = CGRAPH_CSTR_INF_SIZE;
+  cgraph_memcpy(cthis->data, CGRAPH_CSTR_INF, CGRAPH_CSTR_INF_SIZE);
+  cthis->data[CGRAPH_CSTR_INF_SIZE] = '\0';
+#endif
 
   return cthis;
 }
 
 TYPE *FUNCTION(NAME, pinf)(TYPE *cthis) {
-  if (NULL != cthis) {
-#if defined(TYPE_BIGNUM)
-    cthis->postive = CGRAPH_TRUE;
-    cthis->len = CGRAPH_CSTR_INFR_SIZE;
-    cgraph_memcpy(cthis->data, CGRAPH_CSTR_INFR, CGRAPH_CSTR_INFR_SIZE);
-#elif defined(TYPE_STRING)
-    cthis->len = CGRAPH_CSTR_PINF_SIZE;
-    cgraph_memcpy(cthis->data, CGRAPH_CSTR_PINF, CGRAPH_CSTR_PINF_SIZE);
-    cthis->data[CGRAPH_CSTR_PINF_SIZE] = '\0';
-#endif
+  if (NULL == cthis) {
+    return cthis;
   }
+#if defined(TYPE_BIGNUM)
+  cthis->postive = CGRAPH_TRUE;
+  cthis->len = CGRAPH_CSTR_INFR_SIZE;
+  cgraph_memcpy(cthis->data, CGRAPH_CSTR_INFR, CGRAPH_CSTR_INFR_SIZE);
+#elif defined(TYPE_STRING)
+  cthis->len = CGRAPH_CSTR_PINF_SIZE;
+  cgraph_memcpy(cthis->data, CGRAPH_CSTR_PINF, CGRAPH_CSTR_PINF_SIZE);
+  cthis->data[CGRAPH_CSTR_PINF_SIZE] = '\0';
+#endif
 
   return cthis;
 }
 
 TYPE *FUNCTION(NAME, ninf)(TYPE *cthis) {
-  if (NULL != cthis) {
-#if defined(TYPE_BIGNUM)
-    cthis->postive = CGRAPH_FALSE;
-    cthis->len = CGRAPH_CSTR_INFR_SIZE;
-    cgraph_memcpy(cthis->data, CGRAPH_CSTR_INFR, CGRAPH_CSTR_INFR_SIZE);
-#elif defined(TYPE_STRING)
-    cthis->len = CGRAPH_CSTR_NINF_SIZE;
-    cgraph_memcpy(cthis->data, CGRAPH_CSTR_NINF, CGRAPH_CSTR_NINF_SIZE);
-    cthis->data[CGRAPH_CSTR_NINF_SIZE] = '\0';
-#endif
+  if (NULL == cthis) {
+    return cthis;
   }
+#if defined(TYPE_BIGNUM)
+  cthis->postive = CGRAPH_FALSE;
+  cthis->len = CGRAPH_CSTR_INFR_SIZE;
+  cgraph_memcpy(cthis->data, CGRAPH_CSTR_INFR, CGRAPH_CSTR_INFR_SIZE);
+#elif defined(TYPE_STRING)
+  cthis->len = CGRAPH_CSTR_NINF_SIZE;
+  cgraph_memcpy(cthis->data, CGRAPH_CSTR_NINF, CGRAPH_CSTR_NINF_SIZE);
+  cthis->data[CGRAPH_CSTR_NINF_SIZE] = '\0';
+#endif
 
   return cthis;
 }
 
 TYPE *FUNCTION(NAME, nan)(TYPE *cthis) {
-  if (NULL != cthis) {
-#if defined(TYPE_BIGNUM) || defined(TYPE_STRING)
-    cthis->len = CGRAPH_CSTR_NAN_SIZE;
-    cgraph_memcpy(cthis->data, CGRAPH_CSTR_NAN, CGRAPH_CSTR_NAN_SIZE);
-#if defined(TYPE_STRING)
-    cthis->data[CGRAPH_CSTR_NAN_SIZE] = '\0';
-#endif
-#endif
+  if (NULL == cthis) {
+    return cthis;
   }
+#if defined(TYPE_BIGNUM) || defined(TYPE_STRING)
+  cthis->len = CGRAPH_CSTR_NAN_SIZE;
+  cgraph_memcpy(cthis->data, CGRAPH_CSTR_NAN, CGRAPH_CSTR_NAN_SIZE);
+#if defined(TYPE_STRING)
+  cthis->data[CGRAPH_CSTR_NAN_SIZE] = '\0';
+#endif
+#endif
 
   return cthis;
 }
 
 cgraph_bool_t FUNCTION(NAME, iszero)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    cgraph_size_t i;
-    for (flag = CGRAPH_TRUE, i = 0; i < cthis->len; i++) {
-      if (DATA_ZERO != cthis->data[i]) {
-        flag = CGRAPH_FALSE;
-        break;
-      }
+  cgraph_size_t i;
+  if (NULL == cthis) {
+    return flag;
+  }
+  for (flag = CGRAPH_TRUE, i = 0; i < cthis->len; i++) {
+    if (DATA_ZERO == cthis->data[i]) {
+      continue;
     }
+    flag = CGRAPH_FALSE;
+    break;
   }
 
   return flag;
@@ -474,22 +500,24 @@ cgraph_bool_t FUNCTION(NAME, iszero)(const TYPE *cthis) {
 
 cgraph_bool_t FUNCTION(NAME, isone)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
+  cgraph_size_t i;
 #ifdef TYPE_STRING
-  if ((NULL != cthis) && (DATA_ONE == CGRAPH_DATA(cthis, cthis->len - 1))) {
+  if ((NULL == cthis) || (DATA_ONE != CGRAPH_DATA(cthis, cthis->len - 1))) {
 #else
-  if ((NULL != cthis) && (DATA_ONE == CGRAPH_DATA(cthis, 0))) {
+  if ((NULL == cthis) || (DATA_ONE != CGRAPH_DATA(cthis, 0))) {
 #endif
-    cgraph_size_t i;
+    return flag;
+  }
 #ifdef TYPE_STRING
-    for (flag = CGRAPH_TRUE, i = 0; i < cthis->len - 1; i++) {
+  for (flag = CGRAPH_TRUE, i = 0; i < cthis->len - 1; i++) {
 #else
-    for (flag = CGRAPH_TRUE, i = 1; i < cthis->len; i++) {
+  for (flag = CGRAPH_TRUE, i = 1; i < cthis->len; i++) {
 #endif
-      if (DATA_ZERO != cthis->data[i]) {
-        flag = CGRAPH_FALSE;
-        break;
-      }
+    if (DATA_ZERO == cthis->data[i]) {
+      continue;
     }
+    flag = CGRAPH_FALSE;
+    break;
   }
 
   return flag;
@@ -497,48 +525,56 @@ cgraph_bool_t FUNCTION(NAME, isone)(const TYPE *cthis) {
 
 cgraph_bool_t FUNCTION(NAME, ismin)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    cgraph_size_t i = 0;
-    for (flag = CGRAPH_TRUE, i = 0; i < cthis->len; i++) {
-#if defined(TYPE_BIGINT) || defined(TYPE_BIGNUM)
-      if (DATA_MAX != cthis->data[i]) {
-#else
-      if (DATA_MIN != cthis->data[i]) {
-#endif
-        flag = CGRAPH_FALSE;
-        break;
-      }
-    }
-#if defined(TYPE_BIGINT) || defined(TYPE_BIGNUM)
-    if ((CGRAPH_TRUE == flag) && (CGRAPH_TRUE == cthis->postive)) {
-      flag = CGRAPH_FALSE;
-    }
-#endif
+  cgraph_size_t i = 0;
+  if (NULL == cthis) {
+    return flag;
   }
+  for (flag = CGRAPH_TRUE, i = 0; i < cthis->len; i++) {
+#if defined(TYPE_BIGINT) || defined(TYPE_BIGNUM)
+    if (DATA_MAX == cthis->data[i]) {
+      continue;
+    }
+#else
+    if (DATA_MIN == cthis->data[i]) {
+      continue;
+    }
+#endif
+    flag = CGRAPH_FALSE;
+    break;
+  }
+#if defined(TYPE_BIGINT) || defined(TYPE_BIGNUM)
+  if ((CGRAPH_TRUE == flag) && (CGRAPH_TRUE == cthis->postive)) {
+    flag = CGRAPH_FALSE;
+  }
+#endif
 
   return flag;
 }
 
 cgraph_bool_t FUNCTION(NAME, ismax)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    cgraph_size_t i = 0;
-    for (flag = CGRAPH_TRUE, i = 0; i < cthis->len; i++) {
-#if defined(TYPE_BIGINT) || defined(TYPE_BIGNUM)
-      if (DATA_MAX != cthis->data[i]) {
-#else
-      if (DATA_MIN != cthis->data[i]) {
-#endif
-        flag = CGRAPH_FALSE;
-        break;
-      }
-    }
-#if defined(TYPE_BIGINT) || defined(TYPE_BIGNUM)
-    if ((CGRAPH_TRUE == flag) && (CGRAPH_FALSE == cthis->postive)) {
-      flag = CGRAPH_FALSE;
-    }
-#endif
+  cgraph_size_t i = 0;
+  if (NULL == cthis) {
+    return flag;
   }
+  for (flag = CGRAPH_TRUE, i = 0; i < cthis->len; i++) {
+#if defined(TYPE_BIGINT) || defined(TYPE_BIGNUM)
+    if (DATA_MAX == cthis->data[i]) {
+      continue;
+    }
+#else
+    if (DATA_MIN == cthis->data[i]) {
+      continue;
+    }
+#endif
+    flag = CGRAPH_FALSE;
+    break;
+  }
+#if defined(TYPE_BIGINT) || defined(TYPE_BIGNUM)
+  if ((CGRAPH_TRUE == flag) && (CGRAPH_FALSE == cthis->postive)) {
+    flag = CGRAPH_FALSE;
+  }
+#endif
 
   return flag;
 }
@@ -608,27 +644,36 @@ cgraph_size_t FUNCTION(NAME, fprintln)(FILE *fp, const TYPE cthis) {
 #ifdef TYPE_WITH_DATA
 cgraph_size_t FUNCTION(NAME, datfprintln)(FILE *fp, const TYPE *cthis) {
   cgraph_size_t len = 0;
-  if (NULL != cthis) {
-    cgraph_size_t i;
-#ifdef TYPE_STRING
-    DATA_TYPE *xd = CGRAPH_DATA_HADDR(cthis);
-    for (i = cthis->len; i > 0; i--, xd++) {
-      fprintf(fp, "%x", *xd);
-    }
-#else
-    DATA_TYPE *xd = CGRAPH_DATA_TADDR(cthis);
-    for (i = cthis->len; i > 0; i--, xd--) {
-      fprintf(fp, "%x", *xd);
-    }
-#endif
-    len = cthis->size + cgraph_file_fprintln(fp);
+  cgraph_size_t i;
+  DATA_TYPE *xd;
+  if (NULL == cthis) {
+    return len;
   }
+#ifdef TYPE_STRING
+  xd = CGRAPH_DATA_HADDR(cthis);
+  for (i = cthis->len; i > 0; i--, xd++) {
+    fprintf(fp, "%x", *xd);
+  }
+#else
+  xd = CGRAPH_DATA_TADDR(cthis);
+  for (i = cthis->len; i > 0; i--, xd--) {
+    fprintf(fp, "%x", *xd);
+  }
+#endif
+  len = cthis->size + cgraph_file_fprintln(fp);
 
   return len;
 }
 #else
 cgraph_size_t FUNCTION(NAME, datfprintln)(FILE *fp, const TYPE cthis) {
-  return 0;
+  /** dump the raw bytes of the value */
+  const unsigned char *bytes = (const unsigned char *)&cthis;
+  cgraph_size_t len = 0, i;
+  for (i = 0; i < sizeof(TYPE); i++) {
+    len += fprintf(fp, "%x", bytes[i]);
+  }
+
+  return len + cgraph_file_fprintln(fp);
 }
 #endif
 
@@ -636,13 +681,12 @@ cgraph_size_t FUNCTION(NAME, datfprintln)(FILE *fp, const TYPE cthis) {
 DATA_TYPE *FUNCTION(NAME, datindex)(const TYPE *cthis,
                                     const cgraph_size_t datindex) {
   DATA_TYPE *res = NULL;
-  if (CGRAPH_HASDATA(cthis)) {
-    if (0 <= datindex) {
-      res = (DATA_TYPE *)(&(cthis->data[datindex]));
-    } else {
-      res = (DATA_TYPE *)(&(cthis->data[cthis->len + datindex]));
-    }
+  if (!CGRAPH_HASDATA(cthis)) {
+    return res;
   }
+  res = (0 <= datindex)
+            ? (DATA_TYPE *)(&(cthis->data[datindex]))
+            : (DATA_TYPE *)(&(cthis->data[cthis->len + datindex]));
 
   return res;
 }
@@ -661,13 +705,14 @@ TYPE *FUNCTION(NAME, index)(const TYPE *cthis, const cgraph_size_t len,
                             const cgraph_size_t index) {
 #endif
   TYPE *res = NULL;
-  if ((NULL != cthis) && (0 < len)) {
-#ifdef TYPE_WITH_DATA
-    res = (TYPE *)((0 <= index) ? cthis[index] : cthis[len + index]);
-#else
-    res = (TYPE *)((0 <= index) ? &cthis[index] : &cthis[len + index]);
-#endif
+  if ((NULL == cthis) || (0 >= len)) {
+    return res;
   }
+#ifdef TYPE_WITH_DATA
+  res = (TYPE *)((0 <= index) ? cthis[index] : cthis[len + index]);
+#else
+  res = (TYPE *)((0 <= index) ? &cthis[index] : &cthis[len + index]);
+#endif
 
   return res;
 }
@@ -677,15 +722,16 @@ TYPE **FUNCTION(NAME, zeros1v)(TYPE **cthis, const cgraph_size_t len) {
 #else
 TYPE *FUNCTION(NAME, zeros1v)(TYPE *cthis, const cgraph_size_t len) {
 #endif
-  if (NULL != cthis) {
-    CGRAPH_LOOP(i, 0, len)
-#ifdef TYPE_WITH_DATA
-    cthis[i] = FUNCTION(NAME, zero)(cthis[i]);
-#else
-    cthis[i] = FUNCTION(NAME, zero)();
-#endif
-    CGRAPH_LOOP_END
+  if (NULL == cthis) {
+    return cthis;
   }
+  CGRAPH_LOOP(i, 0, len)
+#ifdef TYPE_WITH_DATA
+  cthis[i] = FUNCTION(NAME, zero)(cthis[i]);
+#else
+  cthis[i] = FUNCTION(NAME, zero)();
+#endif
+  CGRAPH_LOOP_END
 
   return cthis;
 }
@@ -695,15 +741,16 @@ TYPE **FUNCTION(NAME, ones1v)(TYPE **cthis, const cgraph_size_t len) {
 #else
 TYPE *FUNCTION(NAME, ones1v)(TYPE *cthis, const cgraph_size_t len) {
 #endif
-  if (NULL != cthis) {
-    CGRAPH_LOOP(i, 0, len)
-#ifdef TYPE_WITH_DATA
-    cthis[i] = FUNCTION(NAME, one)(cthis[i]);
-#else
-    cthis[i] = FUNCTION(NAME, one)();
-#endif
-    CGRAPH_LOOP_END
+  if (NULL == cthis) {
+    return cthis;
   }
+  CGRAPH_LOOP(i, 0, len)
+#ifdef TYPE_WITH_DATA
+  cthis[i] = FUNCTION(NAME, one)(cthis[i]);
+#else
+  cthis[i] = FUNCTION(NAME, one)();
+#endif
+  CGRAPH_LOOP_END
 
   return cthis;
 }
@@ -713,15 +760,16 @@ TYPE **FUNCTION(NAME, rand1v)(TYPE **cthis, const cgraph_size_t len) {
 #else
 TYPE *FUNCTION(NAME, rand1v)(TYPE *cthis, const cgraph_size_t len) {
 #endif
-  if (NULL != cthis) {
-    CGRAPH_LOOP(i, 0, len)
-#ifdef TYPE_WITH_DATA
-    cthis[i] = FUNCTION(NAME, rand)(cthis[i]);
-#else
-    cthis[i] = FUNCTION(NAME, rand)();
-#endif
-    CGRAPH_LOOP_END
+  if (NULL == cthis) {
+    return cthis;
   }
+  CGRAPH_LOOP(i, 0, len)
+#ifdef TYPE_WITH_DATA
+  cthis[i] = FUNCTION(NAME, rand)(cthis[i]);
+#else
+  cthis[i] = FUNCTION(NAME, rand)();
+#endif
+  CGRAPH_LOOP_END
 
   return cthis;
 }
@@ -749,10 +797,14 @@ void FUNCTION(NAME, ascsort1v)(TYPE *cthis, const cgraph_size_t start,
     cthis[right] = cthis[left];
   }
   cthis[left] = key;
-  FUNCTION(NAME, ascsort1v)
-  (cthis, start, left - 1);
-  FUNCTION(NAME, ascsort1v)
-  (cthis, left + 1, end);
+  if (start + 1 < left) {
+    FUNCTION(NAME, ascsort1v)
+    (cthis, start, left - 1);
+  }
+  if (left + 1 < end) {
+    FUNCTION(NAME, ascsort1v)
+    (cthis, left + 1, end);
+  }
 }
 
 #ifdef TYPE_WITH_DATA
@@ -777,10 +829,14 @@ void FUNCTION(NAME, descsort1v)(TYPE *cthis, const cgraph_size_t start,
     cthis[right] = cthis[left];
   }
   cthis[left] = key;
-  FUNCTION(NAME, descsort1v)
-  (cthis, start, left - 1);
-  FUNCTION(NAME, descsort1v)
-  (cthis, left + 1, end);
+  if (start + 1 < left) {
+    FUNCTION(NAME, descsort1v)
+    (cthis, start, left - 1);
+  }
+  if (left + 1 < end) {
+    FUNCTION(NAME, descsort1v)
+    (cthis, left + 1, end);
+  }
 }
 
 #ifdef TYPE_WITH_DATA
@@ -798,9 +854,10 @@ cgraph_bool_t FUNCTION(NAME, cmp1v)(const TYPE *x, const TYPE *y,
   cgraph_size_t i = 0;
   for (; i < len; i++, _x++, _y++) {
     func(_x, _y, &flag);
-    if (CGRAPH_FALSE == flag) {
-      break;
+    if (CGRAPH_TRUE == flag) {
+      continue;
     }
+    break;
   }
 
   return flag;
@@ -1001,10 +1058,11 @@ cgraph_bool_t FUNCTION(NAME, issubsym)(TYPE *cthis, const cgraph_size_t row,
   CGRAPH_LOOP(i, 0, row)
   cgraph_size_t row_i = i * row;
   CGRAPH_LOOP(j, 0, col)
-  if (NE(cthis[row_i + j], cthis[col * j + i])) {
-    flag = CGRAPH_FALSE;
-    break;
+  if (!NE(cthis[row_i + j], cthis[col * j + i])) {
+    continue;
   }
+  flag = CGRAPH_FALSE;
+  break;
   CGRAPH_LOOP_END
   CGRAPH_LOOP_END
 
@@ -1023,10 +1081,11 @@ cgraph_bool_t FUNCTION(NAME, isupptri)(TYPE *cthis, const cgraph_size_t row,
   CGRAPH_LOOP(i, 0, row)
   cgraph_size_t row_i = i * row;
   CGRAPH_LOOP(j, 0, i)
-  if (!FUNCTION(NAME, iszero)(cthis[row_i + j])) {
-    flag = CGRAPH_FALSE;
-    break;
+  if (FUNCTION(NAME, iszero)(cthis[row_i + j])) {
+    continue;
   }
+  flag = CGRAPH_FALSE;
+  break;
   CGRAPH_LOOP_END
   CGRAPH_LOOP_END
 
@@ -1045,10 +1104,11 @@ cgraph_bool_t FUNCTION(NAME, islowtri)(TYPE *cthis, const cgraph_size_t row,
   CGRAPH_LOOP(i, 0, row)
   cgraph_size_t row_i = i * row;
   CGRAPH_LOOP(j, i + 1, col)
-  if (!FUNCTION(NAME, iszero)(cthis[row_i + j])) {
-    flag = CGRAPH_FALSE;
-    break;
+  if (FUNCTION(NAME, iszero)(cthis[row_i + j])) {
+    continue;
   }
+  flag = CGRAPH_FALSE;
+  break;
   CGRAPH_LOOP_END
   CGRAPH_LOOP_END
 
@@ -1205,8 +1265,6 @@ TYPE *FUNCTION(NAME, ext2d)(TYPE *cthis, const cgraph_size_t old_row,
                            FUNCTION(NAME, tptrsize)();
   cgraph_bool_t error = CGRAPH_FALSE;
   cthis = cgraph_realloc(cthis, old_size, new_size, &error);
-  if (CGRAPH_FALSE == error) {
-  }
 
   return cthis;
 }
@@ -1228,8 +1286,6 @@ TYPE *FUNCTION(NAME, ext2d_zero)(TYPE *cthis, const cgraph_size_t old_row,
                            FUNCTION(NAME, tptrsize)();
   cgraph_bool_t error = CGRAPH_FALSE;
   cthis = cgraph_realloc(cthis, old_size, new_size, &error);
-  if (CGRAPH_FALSE == error) {
-  }
 
   return cthis;
 }
@@ -1253,8 +1309,6 @@ TYPE *FUNCTION(NAME,
                            FUNCTION(NAME, tptrsize)();
   cgraph_bool_t error = CGRAPH_FALSE;
   cthis = cgraph_realloc(cthis, old_size, new_size, &error);
-  if (CGRAPH_FALSE == error) {
-  }
 
   return cthis;
 }
@@ -1278,8 +1332,6 @@ TYPE *FUNCTION(NAME,
                            FUNCTION(NAME, tptrsize)();
   cgraph_bool_t error = CGRAPH_FALSE;
   cthis = cgraph_realloc(cthis, old_size, new_size, &error);
-  if (CGRAPH_FALSE == error) {
-  }
 
   return cthis;
 }
@@ -1361,10 +1413,11 @@ TYPE **FUNCTION(NAME, conv)(const TYPE **x, const TYPE **y,
   for (; i < (xlen + ylen - 1); i++) {
     for (j = 0; (j <= i) && (j < xlen); j++) {
       ZERO(res[i]);
-      if (i < (ylen + j)) {
-        res0 = MUL(x[j], y[i - j], res0);
-        res[i] = ADD(res[i], res0, res[i]);
+      if (i >= (ylen + j)) {
+        continue;
       }
+      res0 = MUL(x[j], y[i - j], res0);
+      res[i] = ADD(res[i], res0, res[i]);
     }
   }
 
@@ -1378,10 +1431,11 @@ TYPE *FUNCTION(NAME, conv)(const TYPE *x, const TYPE *y,
   for (; i < (xlen + ylen - 1); i++) {
     res[i] = ZERO;
     for (j = 0; (j <= i) && (j < xlen); j++) {
-      if (i < (ylen + j)) {
-        *res0 = MUL(x[j], y[i - j]);
-        res[i] = ADD(res[i], *res0);
+      if (i >= (ylen + j)) {
+        continue;
       }
+      *res0 = MUL(x[j], y[i - j]);
+      res[i] = ADD(res[i], *res0);
     }
   }
 

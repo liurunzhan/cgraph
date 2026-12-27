@@ -6,11 +6,19 @@
 #include "cgraph_math.h"
 #include "cgraph_memory.h"
 
+/** number of live allocations made through cgraph_calloc; cgraph_realloc
+ *  keeps it unchanged (the old block is released when the new one appears),
+ *  cgraph_free decrements it */
+static cgraph_size_t __cgraph_alloc_cnt__ = 0;
+
+cgraph_size_t cgraph_memory_count(void) { return __cgraph_alloc_cnt__; }
+
 void *cgraph_calloc(const cgraph_size_t size) {
   void *res = NULL;
   if ((0 >= size) || (NULL == (res = calloc(size, 1)))) {
     goto CERROR;
   }
+  __cgraph_alloc_cnt__ += 1;
 
   return res;
   /* errors output for debugging */
@@ -28,8 +36,19 @@ void *cgraph_realloc(void *mem, const cgraph_size_t size1,
                      const cgraph_size_t size2, cgraph_bool_t *error) {
   void *mem2 = mem;
   cgraph_size_t dsize = size2 - size1;
-  if ((0 == dsize) || (0 >= size2) || (NULL == (mem2 = realloc(mem, size2)))) {
+  if ((0 == dsize) && (NULL != error)) {
+    *error = CGRAPH_FALSE;
+  }
+  if (0 == dsize) {
+    /** the requested size equals the current one: keep the block */
+    return mem;
+  }
+  if ((0 >= size2) || (NULL == (mem2 = realloc(mem, size2)))) {
     goto CERROR;
+  }
+  if (NULL == mem) {
+    /** realloc(NULL, n) behaves like malloc: a fresh live block */
+    __cgraph_alloc_cnt__ += 1;
   }
   if (0 < dsize) {
     memset(CGRAPH_PTRADDR2V(mem2, size1), 0, dsize);
@@ -112,15 +131,16 @@ void *cgraph_memcpy(void *dest, const void *src, const cgraph_size_t n) {
   if ((NULL == dest) || (NULL == src) || (0 == n)) {
     goto CERROR;
   }
-  if (dest != src) {
-    if (0 < n) {
-      memcpy(dest, src, n);
-    } else {
-      cgraph_addr_t pdest = (cgraph_addr_t)dest, psrc = (cgraph_addr_t)src;
-      CGRAPH_RLOOP(i, 0, n)
-      *(pdest--) = *(psrc--);
-      CGRAPH_LOOP_END
-    }
+  if (dest == src) {
+    return dest;
+  }
+  if (0 < n) {
+    memcpy(dest, src, n);
+  } else {
+    cgraph_addr_t pdest = (cgraph_addr_t)dest, psrc = (cgraph_addr_t)src;
+    CGRAPH_RLOOP(i, 0, n)
+    *(pdest--) = *(psrc--);
+    CGRAPH_LOOP_END
   }
 
   return dest;
@@ -149,7 +169,10 @@ void *cgraph_memscpy(void *dest, const void *src, const cgraph_size_t dn,
   if ((NULL == dest) || (NULL == src) || (0 >= dn) || (0 == sn)) {
     goto CERROR;
   }
-  if (dest != src) {
+  if (dest == src) {
+    return dest;
+  }
+  {
     cgraph_addr_t pdest = (cgraph_addr_t)dest, psrc = (cgraph_addr_t)src;
     if (0 < sn) {
       cgraph_size_t n = CGRAPH_MIN(dn, sn);
@@ -311,6 +334,7 @@ CERROR:
 
 void cgraph_free(void *mem) {
   if (NULL != mem) {
+    __cgraph_alloc_cnt__ -= 1;
     free(mem);
     mem = NULL;
   }
@@ -348,18 +372,19 @@ cgraph_bool_t cgraph_datcmp(const void *dest, const void *src,
                             cgraph_bool_t (*func)(const void *x,
                                                   const void *y)) {
   cgraph_bool_t res = CGRAPH_FALSE;
-  if ((NULL != dest) && (NULL != src) && (0 < n)) {
-    cgraph_addr_t pdest = (cgraph_addr_t)dest, psrc = (cgraph_addr_t)src;
-    res = CGRAPH_TRUE;
-    CGRAPH_LOOP(i, 0, n)
-    if (CGRAPH_FALSE == func(pdest, psrc)) {
-      res = CGRAPH_FALSE;
-      break;
-    }
-    pdest += datsize;
-    psrc += datsize;
-    CGRAPH_LOOP_END
+  cgraph_addr_t pdest = (cgraph_addr_t)dest, psrc = (cgraph_addr_t)src;
+  if ((NULL == dest) || (NULL == src) || (0 >= n)) {
+    return res;
   }
+  res = CGRAPH_TRUE;
+  CGRAPH_LOOP(i, 0, n)
+  if (CGRAPH_FALSE == func(pdest, psrc)) {
+    res = CGRAPH_FALSE;
+    break;
+  }
+  pdest += datsize;
+  psrc += datsize;
+  CGRAPH_LOOP_END
 
   return res;
 }
@@ -844,12 +869,13 @@ cgraph_char_t *cgraph_strchrn(const cgraph_char_t *str, cgraph_int_t ch,
     goto CERROR;
   }
   for (; '\0' != *pstr; pstr++) {
-    if (ch == *pstr) {
-      cnt += 1;
-      if (cnt >= n) {
-        ptmp = pstr;
-        break;
-      }
+    if (ch != *pstr) {
+      continue;
+    }
+    cnt += 1;
+    if (cnt >= n) {
+      ptmp = pstr;
+      break;
     }
   }
 
@@ -935,12 +961,13 @@ cgraph_char_t *cgraph_strrchrn(const cgraph_char_t *str, cgraph_int_t ch,
     goto CERROR;
   }
   for (pstr = ptmp, cnt = 0; str != pstr; pstr--) {
-    if (ch == *pstr) {
-      cnt += 1;
-      if (cnt >= n) {
-        ptmp = pstr;
-        break;
-      }
+    if (ch != *pstr) {
+      continue;
+    }
+    cnt += 1;
+    if (cnt >= n) {
+      ptmp = pstr;
+      break;
     }
   }
 

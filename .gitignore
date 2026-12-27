@@ -107,6 +107,7 @@ ar-lib
 /cgraph-*
 build.log
 rand_seed.csv
+.dbg/
 
 # Doc/Markdown Files
 *.orig

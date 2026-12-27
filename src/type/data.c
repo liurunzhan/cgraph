@@ -32,11 +32,10 @@ cgraph_bool_t cgraph_string_to_bool(const cgraph_string_t *cthis) {
 
 cgraph_string_t *cgraph_bigint_to_string(const cgraph_bigint_t *cthis) {
   cgraph_string_t *string = NULL;
-  if (NULL != cthis) {
-    cgraph_size_t size = cthis->len * 3 + 2;
-    if (NULL != (string = cgraph_string_calloc(CGRAPH_CHAR_T, size))) {
-      string->len = cgraph_bigint_snprint(string->data, string->size, cthis);
-    }
+  if ((NULL != cthis) &&
+      (NULL !=
+       (string = cgraph_string_calloc(CGRAPH_CHAR_T, cthis->len * 3 + 2)))) {
+    string->len = cgraph_bigint_snprint(string->data, string->size, cthis);
   }
 
   return string;
@@ -44,15 +43,21 @@ cgraph_string_t *cgraph_bigint_to_string(const cgraph_bigint_t *cthis) {
 
 cgraph_bigint_t *cgraph_string_to_bigint(const cgraph_string_t *cthis) {
   cgraph_bigint_t *bigint = NULL;
-  if (NULL != cthis) {
-    cgraph_string_t *tmp = cgraph_string_copy(cthis, cthis->len);
-    cgraph_size_t size = cthis->len / 3 + 2;
-    if ((NULL != tmp) &&
-        (NULL != (bigint = cgraph_bigint_calloc(CGRAPH_UINT8_T, size)))) {
-      bigint = cgraph_bigint_initc(bigint, tmp->data, cthis->data, cthis->len);
-    }
-    cgraph_string_free(tmp);
+  cgraph_string_t *tmp = NULL;
+  if (NULL == cthis) {
+    return bigint;
   }
+  tmp = cgraph_string_copy(cthis, cthis->len);
+  if (NULL == tmp) {
+    goto fail;
+  }
+  if (NULL ==
+      (bigint = cgraph_bigint_calloc(CGRAPH_UINT8_T, cthis->len / 3 + 2))) {
+    goto fail;
+  }
+  bigint = cgraph_bigint_initc(bigint, tmp->data, cthis->data, cthis->len);
+fail:
+  cgraph_string_free(tmp);
 
   return bigint;
 }
@@ -71,12 +76,11 @@ cgraph_string_t *cgraph_bitset_to_string_base64_encode(const cgraph_bitset_t *x,
 
 cgraph_bignum_t *cgraph_bigint_to_bignum(const cgraph_bigint_t *cthis) {
   cgraph_bignum_t *bignum = NULL;
-  if (NULL != cthis) {
-    cgraph_size_t len = cthis->len / 3 + 2;
-    if (NULL != (bignum = cgraph_bignum_calloc(CGRAPH_UINT8_T, len))) {
-      bignum->postive = cthis->postive;
-      bignum->point = 0;
-    }
+  if ((NULL != cthis) &&
+      (NULL !=
+       (bignum = cgraph_bignum_calloc(CGRAPH_UINT8_T, cthis->len / 3 + 2)))) {
+    bignum->postive = cthis->postive;
+    bignum->point = 0;
   }
 
   return bignum;
@@ -84,11 +88,10 @@ cgraph_bignum_t *cgraph_bigint_to_bignum(const cgraph_bigint_t *cthis) {
 
 cgraph_bigint_t *cgraph_bignum_to_bigint(const cgraph_bignum_t *cthis) {
   cgraph_bigint_t *bigint = NULL;
-  if (NULL != cthis) {
-    cgraph_size_t len = cthis->len * 3 + 1;
-    if (NULL != (bigint = cgraph_bigint_calloc(CGRAPH_UINT8_T, len))) {
-      bigint->postive = cthis->postive;
-    }
+  if ((NULL != cthis) &&
+      (NULL !=
+       (bigint = cgraph_bigint_calloc(CGRAPH_UINT8_T, cthis->len * 3 + 1)))) {
+    bigint->postive = cthis->postive;
   }
 
   return bigint;
@@ -217,99 +220,67 @@ cgraph_point3d_t cgraph_complex_to_point3d(const cgraph_complex_t x) {
 }
 
 cgraph_float16_t cgraph_float8_to_float16(const cgraph_float8_t x) {
-  cgraph_float16_t res;
-
-  return res;
+  return cgraph_float16_initf64(cgraph_float8_tof64(x));
 }
 
 cgraph_float32_t cgraph_float8_to_float32(const cgraph_float8_t x) {
-  cgraph_float32_t res;
-
-  return res;
+  return (cgraph_float32_t)cgraph_float8_tof64(x);
 }
 
 cgraph_float64_t cgraph_float8_to_float64(const cgraph_float8_t x) {
-  cgraph_float64_t res;
-
-  return res;
+  return cgraph_float8_tof64(x);
 }
 
 cgraph_float128_t cgraph_float8_to_float128(const cgraph_float8_t x) {
-  cgraph_float128_t res;
-
-  return res;
+  return (cgraph_float128_t)cgraph_float8_tof64(x);
 }
 
 cgraph_float8_t cgraph_float16_to_float8(const cgraph_float16_t x) {
-  cgraph_float8_t res;
-
-  return res;
+  return cgraph_float8_initf64(cgraph_float16_tof64(x));
 }
 
 cgraph_float32_t cgraph_float16_to_float32(const cgraph_float16_t x) {
-  cgraph_float32_t res;
-
-  return res;
+  return (cgraph_float32_t)cgraph_float16_tof64(x);
 }
 
 cgraph_float64_t cgraph_float16_to_float64(const cgraph_float16_t x) {
-  cgraph_float64_t res;
-
-  return res;
+  return cgraph_float16_tof64(x);
 }
 
 cgraph_float128_t cgraph_float16_to_float128(const cgraph_float16_t x) {
-  cgraph_float128_t res;
-
-  return res;
+  return (cgraph_float128_t)cgraph_float16_tof64(x);
 }
 
 cgraph_float8_t cgraph_float32_to_float8(const cgraph_float32_t x) {
-  cgraph_float8_t res;
-
-  return res;
+  return cgraph_float8_initf64((cgraph_float64_t)x);
 }
 
 cgraph_float16_t cgraph_float32_to_float16(const cgraph_float32_t x) {
-  cgraph_float16_t res;
-
-  return res;
+  return cgraph_float16_initf64((cgraph_float64_t)x);
 }
 
 cgraph_float64_t cgraph_float32_to_float64(const cgraph_float32_t x) {
-  cgraph_float64_t res;
-
-  return res;
+  return (cgraph_float64_t)x;
 }
 
 cgraph_float128_t cgraph_float32_to_float128(const cgraph_float32_t x) {
-  cgraph_float128_t res;
-
-  return res;
+  return (cgraph_float128_t)x;
 }
 
 cgraph_float8_t cgraph_float64_to_float8(const cgraph_float64_t x) {
-  cgraph_float8_t res;
-
-  return res;
+  return cgraph_float8_initf64(x);
 }
 
 cgraph_float16_t cgraph_float64_to_float16(const cgraph_float64_t x) {
-  cgraph_float16_t res;
-
-  return res;
+  return cgraph_float16_initf64(x);
 }
 
 cgraph_float32_t cgraph_float64_to_float32(const cgraph_float64_t x) {
-  cgraph_float32_t res;
-
-  return res;
+  return (cgraph_float32_t)x;
 }
 
 cgraph_float128_t cgraph_float64_to_float128(const cgraph_float64_t x) {
-  cgraph_float128_t res;
-
-  return res;
+  return (cgraph_float128_t)x;
 }
 
 cgraph_point3d_t cgraph_point2d_xmul(const cgraph_point2d_t x,

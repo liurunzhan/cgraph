@@ -21,11 +21,11 @@ static cgraph_char_t *volatile CGRAPH_CBUF_PTR = __cgraph_cbuf__;
 
 __INLINE__ cgraph_size_t FUNCTION(NAME, buflen)(void) {
   cgraph_size_t buflen = CGRAPH_CBUF_SIZE;
-  if (__cgraph_cbuf__ != CGRAPH_CBUF_PTR) {
-    buflen = CGRAPH_CBUF_LEN;
+  if (__cgraph_cbuf__ == CGRAPH_CBUF_PTR) {
+    return buflen;
   }
 
-  return buflen;
+  return CGRAPH_CBUF_LEN;
 }
 
 void FUNCTION(NAME, bufclr)(void) {
@@ -52,34 +52,33 @@ void FUNCTION(NAME, bufputln)(FILE *fp, const cgraph_size_t len) {
 }
 
 void FUNCTION(NAME, bufmem)(const cgraph_size_t size) {
-  if (CGRAPH_CBUF_SIZE < size) {
-    cgraph_char_t *ptr = NULL;
-    cgraph_bool_t error = CGRAPH_FALSE;
-    if (__cgraph_cbuf__ == CGRAPH_CBUF_PTR) {
-      ptr = cgraph_calloc(sizeof(cgraph_size_t) + size);
-    } else {
-      ptr = CGRAPH_CBUF_PTR - sizeof(cgraph_size_t);
-      ptr = cgraph_realloc(ptr, sizeof(cgraph_size_t) + CGRAPH_CBUF_LEN,
-                           sizeof(cgraph_size_t) + size, &error);
-    }
-    if ((NULL != ptr) && (CGRAPH_FALSE == error)) {
-      *(cgraph_size_t *)ptr = size;
-      ptr += sizeof(cgraph_size_t);
-    } else {
-      ptr = __cgraph_cbuf__;
-    }
-    CGRAPH_CBUF_PTR = ptr;
-  } else {
+  cgraph_char_t *ptr = NULL;
+  cgraph_bool_t error = CGRAPH_FALSE;
+  if (CGRAPH_CBUF_SIZE >= size) {
     FUNCTION(NAME, bufdel)();
+    return;
   }
+  if (__cgraph_cbuf__ == CGRAPH_CBUF_PTR) {
+    ptr = cgraph_calloc(sizeof(cgraph_size_t) + size);
+  } else {
+    ptr = CGRAPH_CBUF_PTR - sizeof(cgraph_size_t);
+    ptr = cgraph_realloc(ptr, sizeof(cgraph_size_t) + CGRAPH_CBUF_LEN,
+                         sizeof(cgraph_size_t) + size, &error);
+  }
+  if ((NULL == ptr) || (CGRAPH_FALSE != error)) {
+    ptr = __cgraph_cbuf__;
+  } else {
+    *(cgraph_size_t *)ptr = size;
+    ptr += sizeof(cgraph_size_t);
+  }
+  CGRAPH_CBUF_PTR = ptr;
 }
 
 __INLINE__ void FUNCTION(NAME, bufdel)(void) {
-  if (__cgraph_cbuf__ != CGRAPH_CBUF_PTR) {
-    cgraph_char_t *ptr = CGRAPH_CBUF_PTR - sizeof(cgraph_size_t);
-    cgraph_free(ptr);
-    CGRAPH_CBUF_PTR = __cgraph_cbuf__;
-  } else {
+  if (__cgraph_cbuf__ == CGRAPH_CBUF_PTR) {
     cgraph_memset(__cgraph_cbuf__, 0, CGRAPH_CBUF_SIZE);
+    return;
   }
+  cgraph_free(CGRAPH_CBUF_PTR - sizeof(cgraph_size_t));
+  CGRAPH_CBUF_PTR = __cgraph_cbuf__;
 }

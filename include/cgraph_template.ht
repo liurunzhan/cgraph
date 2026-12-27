@@ -274,7 +274,7 @@
   FUNCTION(NAME, mul)                                                          \
   ((a), (b))
 #define DIV(a, b)                                                              \
-  FUNCTION(NAME, mod)                                                          \
+  FUNCTION(NAME, div)                                                          \
   ((a), (b))
 #define DIVF(a, b)                                                             \
   FUNCTION(NAME, div)                                                          \
@@ -387,7 +387,7 @@
   FUNCTION(NAME, mul)                                                          \
   ((a), (b))
 #define DIV(a, b)                                                              \
-  FUNCTION(NAME, mod)                                                          \
+  FUNCTION(NAME, div)                                                          \
   ((a), (b))
 #define DIVF(a, b)                                                             \
   FUNCTION(NAME, div)                                                          \

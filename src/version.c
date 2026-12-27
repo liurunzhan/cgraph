@@ -5,10 +5,12 @@
 static const cgraph_char_t *cgraph_version_string = PACKAGE_VERSION;
 
 void cgraph_version_parse(cgraph_char_t **version, cgraph_int_t *major,
-                          cgraph_int_t *minor, cgraph_int_t *subminor) {
-  cgraph_int_t cgraph_major, cgraph_minor, cgraph_subminor;
-  sscanf(cgraph_version_string, "%d.%d.%d", &cgraph_major, &cgraph_minor,
-         &cgraph_subminor);
+                          cgraph_int_t *minor, cgraph_int_t *subminor,
+                          cgraph_int_t *patch) {
+  cgraph_int_t cgraph_major = 0, cgraph_minor = 0, cgraph_subminor = 0,
+               cgraph_patch = 0;
+  sscanf(cgraph_version_string, "%d.%d.%d.%d", &cgraph_major, &cgraph_minor,
+         &cgraph_subminor, &cgraph_patch);
   if (NULL != version) {
     *version = (cgraph_char_t *)cgraph_version_string;
   }
@@ -20,6 +22,9 @@ void cgraph_version_parse(cgraph_char_t **version, cgraph_int_t *major,
   }
   if (NULL != subminor) {
     *subminor = cgraph_subminor;
+  }
+  if (NULL != patch) {
+    *patch = cgraph_patch;
   }
 }
 

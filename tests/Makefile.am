@@ -1,6 +1,8 @@
 
 DISTCLEANFILES = Makefile.in Makefile
 
+PROJECT = cgraph
+
 AM_LDFLAGS  = -L$(top_srcdir)/src -l$(PROJECT)
 AM_CFLAGS   = -I$(top_srcdir)/include $(COMPILE_FLAGS)
 

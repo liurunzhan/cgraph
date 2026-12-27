@@ -44,7 +44,7 @@ extern "C" {
 #define MASK CGRAPH_INT128_MASK
 #define EPSILON CGRAPH_INT128_EPSILON
 #define NAN ZERO
-#define MSB (ONE << (BITS - 1))
+#define MSB (((UTYPE)ONE) << (BITS - 1))
 #define LSB (ONE)
 #define HASH_OFFSET (8)
 #define MASK1 CGRAPH_INT128_MASK1

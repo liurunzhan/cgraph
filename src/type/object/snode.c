@@ -9,13 +9,14 @@ cgraph_snode1_t *cgraph_snode1_calloc(void) {
 
 cgraph_snode1_t *cgraph_snode1_init(cgraph_snode1_t *cthis, cgraph_snode1_t *p1,
                                     void *data) {
-  if (NULL != cthis) {
-    if (NULL != p1) {
-      cthis->p1 = p1;
-    }
-    if (NULL != data) {
-      cthis->data = data;
-    }
+  if (NULL == cthis) {
+    return cthis;
+  }
+  if (NULL != p1) {
+    cthis->p1 = p1;
+  }
+  if (NULL != data) {
+    cthis->data = data;
   }
 
   return cthis;
@@ -41,16 +42,17 @@ cgraph_snode2_t *cgraph_snode2_calloc(void) {
 
 cgraph_snode2_t *cgraph_snode2_init(cgraph_snode2_t *cthis, cgraph_snode2_t *p1,
                                     cgraph_snode2_t *p2, void *data) {
-  if (NULL != cthis) {
-    if (NULL != p1) {
-      cthis->p1 = p1;
-    }
-    if (NULL != p2) {
-      cthis->p2 = p2;
-    }
-    if (NULL != data) {
-      cthis->data = data;
-    }
+  if (NULL == cthis) {
+    return cthis;
+  }
+  if (NULL != p1) {
+    cthis->p1 = p1;
+  }
+  if (NULL != p2) {
+    cthis->p2 = p2;
+  }
+  if (NULL != data) {
+    cthis->data = data;
   }
 
   return cthis;

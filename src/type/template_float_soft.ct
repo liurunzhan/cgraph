@@ -21,7 +21,11 @@
  */
 #include "template_data.ct"
 
-__INLINE__ cgraph_bool_t FUNCTION(NAME, check)(const TYPE cthis) { return 0; }
+static cgraph_float64_t FUNCTION(NAME, _tod)(const TYPE x);
+
+__INLINE__ cgraph_bool_t FUNCTION(NAME, check)(const TYPE cthis) {
+  return CGRAPH_NTEST(FUNCTION(NAME, isnan)(cthis));
+}
 
 cgraph_size_t FUNCTION(NAME, hash)(const TYPE cthis) {
   cgraph_size_t hash = USIZE_C(0);
@@ -32,27 +36,39 @@ cgraph_size_t FUNCTION(NAME, hash)(const TYPE cthis) {
   } else if (DATA_ISNINF(cthis)) {
     hash = CGRAPH_FLOAT_NINF_HASH;
   } else if (NE(ZERO, cthis)) {
-  } else {
+    /* hash the magnitude bit pattern with an avalanche mix */
+    cgraph_uint_t bits =
+        (cgraph_uint_t)cthis & ~((cgraph_uint_t)SIG_MASK << SIG_OFFSET);
+    hash = USIZE_C(0x9e3779b9) + (cgraph_size_t)bits;
+    hash = ((hash >> 16) ^ hash) * USIZE_C(0x45d9f3b);
+    hash = ((hash >> 16) ^ hash) * USIZE_C(0x45d9f3b);
+    hash = (hash >> 16) ^ hash;
   }
 
-  return hash;
+  return CGRAPH_ABS(hash);
 }
 
-cgraph_size_t FUNCTION(NAME, fprint)(FILE *fp, const TYPE cthis) { return 0; }
+cgraph_size_t FUNCTION(NAME, fprint)(FILE *fp, const TYPE cthis) {
+  return fprintf(fp, "%g", FUNCTION(NAME, _tod)(cthis));
+}
 
 cgraph_size_t FUNCTION(NAME, snprint)(cgraph_char_t *cbuf,
                                       const cgraph_size_t size,
                                       const TYPE cthis) {
-  return 0;
+  return cgraph_file_snprintf(cbuf, size, "%g", FUNCTION(NAME, _tod)(cthis));
 }
 
-cgraph_char_t *FUNCTION(NAME, encode)(const TYPE x) { return ""; }
+cgraph_char_t *FUNCTION(NAME, encode)(const TYPE x) {
+  static cgraph_char_t cbuf[64];
+  FUNCTION(NAME, snprint)(cbuf, sizeof(cbuf), x);
+
+  return cbuf;
+}
 
 TYPE FUNCTION(NAME, initsef)(const cgraph_bool_t sig, const DATA_TYPE exp,
                              const DATA_UTYPE frac) {
-  TYPE res;
-
-  return res;
+  return FLOAT_SOFT((cgraph_uint_t)sig, (cgraph_uint_t)exp,
+                    (cgraph_uint_t)frac);
 }
 
 TYPE FUNCTION(NAME, fmt)(const TYPE x) {
@@ -77,16 +93,20 @@ TYPE FUNCTION(NAME, opp)(const TYPE x) {
   return (TYPE)(x ^ (SIG_MASK << SIG_OFFSET));
 }
 
-TYPE FUNCTION(NAME, rand)(void) { return 0; }
+TYPE FUNCTION(NAME, rand)(void) {
+  /** uniform over the full normal range:
+   *  exponent field in [1, EXP_MASK - 1], fraction field in [0, 2^FRAC_BITS)
+   *  (EXP_MASK caps the field so no bit-mask wraparound occurs) */
+  return FLOAT_SOFT(0, (cgraph_uint_t)cgraph_rand32_uniform(1, EXP_MASK),
+                    (cgraph_uint_t)cgraph_rand32_uniform(0, 1U << FRAC_BITS));
+}
 
 TYPE FUNCTION(NAME, fabs)(const TYPE x) {
   return (x & (~(SIG_MASK << SIG_OFFSET)));
 }
 
 TYPE FUNCTION(NAME, inv)(const TYPE x) {
-  TYPE res;
-
-  return res;
+  return FUNCTION(NAME, div)(FUNCTION(NAME, one)(), x);
 }
 
 cgraph_bool_t FUNCTION(NAME, gt)(const TYPE x, const TYPE y) {
@@ -123,53 +143,442 @@ cgraph_bool_t FUNCTION(NAME, isinf)(const TYPE x) {
   return (PINF == x) || (NINF == x);
 }
 
-TYPE FUNCTION(NAME, add)(const TYPE x, const TYPE y) {
-  DATA_TYPE x_sig = FLOAT_SOFT_SIG(x), x_exp = FLOAT_SOFT_EXP(x),
-            x_frac = FLOAT_SOFT_FRAC(x);
-  DATA_TYPE y_sig = FLOAT_SOFT_SIG(y), y_exp = FLOAT_SOFT_EXP(y),
-            y_frac = FLOAT_SOFT_FRAC(y);
-  TYPE res;
-  while (x_exp != y_exp) {
-    if (x_exp > y_exp) {
-      y_frac >>= 1;
-      y_exp += 1;
-    } else {
-      x_frac <<= 1;
-      x_exp -= 1;
+/**
+ * @brief compose a value from sign, biased exponent and stored fraction
+ */
+static TYPE FUNCTION(NAME, _pack)(const cgraph_uint_t sig,
+                                  const cgraph_uint_t exp,
+                                  const cgraph_uint_t frac) {
+  return (TYPE)(((sig & SIG_MASK) << SIG_OFFSET) |
+                ((exp & EXP_MASK) << EXP_OFFSET) |
+                ((frac & FRAC_MASK) << FRAC_OFFSET));
+}
+
+#include <math.h>
+
+#if (__STDC_VERSION__ < 199901L)
+/** C99 log2() is provided by the platform math library also in C89 mode */
+extern double log2(double);
+#endif
+
+/**
+ * @brief software float -> double (subnormals are flushed to zero)
+ */
+static cgraph_float64_t FUNCTION(NAME, _tod)(const TYPE x) {
+  cgraph_uint_t sig = FLOAT_SOFT_SIG(x), exp = FLOAT_SOFT_EXP(x),
+                frac = FLOAT_SOFT_FRAC_FMT(x);
+  cgraph_float64_t m;
+  if (EXP_MASK == exp) {
+    return (0 != frac) ? 0.0 / 0.0 : ((0 != sig) ? -HUGE_VAL : HUGE_VAL);
+  }
+  if (0 == exp) {
+    /** flush subnormals to zero */
+    return 0.0;
+  }
+  m = 1.0 + (cgraph_float64_t)frac / (cgraph_float64_t)(1U << FRAC_BITS);
+  m = ldexp(m, (cgraph_int_t)exp - EXP_BIAS);
+
+  return (0 != sig) ? -m : m;
+}
+
+/**
+ * @brief double -> software float
+ *
+ * Round-to-nearest-even; results in the subnormal range are rounded at
+ * subnormal precision and then flushed to zero (or rounded up to the
+ * minimum normal); overflow produces +-inf.
+ */
+static TYPE FUNCTION(NAME, _fromd)(const cgraph_float64_t d) {
+  cgraph_uint_t sig, fi, guard, round, sticky;
+  cgraph_float64_t m, fv, rest;
+  cgraph_int_t e, iexp;
+  if (d != d) {
+    return NAN;
+  }
+  if ((d == HUGE_VAL) || (d == -HUGE_VAL)) {
+    return (0.0 > d) ? NINF : PINF;
+  }
+  if (0.0 == d) {
+    /** C89 has no signbit(); 1.0 / d preserves the sign of a zero in IEEE
+     *  arithmetic */
+    return ((1.0 / d) < 0.0) ? (TYPE)((cgraph_uint_t)(SIG_MASK << SIG_OFFSET))
+                             : (TYPE)0;
+  }
+  if (0.0 > d) {
+    sig = 1;
+    m = -d;
+  } else {
+    sig = 0;
+    m = d;
+  }
+  /** d = m * 2^e with m in [0.5, 1); the significand is 2m in [1, 2) */
+  m = frexp(m, &e);
+  iexp = e - 1 + EXP_BIAS;
+  fv = (m * 2.0 - 1.0) * (cgraph_float64_t)(1U << FRAC_BITS);
+  fi = (cgraph_uint_t)fv;
+  rest = fv - (cgraph_float64_t)fi;
+  guard = (rest >= 0.5) ? 1U : 0U;
+  rest -= (cgraph_float64_t)guard * 0.5;
+  round = (rest >= 0.25) ? 1U : 0U;
+  rest -= (cgraph_float64_t)round * 0.25;
+  sticky = (rest > 0.0) ? 1U : 0U;
+  if (iexp > (cgraph_int_t)(EXP_MASK - 1)) {
+    return (0 != sig) ? NINF : PINF;
+  }
+  if (iexp <= 0) {
+    /** subnormal range: round once at subnormal precision, then flush */
+    cgraph_uint_t g = (1U << FRAC_BITS) + fi, gg = guard, gr = round,
+                  gs = sticky;
+    cgraph_int_t sh = 1 - iexp;
+    while (0 < sh) {
+      gs |= gr;
+      gr = gg;
+      gg = g & 1U;
+      g >>= 1;
+      sh -= 1;
+    }
+    g += ((0 != gg) && ((0 != gr) || (0 != gs) || (g & 1U))) ? 1U : 0U;
+    /** rounds up to the minimum normal */
+    return (g >= (1U << FRAC_BITS))
+               ? FUNCTION(NAME, _pack)(sig, 1, 0)
+               : (TYPE)((sig & SIG_MASK) << SIG_OFFSET);
+  }
+  /** round to nearest even */
+  if ((0 != guard) && ((0 != round) || (0 != sticky) || (fi & 1U))) {
+    fi += 1;
+    if (fi >= (1U << FRAC_BITS)) {
+      fi = 0;
+      iexp += 1;
     }
   }
-  res = FLOAT_SOFT_TOFRAC(x_frac + y_frac);
-  res += FLOAT_SOFT_TOEXP(x_exp);
+  if (iexp > (cgraph_int_t)(EXP_MASK - 1)) {
+    return (0 != sig) ? NINF : PINF;
+  }
 
-  return res;
+  return FUNCTION(NAME, _pack)(sig, (cgraph_uint_t)iexp, fi);
+}
+
+/**
+ * @brief addition of two software floats
+ *
+ * IEEE-754 style with round-to-nearest-even; subnormals are flushed to
+ * zero; NaN wins over everything; infinities combine per IEEE rules.
+ */
+TYPE FUNCTION(NAME, add)(const TYPE x, const TYPE y) {
+  cgraph_uint_t xs, xe, xf, ys, ye, yf, sig, exp, frac;
+  cgraph_uint_t guard = 0, round = 0, sticky = 0;
+  cgraph_int_t diff;
+  if (FUNCTION(NAME, isnan)(x) || FUNCTION(NAME, isnan)(y)) {
+    return NAN;
+  }
+  if (FUNCTION(NAME, isinf)(x)) {
+    return (FUNCTION(NAME, isinf)(y) &&
+            (FUNCTION(NAME, signbit)(x) != FUNCTION(NAME, signbit)(y)))
+               ? NAN
+               : x;
+  }
+  if (FUNCTION(NAME, isinf)(y)) {
+    return y;
+  }
+  xs = FLOAT_SOFT_SIG(x);
+  xe = FLOAT_SOFT_EXP(x);
+  xf = FLOAT_SOFT_FRAC_FMT(x);
+  ys = FLOAT_SOFT_SIG(y);
+  ye = FLOAT_SOFT_EXP(y);
+  yf = FLOAT_SOFT_FRAC_FMT(y);
+  /** flush subnormals to (signed) zero */
+  if (0 == xe) {
+    return y;
+  }
+  if (0 == ye) {
+    return x;
+  }
+  xf |= (1U << FRAC_BITS);
+  yf |= (1U << FRAC_BITS);
+  /** order the magnitudes so that (xe, xf) >= (ye, yf) */
+  if ((xe < ye) || ((xe == ye) && (xf < yf))) {
+    cgraph_uint_t ts = xs, te = xe, tf = xf;
+    xs = ys;
+    xe = ye;
+    xf = yf;
+    ys = ts;
+    ye = te;
+    yf = tf;
+  }
+  sig = xs;
+  exp = xe;
+  diff = (cgraph_int_t)xe - (cgraph_int_t)ye;
+  if (xs == ys) {
+    /** same signs: add magnitudes, normalize right at most once */
+    while (0 < diff) {
+      sticky |= round;
+      round = guard;
+      guard = yf & 1U;
+      yf >>= 1;
+      diff -= 1;
+    }
+    frac = xf + yf;
+    if (frac >= (2U << FRAC_BITS)) {
+      sticky |= round;
+      round = guard;
+      guard = frac & 1U;
+      frac >>= 1;
+      exp += 1;
+    }
+  } else {
+    /**
+     * opposite signs: subtract magnitudes (x >= y); work in eighths of an
+     * ulp so that the borrow caused by y's lost bits can be paid back as a
+     * sticky remainder, which keeps the result correctly rounded
+     */
+    cgraph_uint_t g8 = 0, r8 = 0, s8 = 0, yf8 = yf << 3, d8;
+    while (0 < diff) {
+      s8 |= r8;
+      r8 = g8;
+      g8 = yf8 & 1U;
+      yf8 >>= 1;
+      diff -= 1;
+    }
+    sticky = ((0 != g8) || (0 != r8) || (0 != s8)) ? 1U : 0U;
+    /** exact difference is (xf8 - yf8 - frac8) with 0 < frac8 < 1 */
+    d8 = (xf << 3) - yf8 - sticky;
+    frac = d8 >> 3;
+    guard = (d8 >> 2) & 1U;
+    round = (d8 >> 1) & 1U;
+    sticky |= d8 & 1U;
+    while ((frac < (1U << FRAC_BITS)) && (0 < exp)) {
+      frac = (frac << 1) | guard;
+      guard = round;
+      round = 0;
+      exp -= 1;
+    }
+    if (0 == exp) {
+      /**
+       * subnormal range: round at subnormal precision, then flush the
+       * result if it is still subnormal
+       */
+      cgraph_uint_t g = frac, gg = guard, gr = round, gs = sticky;
+      gs |= gr;
+      gr = gg;
+      gg = g & 1U;
+      g >>= 1;
+      g += ((0 != gg) && ((0 != gr) || (0 != gs) || (g & 1U))) ? 1U : 0U;
+      /** rounds up to the minimum normal */
+      return (g >= (1U << FRAC_BITS))
+                 ? FUNCTION(NAME, _pack)(sig, 1, 0)
+                 : ((0 == g) ? FUNCTION(NAME, zero)()
+                             : (TYPE)((sig & SIG_MASK) << SIG_OFFSET));
+    }
+  }
+  /** round to nearest even */
+  if ((0 != guard) && ((0 != round) || (0 != sticky) || (frac & 1U))) {
+    frac += 1;
+    if (frac >= (2U << FRAC_BITS)) {
+      frac >>= 1;
+      exp += 1;
+    }
+  }
+  if (exp > (cgraph_uint_t)(EXP_MASK - 1)) {
+    return (0 != sig) ? NINF : PINF;
+  }
+
+  return FUNCTION(NAME, _pack)(sig, exp, frac & FRAC_MASK);
 }
 
 TYPE FUNCTION(NAME, sub)(const TYPE x, const TYPE y) {
   return FUNCTION(NAME, add)(x, FUNCTION(NAME, opp)(y));
 }
 
+/**
+ * @brief multiplication of two software floats
+ *
+ * Round-to-nearest-even; subnormals are flushed to zero; NaN and infinity
+ * follow the IEEE rules (inf * 0 = NaN).
+ */
 TYPE FUNCTION(NAME, mul)(const TYPE x, const TYPE y) {
-  DATA_TYPE x_sig = FLOAT_SOFT_SIG(x), x_exp = FLOAT_SOFT_EXP(x),
-            x_frac = FLOAT_SOFT_FRAC(x);
-  DATA_TYPE y_sig = FLOAT_SOFT_SIG(y), y_exp = FLOAT_SOFT_EXP(y),
-            y_frac = FLOAT_SOFT_FRAC(y);
-  TYPE res = FLOAT_SOFT_TOEXP(x_exp + y_exp);
-  res += FLOAT_SOFT_TOFRAC(x_frac) * FLOAT_SOFT_TOFRAC(y_frac);
-  res = (x_sig == y_sig) ? FUNCTION(NAME, fabs)(res) : FUNCTION(NAME, opp)(res);
+  cgraph_uint_t xs, xe, xf, ys, ye, yf, sig, prod, frac, rem;
+  cgraph_uint_t guard, round, sticky;
+  cgraph_int_t exp;
+  if (FUNCTION(NAME, isnan)(x) || FUNCTION(NAME, isnan)(y)) {
+    return NAN;
+  }
+  xs = FLOAT_SOFT_SIG(x);
+  xe = FLOAT_SOFT_EXP(x);
+  xf = FLOAT_SOFT_FRAC_FMT(x);
+  ys = FLOAT_SOFT_SIG(y);
+  ye = FLOAT_SOFT_EXP(y);
+  yf = FLOAT_SOFT_FRAC_FMT(y);
+  sig = xs ^ ys;
+  if (FUNCTION(NAME, isinf)(x)) {
+    if (FUNCTION(NAME, isinf)(y)) {
+      return (0 != sig) ? NINF : PINF;
+    }
 
-  return res;
+    return ((0 == ye) && (0 == yf)) ? NAN : ((0 != sig) ? NINF : PINF);
+  }
+  if (FUNCTION(NAME, isinf)(y)) {
+    return ((0 == xe) && (0 == xf)) ? NAN : ((0 != sig) ? NINF : PINF);
+  }
+  /** flush subnormals: zero times anything is (signed) zero */
+  if ((0 == xe) || (0 == ye)) {
+    return (TYPE)((sig & SIG_MASK) << SIG_OFFSET);
+  }
+  xf |= (1U << FRAC_BITS);
+  yf |= (1U << FRAC_BITS);
+  prod = xf * yf;
+  exp = (cgraph_int_t)xe + (cgraph_int_t)ye - EXP_BIAS;
+  {
+    cgraph_uint_t low = 0;
+    if (prod >= (1U << (2 * FRAC_BITS + 1))) {
+      low = prod & 1U;
+      prod >>= 1;
+      exp += 1;
+    }
+    /** prod has 2*FRAC_BITS+1 significant bits; split into frac and GRS */
+    frac = prod >> FRAC_BITS;
+    rem = prod & ((1U << FRAC_BITS) - 1);
+    guard = (rem >> (FRAC_BITS - 1)) & 1U;
+    round = (rem >> (FRAC_BITS - 2)) & 1U;
+    sticky = (rem & ((1U << (FRAC_BITS - 2)) - 1)) | low;
+  }
+  if (exp > (cgraph_int_t)(EXP_MASK - 1)) {
+    return (0 != sig) ? NINF : PINF;
+  }
+  if (exp <= 0) {
+    /**
+     * subnormal range: round once at subnormal precision with the unrounded
+     * significand, then flush the result if it is still subnormal
+     */
+    cgraph_uint_t g = frac, gg = guard, gr = round, gs = sticky;
+    cgraph_int_t sh = 1 - exp;
+    while (0 < sh) {
+      gs |= gr;
+      gr = gg;
+      gg = g & 1U;
+      g >>= 1;
+      sh -= 1;
+    }
+    g += ((0 != gg) && ((0 != gr) || (0 != gs) || (g & 1U))) ? 1U : 0U;
+    /** rounds up to the minimum normal */
+    return (g >= (1U << FRAC_BITS))
+               ? FUNCTION(NAME, _pack)(sig, 1, 0)
+               : (TYPE)((sig & SIG_MASK) << SIG_OFFSET);
+  }
+  /** round to nearest even */
+  if ((0 != guard) && ((0 != round) || (0 != sticky) || (frac & 1U))) {
+    frac += 1;
+    if (frac >= (2U << FRAC_BITS)) {
+      frac >>= 1;
+      exp += 1;
+    }
+  }
+  if (exp > (cgraph_int_t)(EXP_MASK - 1)) {
+    return (0 != sig) ? NINF : PINF;
+  }
+
+  return FUNCTION(NAME, _pack)(sig, (cgraph_uint_t)exp, frac & FRAC_MASK);
 }
 
+/**
+ * @brief division of two software floats
+ *
+ * Round-to-nearest-even; subnormals are flushed to zero; 0 / 0, inf / inf
+ * and x / 0 (x finite) follow the IEEE rules (NaN, NaN, +-inf).
+ */
 TYPE FUNCTION(NAME, div)(const TYPE x, const TYPE y) {
-  DATA_TYPE x_sig = FLOAT_SOFT_SIG(x), x_exp = FLOAT_SOFT_EXP(x),
-            x_frac = FLOAT_SOFT_FRAC(x);
-  DATA_TYPE y_sig = FLOAT_SOFT_SIG(y), y_exp = FLOAT_SOFT_EXP(y),
-            y_frac = FLOAT_SOFT_FRAC(y);
-  TYPE res = FLOAT_SOFT_TOEXP(x_exp - y_exp);
-  res += FLOAT_SOFT_TOFRAC(x_frac) / FLOAT_SOFT_TOFRAC(y_frac);
-  res = (x_sig == y_sig) ? FUNCTION(NAME, fabs)(res) : FUNCTION(NAME, opp)(res);
+  cgraph_uint_t xs, xe, xf, ys, ye, yf, sig, qq, rr, frac;
+  cgraph_uint_t guard, round, sticky;
+  cgraph_int_t exp;
+  if (FUNCTION(NAME, isnan)(x) || FUNCTION(NAME, isnan)(y)) {
+    return NAN;
+  }
+  xs = FLOAT_SOFT_SIG(x);
+  xe = FLOAT_SOFT_EXP(x);
+  xf = FLOAT_SOFT_FRAC_FMT(x);
+  ys = FLOAT_SOFT_SIG(y);
+  ye = FLOAT_SOFT_EXP(y);
+  yf = FLOAT_SOFT_FRAC_FMT(y);
+  sig = xs ^ ys;
+  if (FUNCTION(NAME, isinf)(x)) {
+    return FUNCTION(NAME, isinf)(y) ? NAN : ((0 != sig) ? NINF : PINF);
+  }
+  if (FUNCTION(NAME, isinf)(y)) {
+    return (TYPE)((sig & SIG_MASK) << SIG_OFFSET);
+  }
+  if (0 == ye) {
+    /** y is (flushed) zero */
+    return ((0 == xe) && (0 == xf)) ? NAN : ((0 != sig) ? NINF : PINF);
+  }
+  if (0 == xe) {
+    return (TYPE)((sig & SIG_MASK) << SIG_OFFSET);
+  }
+  xf |= (1U << FRAC_BITS);
+  yf |= (1U << FRAC_BITS);
+  exp = (cgraph_int_t)xe - (cgraph_int_t)ye + EXP_BIAS;
+  /**
+   * quotient scaled by 2^(FRAC_BITS+2) so that two guard bits remain; the
+   * dividend is prescaled instead of shifting the quotient, which keeps the
+   * remainder at an exact scale
+   */
+  if (xf < yf) {
+    qq = ((cgraph_uint_t)xf << (FRAC_BITS + 3)) / yf;
+    rr = ((cgraph_uint_t)xf << (FRAC_BITS + 3)) % yf;
+    exp -= 1;
+  } else {
+    qq = ((cgraph_uint_t)xf << (FRAC_BITS + 2)) / yf;
+    rr = ((cgraph_uint_t)xf << (FRAC_BITS + 2)) % yf;
+  }
+  /** qq in [2^(FRAC_BITS+2), 2^(FRAC_BITS+3)): split into frac and GRS */
+  frac = qq >> 2;
+  {
+    /** guard/round/sticky derived from qq's low bits and the remainder */
+    cgraph_uint_t low = ((qq & 3U) * yf) + rr;
+    guard = (low >= (2U * yf)) ? 1U : 0U;
+    if (0 != guard) {
+      low -= 2U * yf;
+    }
+    round = (low >= yf) ? 1U : 0U;
+    if (0 != round) {
+      low -= yf;
+    }
+    sticky = (0 != low) ? 1U : 0U;
+  }
+  if (exp > (cgraph_int_t)(EXP_MASK - 1)) {
+    return (0 != sig) ? NINF : PINF;
+  }
+  if (exp <= 0) {
+    /**
+     * subnormal range: round once at subnormal precision with the unrounded
+     * significand, then flush the result if it is still subnormal
+     */
+    cgraph_uint_t g = frac, gg = guard, gr = round, gs = sticky;
+    cgraph_int_t sh = 1 - exp;
+    while (0 < sh) {
+      gs |= gr;
+      gr = gg;
+      gg = g & 1U;
+      g >>= 1;
+      sh -= 1;
+    }
+    g += ((0 != gg) && ((0 != gr) || (0 != gs) || (g & 1U))) ? 1U : 0U;
+    /** rounds up to the minimum normal */
+    return (g >= (1U << FRAC_BITS))
+               ? FUNCTION(NAME, _pack)(sig, 1, 0)
+               : (TYPE)((sig & SIG_MASK) << SIG_OFFSET);
+  }
+  /** round to nearest even */
+  if ((0 != guard) && ((0 != round) || (0 != sticky) || (frac & 1U))) {
+    frac += 1;
+    if (frac >= (2U << FRAC_BITS)) {
+      frac >>= 1;
+      exp += 1;
+    }
+  }
+  if (exp > (cgraph_int_t)(EXP_MASK - 1)) {
+    return (0 != sig) ? NINF : PINF;
+  }
 
-  return res;
+  return FUNCTION(NAME, _pack)(sig, (cgraph_uint_t)exp, frac & FRAC_MASK);
 }
 
 cgraph_int_t FUNCTION(NAME, signbit)(const TYPE x) {
@@ -177,9 +586,10 @@ cgraph_int_t FUNCTION(NAME, signbit)(const TYPE x) {
 }
 
 TYPE FUNCTION(NAME, frexp)(const TYPE x, TYPE *y) {
-  if (NULL != y) {
-    *y = FLOAT_SOFT_EXP(x);
+  if (NULL == y) {
+    return FLOAT_SOFT_FRAC(x);
   }
+  *y = FLOAT_SOFT_EXP(x);
 
   return FLOAT_SOFT_FRAC(x);
 }
@@ -194,10 +604,10 @@ TYPE FUNCTION(NAME, int)(const TYPE x) {
   return res;
 }
 
+/** @brief x mod y: sign follows the dividend (fmod semantics) */
 TYPE FUNCTION(NAME, mod)(const TYPE x, const TYPE y) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(fmod(FUNCTION(NAME, _tod)(x),
+                                     FUNCTION(NAME, _tod)(y)));
 }
 
 TYPE FUNCTION(NAME, floor)(const TYPE x) {
@@ -229,33 +639,23 @@ TYPE FUNCTION(NAME, abs)(const TYPE x) {
 }
 
 TYPE FUNCTION(NAME, log)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(log(FUNCTION(NAME, _tod)(x)));
 }
 
 TYPE FUNCTION(NAME, log2)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(log2(FUNCTION(NAME, _tod)(x)));
 }
 
 TYPE FUNCTION(NAME, log10)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(log10(FUNCTION(NAME, _tod)(x)));
 }
 
 TYPE FUNCTION(NAME, exp)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(exp(FUNCTION(NAME, _tod)(x)));
 }
 
 TYPE FUNCTION(NAME, sqrt)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(sqrt(FUNCTION(NAME, _tod)(x)));
 }
 
 TYPE FUNCTION(NAME, cube)(const TYPE x) {
@@ -271,21 +671,15 @@ TYPE FUNCTION(NAME, pow)(const TYPE x, const TYPE y) {
 }
 
 TYPE FUNCTION(NAME, sin)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(sin(FUNCTION(NAME, _tod)(x)));
 }
 
 TYPE FUNCTION(NAME, cos)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(cos(FUNCTION(NAME, _tod)(x)));
 }
 
 TYPE FUNCTION(NAME, tan)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(tan(FUNCTION(NAME, _tod)(x)));
 }
 
 TYPE FUNCTION(NAME, cot)(const TYPE x) {
@@ -343,25 +737,23 @@ TYPE FUNCTION(NAME, csch)(const TYPE x) {
 }
 
 TYPE FUNCTION(NAME, asin)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(asin(FUNCTION(NAME, _tod)(x)));
 }
 
 TYPE FUNCTION(NAME, acos)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(acos(FUNCTION(NAME, _tod)(x)));
 }
 
 TYPE FUNCTION(NAME, atan)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(atan(FUNCTION(NAME, _tod)(x)));
 }
 
 cgraph_bool_t FUNCTION(NAME, eq_s)(const TYPE x, const TYPE y) {
   return FUNCTION(NAME, fabs)(FUNCTION(NAME, sub)(x, y)) < EPSILON;
+}
+
+cgraph_bool_t FUNCTION(NAME, eq)(const TYPE x, const TYPE y) {
+  return FUNCTION(NAME, eq_s)(x, y);
 }
 
 cgraph_bool_t FUNCTION(NAME, ne_s)(const TYPE x, const TYPE y) {
@@ -399,9 +791,7 @@ cgraph_bool_t FUNCTION(NAME, le_s)(const TYPE x, const TYPE y) {
 }
 
 TYPE FUNCTION(NAME, tofrac)(const cgraph_int_t x) {
-  cgraph_size_t bits = x;
-
-  return x;
+  return FUNCTION(NAME, _fromd)((cgraph_float64_t)x);
 }
 
 TYPE FUNCTION(NAME, setfrac)(const TYPE x, const cgraph_int_t bit) {
@@ -517,25 +907,17 @@ TYPE FUNCTION(NAME, divexp)(const TYPE x, const cgraph_int_t y) {
 }
 
 TYPE FUNCTION(NAME, initf32)(const cgraph_float32_t x) {
-  TYPE res;
-
-  return res;
+  return FUNCTION(NAME, _fromd)((cgraph_float64_t)x);
 }
 
 cgraph_float32_t FUNCTION(NAME, tof32)(const TYPE x) {
-  cgraph_float32_t res;
-
-  return res;
+  return (cgraph_float32_t)FUNCTION(NAME, _tod)(x);
 }
 
 TYPE FUNCTION(NAME, initf64)(const cgraph_float64_t x) {
-  TYPE res;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(x);
 }
 
 cgraph_float64_t FUNCTION(NAME, tof64)(const TYPE x) {
-  cgraph_float64_t res;
-
-  return res;
+  return FUNCTION(NAME, _tod)(x);
 }

@@ -116,7 +116,7 @@ static const cgraph_uint8_t aes_sT[256] = {
     0x17, 0x2b, 0x04, 0x7e, 0xba, 0x77, 0xd6, 0x26, 0xe1, 0x69, 0x14, 0x63,
     0x55, 0x21, 0x0c, 0x7d};
 
-static const cgraph_uint8_t aes_type[3][3] = {
+static __attribute__((unused)) const cgraph_uint8_t aes_type[3][3] = {
     {4, 4, 10}, {6, 4, 12}, {8, 4, 14}};
 
 /** DES algorithm */
@@ -190,38 +190,733 @@ static const cgraph_uint8_t des_ipt[64] = {
 
 };
 
-/** MD5 algorithm */
+/** fixed default key used by the key-less cipher API (the standard SM4
+ *  test-vector key 0123456789abcdeffedcba9876543210) */
+static const cgraph_uint8_t __sm4_key__[16] = {
+    0x01, 0x23, 0x45, 0x67, 0x89, 0xab, 0xcd, 0xef,
+    0xfe, 0xdc, 0xba, 0x98, 0x76, 0x54, 0x32, 0x10};
+
+/** fixed default key used by the key-less cipher API (the standard AES-128
+ *  test-vector key 000102030405060708090a0b0c0d0e0f) */
+static const cgraph_uint8_t __aes_key__[16] = {
+    0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
+    0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f};
+
+/** fixed default key used by the key-less cipher API (the standard DES
+ *  test-vector key 133457799bbcdff1) */
+static const cgraph_uint8_t __des_key__[8] = {
+    0x13, 0x34, 0x57, 0x79, 0x9b, 0xbc, 0xdf, 0xf1};
+
+/** load 4 bytes little-endian (the digest convention of MD5/SM3) */
+static cgraph_uint32_t __hash_ld32(const cgraph_uint8_t *p) {
+  return ((cgraph_uint32_t)p[0]) | ((cgraph_uint32_t)p[1] << 8) |
+         ((cgraph_uint32_t)p[2] << 16) | ((cgraph_uint32_t)p[3] << 24);
+}
+
+/** load 4 bytes big-endian (the block-cipher convention) */
+static cgraph_uint32_t __hash_bd32(const cgraph_uint8_t *p) {
+  return ((cgraph_uint32_t)p[0] << 24) | ((cgraph_uint32_t)p[1] << 16) |
+         ((cgraph_uint32_t)p[2] << 8) | ((cgraph_uint32_t)p[3]);
+}
+
+/** store 4 bytes big-endian */
+static void __hash_bs32(cgraph_uint8_t *p, const cgraph_uint32_t v) {
+  p[0] = (cgraph_uint8_t)(v >> 24);
+  p[1] = (cgraph_uint8_t)(v >> 16);
+  p[2] = (cgraph_uint8_t)(v >> 8);
+  p[3] = (cgraph_uint8_t)v;
+}
+
+/** XOR one 128-bit cipher block into the running digest */
+static void __hash_xor128(cgraph_hash128_t *acc, const cgraph_uint8_t *block) {
+  acc->data[0] ^= __hash_ld32(block);
+  acc->data[1] ^= __hash_ld32(block + 4);
+  acc->data[2] ^= __hash_ld32(block + 8);
+  acc->data[3] ^= __hash_ld32(block + 12);
+}
+
+/* the SM4 tables are defined at the end of this file */
+static const cgraph_uint8_t sm4_s[256];
+static const cgraph_uint32_t sm4_fk[4];
+static const cgraph_uint32_t sm4_ck[32];
+
+/* ============================== SM4 ============================== */
+
+#define SM4_ROTL(x, n) (((x) << (n)) | ((x) >> (32 - (n))))
+
+static cgraph_uint32_t __sm4_tau(cgraph_uint32_t a) {
+  return ((cgraph_uint32_t)sm4_s[(a >> 24) & 0xFF] << 24) |
+         ((cgraph_uint32_t)sm4_s[(a >> 16) & 0xFF] << 16) |
+         ((cgraph_uint32_t)sm4_s[(a >> 8) & 0xFF] << 8) |
+         ((cgraph_uint32_t)sm4_s[a & 0xFF]);
+}
+
+static cgraph_uint32_t __sm4_lin(cgraph_uint32_t b) {
+  return b ^ SM4_ROTL(b, 2) ^ SM4_ROTL(b, 10) ^ SM4_ROTL(b, 18) ^
+         SM4_ROTL(b, 24);
+}
+
+static void __sm4_keyexpand(const cgraph_uint8_t key[16],
+                            cgraph_uint32_t rk[32]) {
+  cgraph_uint32_t k[4];
+  cgraph_size_t i;
+  for (i = 0; i < 4; i++) {
+    k[i] = __hash_bd32(key + 4 * i) ^ sm4_fk[i];
+  }
+  for (i = 0; i < 32; i++) {
+    cgraph_uint32_t x = k[1] ^ k[2] ^ k[3] ^ sm4_ck[i];
+    x = __sm4_tau(x);
+    x = k[0] ^ x ^ SM4_ROTL(x, 13) ^ SM4_ROTL(x, 23);
+    k[0] = k[1];
+    k[1] = k[2];
+    k[2] = k[3];
+    k[3] = x;
+    rk[i] = x;
+  }
+}
+
+static void __sm4_crypt(const cgraph_uint8_t in[16], cgraph_uint8_t out[16],
+                        const cgraph_uint32_t rk[32]) {
+  cgraph_uint32_t x[36];
+  cgraph_size_t i;
+  for (i = 0; i < 4; i++) {
+    x[i] = __hash_bd32(in + 4 * i);
+  }
+  for (i = 0; i < 32; i++) {
+    x[i + 4] = x[i] ^ __sm4_lin(__sm4_tau(x[i + 1] ^ x[i + 2] ^ x[i + 3] ^
+                                            rk[i]));
+  }
+  __hash_bs32(out, x[35]);
+  __hash_bs32(out + 4, x[34]);
+  __hash_bs32(out + 8, x[33]);
+  __hash_bs32(out + 12, x[32]);
+}
+
+cgraph_hash128_t cgraph_encrypt_sm4(const cgraph_uint8_t *data,
+                                    const cgraph_size_t len) {
+  cgraph_hash128_t res;
+  cgraph_uint32_t rk[32];
+  cgraph_size_t off;
+  HASH_INIT(res);
+  __sm4_keyexpand(__sm4_key__, rk);
+  for (off = 0; off < len; off += 16) {
+    cgraph_uint8_t block[16] = {0};
+    cgraph_memcpy(block, data + off, CGRAPH_MIN(len - off, 16));
+    __sm4_crypt(block, block, rk);
+    __hash_xor128(&res, block);
+  }
+
+  return res;
+}
+
+cgraph_hash128_t cgraph_decrypt_sm4(const cgraph_uint8_t *data,
+                                    const cgraph_size_t len) {
+  cgraph_hash128_t res;
+  cgraph_uint32_t rk[32], drk[32];
+  cgraph_size_t off, i;
+  HASH_INIT(res);
+  __sm4_keyexpand(__sm4_key__, rk);
+  for (i = 0; i < 32; i++) {
+    drk[i] = rk[31 - i];
+  }
+  for (off = 0; off < len; off += 16) {
+    cgraph_uint8_t block[16] = {0};
+    cgraph_memcpy(block, data + off, CGRAPH_MIN(len - off, 16));
+    __sm4_crypt(block, block, drk);
+    __hash_xor128(&res, block);
+  }
+
+  return res;
+}
+
+/* ============================== DES ============================== */
+
+#define __DES_GETBIT(v, pos) (((v) >> (pos)) & 1U)
+
+static void __des_f(cgraph_uint8_t r[4], const cgraph_uint8_t sk[6]) {
+  cgraph_uint32_t rv = __hash_bd32(r);
+  cgraph_uint8_t e48[6] = {0};
+  cgraph_uint32_t out = 0, pv = 0;
+  cgraph_size_t i;
+  /** expansion E: 32 -> 48 bits */
+  for (i = 0; i < 48; i++) {
+    const cgraph_size_t src = (cgraph_size_t)des_e[i] - 1;
+    if (__DES_GETBIT(rv, 31 - src)) {
+      e48[i >> 3] |= (cgraph_uint8_t)(1U << (7 - (i & 7)));
+    }
+  }
+  for (i = 0; i < 6; i++) {
+    e48[i] ^= sk[i];
+  }
+  /** S-boxes: 8 x 6-bit -> 4-bit */
+  for (i = 0; i < 8; i++) {
+    const cgraph_size_t off = i * 6;
+    const cgraph_size_t row =
+        (((e48[off >> 3] >> (7 - (off & 7))) & 1U) << 1) |
+        ((e48[(off + 5) >> 3] >> (7 - ((off + 5) & 7))) & 1U);
+    const cgraph_size_t col =
+        (((e48[(off + 1) >> 3] >> (7 - ((off + 1) & 7))) & 1U) << 3) |
+        (((e48[(off + 2) >> 3] >> (7 - ((off + 2) & 7))) & 1U) << 2) |
+        (((e48[(off + 3) >> 3] >> (7 - ((off + 3) & 7))) & 1U) << 1) |
+        ((e48[(off + 4) >> 3] >> (7 - ((off + 4) & 7))) & 1U);
+    out |= (cgraph_uint32_t)des_s[i][row * 16 + col] << (28 - 4 * i);
+  }
+  /** permutation P */
+  for (i = 0; i < 32; i++) {
+    const cgraph_size_t src = (cgraph_size_t)des_p[i] - 1;
+    if (__DES_GETBIT(out, 31 - src)) {
+      pv |= (1U << (31 - i));
+    }
+  }
+  __hash_bs32(r, pv);
+}
+
+static void __des_crypt(const cgraph_uint8_t in[8], cgraph_uint8_t out[8],
+                        const cgraph_uint8_t key[8],
+                        const cgraph_bool_t enc) {
+  cgraph_uint8_t cd[7] = {0}, subkeys[16][6];
+  cgraph_size_t i, round;
+  /** PC1: 64-bit key -> 56 bits, msb-aligned in cd[0..6] */
+  for (i = 0; i < 56; i++) {
+    const cgraph_size_t src = (cgraph_size_t)des_pc1[i] - 1;
+    if (__DES_GETBIT(key[src >> 3], 7 - (src & 7))) {
+      cd[i >> 3] |= (cgraph_uint8_t)(1U << (7 - (i & 7)));
+    }
+  }
+  for (round = 0; round < 16; round++) {
+    const cgraph_size_t sh = des_number[round];
+    cgraph_uint8_t ncd[7] = {0};
+    for (i = 0; i < 28; i++) {
+      if (__DES_GETBIT(cd[i >> 3], 7 - (i & 7))) {
+        /** rotate toward the MSB: bit i moves to bit (i - sh) mod 28 */
+        const cgraph_size_t ni = (i + 28 - sh) % 28;
+        ncd[ni >> 3] |= (cgraph_uint8_t)(1U << (7 - (ni & 7)));
+      }
+    }
+    for (i = 28; i < 56; i++) {
+      if (__DES_GETBIT(cd[i >> 3], 7 - (i & 7))) {
+        const cgraph_size_t ni = 28 + ((i - 28 + 28 - sh) % 28);
+        ncd[ni >> 3] |= (cgraph_uint8_t)(1U << (7 - (ni & 7)));
+      }
+    }
+    cgraph_memcpy(cd, ncd, 7);
+    /** PC2: 56 -> 48 */
+    cgraph_memset(subkeys[round], 0, 6);
+    for (i = 0; i < 48; i++) {
+      const cgraph_size_t src = (cgraph_size_t)des_pc2[i] - 1;
+      if (__DES_GETBIT(cd[src >> 3], 7 - (src & 7))) {
+        subkeys[round][i >> 3] |= (cgraph_uint8_t)(1U << (7 - (i & 7)));
+      }
+    }
+  }
+  {
+    cgraph_uint8_t ip[8] = {0};
+    cgraph_uint8_t l[4], r[4], t[4];
+    /** IP */
+    for (i = 0; i < 64; i++) {
+      const cgraph_size_t src = (cgraph_size_t)des_ip[i] - 1;
+      if (__DES_GETBIT(in[src >> 3], 7 - (src & 7))) {
+        ip[i >> 3] |= (cgraph_uint8_t)(1U << (7 - (i & 7)));
+      }
+    }
+    cgraph_memcpy(l, ip, 4);
+    cgraph_memcpy(r, ip + 4, 4);
+    for (round = 0; round < 16; round++) {
+      const cgraph_uint8_t *sk = subkeys[enc ? round : 15 - round];
+      cgraph_memcpy(t, r, 4);
+      __des_f(r, sk);
+      for (i = 0; i < 4; i++) {
+        r[i] ^= l[i];
+      }
+      cgraph_memcpy(l, t, 4);
+    }
+    /** swap halves, then FP (inverse of IP) */
+    {
+      cgraph_uint8_t pre[8];
+      cgraph_memcpy(pre, r, 4);
+      cgraph_memcpy(pre + 4, l, 4);
+      cgraph_memset(out, 0, 8);
+      for (i = 0; i < 64; i++) {
+        const cgraph_size_t src = (cgraph_size_t)des_ipt[i] - 1;
+        if (__DES_GETBIT(pre[src >> 3], 7 - (src & 7))) {
+          out[i >> 3] |= (cgraph_uint8_t)(1U << (7 - (i & 7)));
+        }
+      }
+    }
+  }
+}
+
+cgraph_hash128_t cgraph_encrypt_des(const cgraph_uint8_t *data,
+                                    const cgraph_size_t len) {
+  cgraph_hash128_t res;
+  cgraph_size_t off;
+  HASH_INIT(res);
+  for (off = 0; off < len; off += 8) {
+    cgraph_uint8_t block[8] = {0}, wide[16] = {0};
+    cgraph_memcpy(block, data + off, CGRAPH_MIN(len - off, 8));
+    __des_crypt(block, block, __des_key__, CGRAPH_TRUE);
+    cgraph_memcpy(wide, block, 8);
+    __hash_xor128(&res, wide);
+  }
+
+  return res;
+}
+
+cgraph_hash128_t cgraph_decrypt_des(const cgraph_uint8_t *data,
+                                    const cgraph_size_t len) {
+  cgraph_hash128_t res;
+  cgraph_size_t off;
+  HASH_INIT(res);
+  for (off = 0; off < len; off += 8) {
+    cgraph_uint8_t block[8] = {0}, wide[16] = {0};
+    cgraph_memcpy(block, data + off, CGRAPH_MIN(len - off, 8));
+    __des_crypt(block, block, __des_key__, CGRAPH_FALSE);
+    cgraph_memcpy(wide, block, 8);
+    __hash_xor128(&res, wide);
+  }
+
+  return res;
+}
+
+/* ============================== AES ============================== */
+
+static void __aes_keyexpand128(const cgraph_uint8_t key[16],
+                               cgraph_uint8_t rk[176]) {
+  static const cgraph_uint8_t rcon[10] = {0x01, 0x02, 0x04, 0x08, 0x10,
+                                          0x20, 0x40, 0x80, 0x1b, 0x36};
+  cgraph_size_t i;
+  cgraph_memcpy(rk, key, 16);
+  for (i = 1; i <= 10; i++) {
+    cgraph_uint8_t t[4];
+    cgraph_uint8_t *prev = rk + 16 * (i - 1);
+    cgraph_uint8_t *cur = rk + 16 * i;
+    t[0] = aes_s[prev[13]] ^ rcon[i - 1];
+    t[1] = aes_s[prev[14]];
+    t[2] = aes_s[prev[15]];
+    t[3] = aes_s[prev[12]];
+    cur[0] = prev[0] ^ t[0];
+    cur[1] = prev[1] ^ t[1];
+    cur[2] = prev[2] ^ t[2];
+    cur[3] = prev[3] ^ t[3];
+    cur[4] = prev[4] ^ cur[0];
+    cur[5] = prev[5] ^ cur[1];
+    cur[6] = prev[6] ^ cur[2];
+    cur[7] = prev[7] ^ cur[3];
+    cur[8] = prev[8] ^ cur[4];
+    cur[9] = prev[9] ^ cur[5];
+    cur[10] = prev[10] ^ cur[6];
+    cur[11] = prev[11] ^ cur[7];
+    cur[12] = prev[12] ^ cur[8];
+    cur[13] = prev[13] ^ cur[9];
+    cur[14] = prev[14] ^ cur[10];
+    cur[15] = prev[15] ^ cur[11];
+  }
+}
+
+#define __AES_XT(v)                                                            \
+  ((cgraph_uint8_t)(((v) << 1) ^ ((((v) >> 7) & 1U) * 0x1b)))
+
+static void __aes_subbytes(cgraph_uint8_t s[16],
+                           const cgraph_uint8_t box[256]) {
+  cgraph_size_t i;
+  for (i = 0; i < 16; i++) {
+    s[i] = box[s[i]];
+  }
+}
+
+static void __aes_shiftrows(cgraph_uint8_t s[16]) {
+  /** rows 1..3 rotate left by 1..3 (state is column-major) */
+  const cgraph_uint8_t t = s[1];
+  s[1] = s[5];
+  s[5] = s[9];
+  s[9] = s[13];
+  s[13] = t;
+  {
+    const cgraph_uint8_t u = s[2];
+    const cgraph_uint8_t w = s[6];
+    s[2] = s[10];
+    s[10] = u;
+    s[6] = s[14];
+    s[14] = w;
+  }
+  {
+    const cgraph_uint8_t v = s[15];
+    s[15] = s[11];
+    s[11] = s[7];
+    s[7] = s[3];
+    s[3] = v;
+  }
+}
+
+static void __aes_ishiftrows(cgraph_uint8_t s[16]) {
+  const cgraph_uint8_t t = s[13];
+  s[13] = s[9];
+  s[9] = s[5];
+  s[5] = s[1];
+  s[1] = t;
+  {
+    const cgraph_uint8_t u = s[2];
+    const cgraph_uint8_t w = s[6];
+    s[2] = s[10];
+    s[10] = u;
+    s[6] = s[14];
+    s[14] = w;
+  }
+  {
+    const cgraph_uint8_t v = s[3];
+    s[3] = s[7];
+    s[7] = s[11];
+    s[11] = s[15];
+    s[15] = v;
+  }
+}
+
+static void __aes_mixcolumns(cgraph_uint8_t s[16]) {
+  cgraph_size_t i;
+  for (i = 0; i < 4; i++) {
+    cgraph_uint8_t *c = s + 4 * i;
+    const cgraph_uint8_t t = (cgraph_uint8_t)(c[0] ^ c[1] ^ c[2] ^ c[3]);
+    const cgraph_uint8_t u = c[0];
+    c[0] ^= (cgraph_uint8_t)(t ^ __AES_XT(c[0] ^ c[1]));
+    c[1] ^= (cgraph_uint8_t)(t ^ __AES_XT(c[1] ^ c[2]));
+    c[2] ^= (cgraph_uint8_t)(t ^ __AES_XT(c[2] ^ c[3]));
+    c[3] ^= (cgraph_uint8_t)(t ^ __AES_XT(c[3] ^ u));
+  }
+}
+
+static cgraph_uint8_t __aes_gfmul(cgraph_uint8_t a, cgraph_uint8_t b) {
+  cgraph_uint8_t p = 0;
+  cgraph_size_t i;
+  for (i = 0; i < 8; i++) {
+    const cgraph_uint8_t hi = (cgraph_uint8_t)(a & 0x80);
+    if (b & 1U) {
+      p ^= a;
+    }
+    a = (cgraph_uint8_t)(a << 1);
+    if (hi) {
+      a ^= 0x1b;
+    }
+    b = (cgraph_uint8_t)(b >> 1);
+  }
+
+  return p;
+}
+
+/** InvMixColumns: multiply each column by {0e,0b,0d,09} */
+static void __aes_imixcolumns(cgraph_uint8_t s[16]) {
+  cgraph_size_t i;
+  for (i = 0; i < 4; i++) {
+    cgraph_uint8_t *c = s + 4 * i;
+    const cgraph_uint8_t a0 = c[0], a1 = c[1], a2 = c[2], a3 = c[3];
+    c[0] = (cgraph_uint8_t)(__aes_gfmul(a0, 0x0e) ^ __aes_gfmul(a1, 0x0b) ^
+                            __aes_gfmul(a2, 0x0d) ^ __aes_gfmul(a3, 0x09));
+    c[1] = (cgraph_uint8_t)(__aes_gfmul(a0, 0x09) ^ __aes_gfmul(a1, 0x0e) ^
+                            __aes_gfmul(a2, 0x0b) ^ __aes_gfmul(a3, 0x0d));
+    c[2] = (cgraph_uint8_t)(__aes_gfmul(a0, 0x0d) ^ __aes_gfmul(a1, 0x09) ^
+                            __aes_gfmul(a2, 0x0e) ^ __aes_gfmul(a3, 0x0b));
+    c[3] = (cgraph_uint8_t)(__aes_gfmul(a0, 0x0b) ^ __aes_gfmul(a1, 0x0d) ^
+                            __aes_gfmul(a2, 0x09) ^ __aes_gfmul(a3, 0x0e));
+  }
+}
+
+static void __aes_encrypt(const cgraph_uint8_t in[16], cgraph_uint8_t out[16],
+                          const cgraph_uint8_t rk[176]) {
+  cgraph_uint8_t s[16];
+  cgraph_size_t round, i;
+  cgraph_memcpy(s, in, 16);
+  /** 9 x (AddRoundKey, SubBytes, ShiftRows, MixColumns) */
+  for (round = 0; round < 9; round++) {
+    for (i = 0; i < 16; i++) {
+      s[i] ^= rk[16 * round + i];
+    }
+    __aes_subbytes(s, aes_s);
+    __aes_shiftrows(s);
+    __aes_mixcolumns(s);
+  }
+  /** final: AddRoundKey(K9), SubBytes, ShiftRows, AddRoundKey(K10) */
+  for (i = 0; i < 16; i++) {
+    s[i] ^= rk[144 + i];
+  }
+  __aes_subbytes(s, aes_s);
+  __aes_shiftrows(s);
+  for (i = 0; i < 16; i++) {
+    s[i] ^= rk[160 + i];
+  }
+  cgraph_memcpy(out, s, 16);
+}
+
+static void __aes_decrypt(const cgraph_uint8_t in[16], cgraph_uint8_t out[16],
+                          const cgraph_uint8_t rk[176]) {
+  cgraph_uint8_t s[16];
+  cgraph_size_t round, i;
+  cgraph_memcpy(s, in, 16);
+  /** AddRoundKey(K10) -> 9 x (InvShiftRows, InvSubBytes, AddRoundKey,
+   *  InvMixColumns) -> InvShiftRows, InvSubBytes, AddRoundKey(K0) */
+  for (i = 0; i < 16; i++) {
+    s[i] ^= rk[160 + i];
+  }
+  for (round = 9; round >= 1; round--) {
+    __aes_ishiftrows(s);
+    __aes_subbytes(s, aes_sT);
+    for (i = 0; i < 16; i++) {
+      s[i] ^= rk[16 * round + i];
+    }
+    __aes_imixcolumns(s);
+  }
+  __aes_ishiftrows(s);
+  __aes_subbytes(s, aes_sT);
+  for (i = 0; i < 16; i++) {
+    s[i] ^= rk[i];
+  }
+  cgraph_memcpy(out, s, 16);
+}
+
+cgraph_hash128_t cgraph_encrypt_aes(const cgraph_uint8_t *data,
+                                    const cgraph_size_t len) {
+  cgraph_hash128_t res;
+  cgraph_uint8_t rk[176];
+  cgraph_size_t off;
+  HASH_INIT(res);
+  __aes_keyexpand128(__aes_key__, rk);
+  for (off = 0; off < len; off += 16) {
+    cgraph_uint8_t block[16] = {0};
+    cgraph_memcpy(block, data + off, CGRAPH_MIN(len - off, 16));
+    __aes_encrypt(block, block, rk);
+    __hash_xor128(&res, block);
+  }
+
+  return res;
+}
+
+cgraph_hash128_t cgraph_decrypt_aes(const cgraph_uint8_t *data,
+                                    const cgraph_size_t len) {
+  cgraph_hash128_t res;
+  cgraph_uint8_t rk[176];
+  cgraph_size_t off;
+  HASH_INIT(res);
+  __aes_keyexpand128(__aes_key__, rk);
+  for (off = 0; off < len; off += 16) {
+    cgraph_uint8_t block[16] = {0};
+    cgraph_memcpy(block, data + off, CGRAPH_MIN(len - off, 16));
+    __aes_decrypt(block, block, rk);
+    __hash_xor128(&res, block);
+  }
+
+  return res;
+}
+
+/* ============================== MD5 ============================== */
+
+static const cgraph_uint32_t __md5_s[64] = {
+    7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22, 7, 12, 17, 22,
+    5, 9,  14, 20, 5, 9,  14, 20, 5, 9,  14, 20, 5, 9,  14, 20,
+    4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23, 4, 11, 16, 23,
+    6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21, 6, 10, 15, 21};
+
+static const cgraph_uint32_t __md5_k[64] = {
+    0xd76aa478, 0xe8c7b756, 0x242070db, 0xc1bdceee, 0xf57c0faf, 0x4787c62a,
+    0xa8304613, 0xfd469501, 0x698098d8, 0x8b44f7af, 0xffff5bb1, 0x895cd7be,
+    0x6b901122, 0xfd987193, 0xa679438e, 0x49b40821, 0xf61e2562, 0xc040b340,
+    0x265e5a51, 0xe9b6c7aa, 0xd62f105d, 0x02441453, 0xd8a1e681, 0xe7d3fbc8,
+    0x21e1cde6, 0xc33707d6, 0xf4d50d87, 0x455a14ed, 0xa9e3e905, 0xfcefa3f8,
+    0x676f02d9, 0x8d2a4c8a, 0xfffa3942, 0x8771f681, 0x6d9d6122, 0xfde5380c,
+    0xa4beea44, 0x4bdecfa9, 0xf6bb4b60, 0xbebfbc70, 0x289b7ec6, 0xeaa127fa,
+    0xd4ef3085, 0x04881d05, 0xd9d4d039, 0xe6db99e5, 0x1fa27cf8, 0xc4ac5665,
+    0xf4292244, 0x432aff97, 0xab9423a7, 0xfc93a039, 0x655b59c3, 0x8f0ccc92,
+    0xffeff47d, 0x85845dd1, 0x6fa87e4f, 0xfe2ce6e0, 0xa3014314, 0x4e0811a1,
+    0xf7537e82, 0xbd3af235, 0x2ad7d2bb, 0xeb86d391};
+
+#define MD5_ROTL(v, n) (((v) << (n)) | ((v) >> (32 - (n))))
+
+static void __md5_block(cgraph_uint32_t state[4],
+                        const cgraph_uint8_t block[64]) {
+  cgraph_uint32_t a = state[0], b = state[1], c = state[2], d = state[3];
+  cgraph_uint32_t m[16];
+  cgraph_size_t i;
+  for (i = 0; i < 16; i++) {
+    m[i] = __hash_ld32(block + 4 * i);
+  }
+  for (i = 0; i < 64; i++) {
+    cgraph_uint32_t f, g;
+    switch (i >> 4) {
+      case 0:
+        f = (b & c) | (~b & d);
+        g = i;
+        break;
+      case 1:
+        f = (d & b) | (~d & c);
+        g = (5 * i + 1) % 16;
+        break;
+      case 2:
+        f = b ^ c ^ d;
+        g = (3 * i + 5) % 16;
+        break;
+      default:
+        f = c ^ (b | ~d);
+        g = (7 * i) % 16;
+        break;
+    }
+    {
+      const cgraph_uint32_t tmp = d;
+      d = c;
+      c = b;
+      b = b + MD5_ROTL(a + f + __md5_k[i] + m[g], __md5_s[i]);
+      a = tmp;
+    }
+  }
+  state[0] += a;
+  state[1] += b;
+  state[2] += c;
+  state[3] += d;
+}
+
 cgraph_hash128_t cgraph_encrypt_md5(const cgraph_uint8_t *data,
                                     const cgraph_size_t len) {
   cgraph_hash128_t res;
+  cgraph_uint32_t state[4] = {0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476};
+  cgraph_uint64_t bits = (cgraph_uint64_t)len * 8;
+  cgraph_size_t off = 0, tail_len;
+  cgraph_uint8_t tail[128];
+  for (; off + 64 <= len; off += 64) {
+    __md5_block(state, data + off);
+  }
+  tail_len = len - off;
+  cgraph_memcpy(tail, data + off, tail_len);
+  tail[tail_len] = 0x80;
+  tail_len += 1;
+  if (56 < tail_len) {
+    cgraph_memset(tail + tail_len, 0, 64 - tail_len);
+    __md5_block(state, tail);
+    tail_len = 0;
+  }
+  cgraph_memset(tail + tail_len, 0, 56 - tail_len);
+  tail[56] = (cgraph_uint8_t)bits;
+  tail[57] = (cgraph_uint8_t)(bits >> 8);
+  tail[58] = (cgraph_uint8_t)(bits >> 16);
+  tail[59] = (cgraph_uint8_t)(bits >> 24);
+  tail[60] = (cgraph_uint8_t)(bits >> 32);
+  tail[61] = (cgraph_uint8_t)(bits >> 40);
+  tail[62] = (cgraph_uint8_t)(bits >> 48);
+  tail[63] = (cgraph_uint8_t)(bits >> 56);
+  __md5_block(state, tail);
   HASH_INIT(res);
+  res.data[0] = state[0];
+  res.data[1] = state[1];
+  res.data[2] = state[2];
+  res.data[3] = state[3];
 
   return res;
 }
 
+/** MD5 has no inverse: the decrypt entry mirrors the digest */
 cgraph_hash128_t cgraph_decrypt_md5(const cgraph_uint8_t *data,
                                     const cgraph_size_t len) {
-  cgraph_hash128_t res;
-  HASH_INIT(res);
-
-  return res;
+  return cgraph_encrypt_md5(data, len);
 }
 
-/** SM2 algorithm */
+/* ============================== SM3 (SM2 hash) ============================ */
+
+static cgraph_uint32_t __sm3_rotl(cgraph_uint32_t v, const cgraph_size_t n) {
+  return (v << n) | (v >> (32 - n));
+}
+
+static cgraph_uint32_t __sm3_p0(cgraph_uint32_t v) {
+  return v ^ __sm3_rotl(v, 9) ^ __sm3_rotl(v, 17);
+}
+
+static cgraph_uint32_t __sm3_p1(cgraph_uint32_t v) {
+  return v ^ __sm3_rotl(v, 15) ^ __sm3_rotl(v, 23);
+}
+
+static void __sm3_block(cgraph_uint32_t v[8], const cgraph_uint8_t block[64]) {
+  cgraph_uint32_t w[68], wp[64];
+  cgraph_uint32_t a = v[0], b = v[1], c = v[2], d = v[3], e = v[4], f = v[5],
+                  g = v[6], h = v[7];
+  cgraph_size_t j;
+  for (j = 0; j < 16; j++) {
+    w[j] = __hash_bd32(block + 4 * j);
+  }
+  for (j = 16; j < 68; j++) {
+    w[j] = __sm3_p1(w[j - 16] ^ w[j - 9] ^ __sm3_rotl(w[j - 3], 15)) ^
+           __sm3_rotl(w[j - 13], 7) ^ w[j - 6];
+  }
+  for (j = 0; j < 64; j++) {
+    wp[j] = w[j] ^ w[j + 4];
+  }
+  for (j = 0; j < 64; j++) {
+    const cgraph_uint32_t t = (j < 16) ? (0x79cc4519U) : (0x7a879d8aU);
+    const cgraph_uint32_t ss1 =
+        __sm3_rotl(__sm3_rotl(a, 12) + e + __sm3_rotl(t, j % 32), 7);
+    const cgraph_uint32_t ss2 = ss1 ^ __sm3_rotl(a, 12);
+    const cgraph_uint32_t ff =
+        (j < 16) ? (a ^ b ^ c) : ((a & b) | (a & c) | (b & c));
+    const cgraph_uint32_t gg =
+        (j < 16) ? (e ^ f ^ g) : ((e & f) | (~e & g));
+    const cgraph_uint32_t tt1 = ff + d + ss2 + wp[j];
+    const cgraph_uint32_t tt2 = gg + h + ss1 + w[j];
+    d = c;
+    c = __sm3_rotl(b, 9);
+    b = a;
+    a = tt1;
+    h = g;
+    g = __sm3_rotl(f, 19);
+    f = e;
+    e = __sm3_p0(tt2);
+  }
+  v[0] ^= a;
+  v[1] ^= b;
+  v[2] ^= c;
+  v[3] ^= d;
+  v[4] ^= e;
+  v[5] ^= f;
+  v[6] ^= g;
+  v[7] ^= h;
+}
+
 cgraph_hash128_t cgraph_encrypt_sm2(const cgraph_uint8_t *data,
                                     const cgraph_size_t len) {
+  /** SM2 uses the SM3 digest; expose its first 128 bits here */
   cgraph_hash128_t res;
+  cgraph_uint32_t v[8] = {0x7380166f, 0x4914b2b9, 0x172442d7, 0xda8a0600,
+                          0xa96f30bc, 0x163138aa, 0xe38dee4d, 0xb0fb0e4e};
+  cgraph_uint64_t bits = (cgraph_uint64_t)len * 8;
+  cgraph_size_t off = 0, tail_len;
+  cgraph_uint8_t tail[128];
+  for (; off + 64 <= len; off += 64) {
+    __sm3_block(v, data + off);
+  }
+  tail_len = len - off;
+  cgraph_memcpy(tail, data + off, tail_len);
+  tail[tail_len] = 0x80;
+  tail_len += 1;
+  if (56 < tail_len) {
+    cgraph_memset(tail + tail_len, 0, 64 - tail_len);
+    __sm3_block(v, tail);
+    tail_len = 0;
+  }
+  cgraph_memset(tail + tail_len, 0, 56 - tail_len);
+  tail[56] = (cgraph_uint8_t)(bits >> 56);
+  tail[57] = (cgraph_uint8_t)(bits >> 48);
+  tail[58] = (cgraph_uint8_t)(bits >> 40);
+  tail[59] = (cgraph_uint8_t)(bits >> 32);
+  tail[60] = (cgraph_uint8_t)(bits >> 24);
+  tail[61] = (cgraph_uint8_t)(bits >> 16);
+  tail[62] = (cgraph_uint8_t)(bits >> 8);
+  tail[63] = (cgraph_uint8_t)bits;
+  __sm3_block(v, tail);
   HASH_INIT(res);
+  res.data[0] = v[0];
+  res.data[1] = v[1];
+  res.data[2] = v[2];
+  res.data[3] = v[3];
 
   return res;
 }
 
+/** SM2 has no symmetric inverse: the decrypt entry mirrors the digest */
 cgraph_hash128_t cgraph_decrypt_sm2(const cgraph_uint8_t *data,
                                     const cgraph_size_t len) {
-  cgraph_hash128_t res;
-  HASH_INIT(res);
-
-  return res;
+  return cgraph_encrypt_sm2(data, len);
 }
 
 /** SM4 algorithm */
@@ -259,22 +954,6 @@ static const cgraph_uint32_t sm4_ck[32] = {
     0xf8ff060d, 0x141b2229, 0x30373e45, 0x4c535a61, 0x686f767d, 0x848b9299,
     0xa0a7aeb5, 0xbcc3cad1, 0xd8dfe6ed, 0xf4fb0209, 0x10171e25, 0x2c333a41,
     0x484f565d, 0x646b7279};
-
-cgraph_hash128_t cgraph_encrypt_sm4(const cgraph_uint8_t *data,
-                                    const cgraph_size_t len) {
-  cgraph_hash128_t res;
-  HASH_INIT(res);
-
-  return res;
-}
-
-cgraph_hash128_t cgraph_decrypt_sm4(const cgraph_uint8_t *data,
-                                    const cgraph_size_t len) {
-  cgraph_hash128_t res;
-  HASH_INIT(res);
-
-  return res;
-}
 
 #ifdef ARRAY_SIZE
 #undef ARRAY_SIZE

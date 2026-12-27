@@ -1,22 +1,27 @@
 #include "template_struct.ct"
 
+cgraph_size_t FUNCTION(NAME, size_ijk)(const TYPE *cthis);
+
 TYPE *FUNCTION(NAME, create)(const cgraph_type_t type,
                              const cgraph_size_t index_i,
                              const cgraph_size_t index_j,
                              const cgraph_size_t index_k) {
   cgraph_size_t size = index_i * index_j * index_k;
   TYPE *cthis = FUNCTION(NAME, calloc)(type, size);
-  if (NULL != cthis) {
-    MATRIX3D_INDEX_SET(cthis, index_i, index_j, index_k);
-    cthis->len = size;
+  if (NULL == cthis) {
+    return cthis;
   }
+  MATRIX3D_INDEX_SET(cthis, index_i, index_j, index_k);
+  cthis->len = size;
 
   return cthis;
 }
 
 TYPE *FUNCTION(NAME, retype)(TYPE *cthis, const cgraph_type_t type) {
+  cgraph_bool_t error = CGRAPH_FALSE;
+
   return FUNCTION(NAME, realloc)(cthis, type, CGRAPH_SIZE(cthis),
-                                 CGRAPH_SIZE(cthis), NULL);
+                                 CGRAPH_SIZE(cthis), &error);
 }
 
 TYPE *FUNCTION(NAME, resize)(TYPE *cthis, const cgraph_type_t type,
@@ -27,10 +32,11 @@ TYPE *FUNCTION(NAME, resize)(TYPE *cthis, const cgraph_type_t type,
   cgraph_size_t new_size = index_i * index_j * index_k;
   cgraph_bool_t error = CGRAPH_FALSE;
   cthis = FUNCTION(NAME, realloc)(cthis, type, old_size, new_size, &error);
-  if (CGRAPH_FALSE == error) {
-    MATRIX3D_INDEX_SET(cthis, index_i, index_j, index_k);
-    cthis->len = new_size;
+  if (CGRAPH_FALSE != error) {
+    return cthis;
   }
+  MATRIX3D_INDEX_SET(cthis, index_i, index_j, index_k);
+  cthis->len = new_size;
 
   return cthis;
 }
@@ -64,102 +70,200 @@ __INLINE__ cgraph_size_t FUNCTION(NAME, size_ijk)(const TYPE *cthis) {
 }
 
 __INLINE__ cgraph_bool_t FUNCTION(NAME, isempty)(const TYPE *cthis) {
-  cgraph_bool_t res = CGRAPH_TRUE;
-  if (NULL != cthis) {
-    res = (0 == MATRIX3D_INDEX_I(cthis)) || (0 == MATRIX3D_INDEX_J(cthis)) ||
-          (0 == MATRIX3D_INDEX_K(cthis));
+  if (NULL == cthis) {
+    return CGRAPH_TRUE;
   }
 
-  return res;
+  return (0 == MATRIX3D_INDEX_I(cthis)) || (0 == MATRIX3D_INDEX_J(cthis)) ||
+         (0 == MATRIX3D_INDEX_K(cthis));
 }
 
 __INLINE__ cgraph_bool_t FUNCTION(NAME, isnumber)(const TYPE *cthis) {
-  cgraph_bool_t res = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    res = (1 == MATRIX3D_INDEX_I(cthis)) && (1 == MATRIX3D_INDEX_J(cthis)) &&
-          (1 == MATRIX3D_INDEX_K(cthis));
+  if (NULL == cthis) {
+    return CGRAPH_FALSE;
   }
 
-  return res;
+  return (1 == MATRIX3D_INDEX_I(cthis)) && (1 == MATRIX3D_INDEX_J(cthis)) &&
+         (1 == MATRIX3D_INDEX_K(cthis));
 }
 
 __INLINE__ cgraph_bool_t FUNCTION(NAME, issquare)(const TYPE *cthis) {
-  cgraph_bool_t res = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    res = (MATRIX3D_INDEX_I(cthis) == MATRIX3D_INDEX_J(cthis)) &&
-          (MATRIX3D_INDEX_I(cthis) == MATRIX3D_INDEX_K(cthis)) &&
-          (1 < MATRIX3D_INDEX_I(cthis));
+  if (NULL == cthis) {
+    return CGRAPH_FALSE;
   }
 
-  return res;
+  return (MATRIX3D_INDEX_I(cthis) == MATRIX3D_INDEX_J(cthis)) &&
+         (MATRIX3D_INDEX_I(cthis) == MATRIX3D_INDEX_K(cthis)) &&
+         (1 < MATRIX3D_INDEX_I(cthis));
 }
 
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_i)(const TYPE *cthis) {
-  cgraph_bool_t res = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    res = (1 == MATRIX3D_INDEX_J(cthis)) && (1 == MATRIX3D_INDEX_K(cthis)) &&
-          (1 < MATRIX3D_INDEX_I(cthis));
+  if (NULL == cthis) {
+    return CGRAPH_FALSE;
   }
 
-  return res;
+  return (1 == MATRIX3D_INDEX_J(cthis)) && (1 == MATRIX3D_INDEX_K(cthis)) &&
+         (1 < MATRIX3D_INDEX_I(cthis));
 }
 
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_j)(const TYPE *cthis) {
-  cgraph_bool_t res = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    res = (1 == MATRIX3D_INDEX_I(cthis)) &&
-          (1 == MATRIX3D_INDEX_K(cthis) && (1 < MATRIX3D_INDEX_J(cthis)));
+  if (NULL == cthis) {
+    return CGRAPH_FALSE;
   }
 
-  return res;
+  return (1 == MATRIX3D_INDEX_I(cthis)) &&
+         (1 == MATRIX3D_INDEX_K(cthis) && (1 < MATRIX3D_INDEX_J(cthis)));
 }
 
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_k)(const TYPE *cthis) {
-  cgraph_bool_t res = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    res = (1 == MATRIX3D_INDEX_I(cthis)) && (1 == MATRIX3D_INDEX_J(cthis)) &&
-          (1 < MATRIX3D_INDEX_K(cthis));
+  if (NULL == cthis) {
+    return CGRAPH_FALSE;
   }
 
-  return res;
+  return (1 == MATRIX3D_INDEX_I(cthis)) && (1 == MATRIX3D_INDEX_J(cthis)) &&
+         (1 < MATRIX3D_INDEX_K(cthis));
 }
 
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_ij)(const TYPE *cthis) {
-  cgraph_bool_t res = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    res = (1 == MATRIX3D_INDEX_K(cthis)) && (1 < MATRIX3D_INDEX_I(cthis)) &&
-          (1 < MATRIX3D_INDEX_J(cthis));
+  if (NULL == cthis) {
+    return CGRAPH_FALSE;
   }
 
-  return res;
+  return (1 == MATRIX3D_INDEX_K(cthis)) && (1 < MATRIX3D_INDEX_I(cthis)) &&
+         (1 < MATRIX3D_INDEX_J(cthis));
 }
 
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_ik)(const TYPE *cthis) {
-  cgraph_bool_t res = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    res = (1 == MATRIX3D_INDEX_J(cthis)) && (1 < MATRIX3D_INDEX_I(cthis)) &&
-          (1 < MATRIX3D_INDEX_K(cthis));
+  if (NULL == cthis) {
+    return CGRAPH_FALSE;
   }
 
-  return res;
+  return (1 == MATRIX3D_INDEX_J(cthis)) && (1 < MATRIX3D_INDEX_I(cthis)) &&
+         (1 < MATRIX3D_INDEX_K(cthis));
 }
 
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_jk)(const TYPE *cthis) {
-  cgraph_bool_t res = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    res = (1 == MATRIX3D_INDEX_I(cthis)) && (1 < MATRIX3D_INDEX_J(cthis)) &&
-          (1 < MATRIX3D_INDEX_K(cthis));
+  if (NULL == cthis) {
+    return CGRAPH_FALSE;
   }
 
-  return res;
+  return (1 == MATRIX3D_INDEX_I(cthis)) && (1 < MATRIX3D_INDEX_J(cthis)) &&
+         (1 < MATRIX3D_INDEX_K(cthis));
 }
 
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d)(const TYPE *cthis) {
-  cgraph_bool_t res = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    res = (1 < MATRIX3D_INDEX_I(cthis)) && (1 < MATRIX3D_INDEX_J(cthis)) &&
-          (1 < MATRIX3D_INDEX_K(cthis));
+  if (NULL == cthis) {
+    return CGRAPH_FALSE;
   }
 
-  return res;
+  return (1 < MATRIX3D_INDEX_I(cthis)) && (1 < MATRIX3D_INDEX_J(cthis)) &&
+         (1 < MATRIX3D_INDEX_K(cthis));
+}
+
+/** element-wise arithmetic preserving the 3-d matrix shape */
+TYPE *FUNCTION(NAME, add)(const TYPE *x, const TYPE *y, TYPE *z) {
+  cgraph_size_t len;
+  cgraph_bool_t error;
+  cgraph_type_t type;
+  cgraph_size_t z_size;
+  if ((NULL == x) || (NULL == y) ||
+      (CGRAPH_DTYPE_TYPE(x) != CGRAPH_DTYPE_TYPE(y))) {
+    return z;
+  }
+  len = CGRAPH_MIN(x->len, y->len);
+  error = CGRAPH_FALSE;
+  type = CGRAPH_DTYPE_TYPE(x);
+  z_size = CGRAPH_SIZE(z);
+  z = FUNCTION(NAME, realloc)(z, type, z_size, len, &error);
+  if (CGRAPH_FALSE != error) {
+    return z;
+  }
+  MATRIX3D_INDEX_SET(z, MATRIX3D_INDEX_I(x), MATRIX3D_INDEX_J(x),
+                     MATRIX3D_INDEX_K(x));
+  z->len = len;
+  OBJECT(type, for3v)
+  (x->data, y->data, z->data, len, OBJECT(type, add));
+
+  return z;
+}
+
+/** element-wise arithmetic preserving the 3-d matrix shape */
+TYPE *FUNCTION(NAME, sub)(const TYPE *x, const TYPE *y, TYPE *z) {
+  cgraph_size_t len;
+  cgraph_bool_t error;
+  cgraph_type_t type;
+  cgraph_size_t z_size;
+  if ((NULL == x) || (NULL == y) ||
+      (CGRAPH_DTYPE_TYPE(x) != CGRAPH_DTYPE_TYPE(y))) {
+    return z;
+  }
+  len = CGRAPH_MIN(x->len, y->len);
+  error = CGRAPH_FALSE;
+  type = CGRAPH_DTYPE_TYPE(x);
+  z_size = CGRAPH_SIZE(z);
+  z = FUNCTION(NAME, realloc)(z, type, z_size, len, &error);
+  if (CGRAPH_FALSE != error) {
+    return z;
+  }
+  MATRIX3D_INDEX_SET(z, MATRIX3D_INDEX_I(x), MATRIX3D_INDEX_J(x),
+                     MATRIX3D_INDEX_K(x));
+  z->len = len;
+  OBJECT(type, for3v)
+  (x->data, y->data, z->data, len, OBJECT(type, sub));
+
+  return z;
+}
+
+/** element-wise arithmetic preserving the 3-d matrix shape */
+TYPE *FUNCTION(NAME, mul)(const TYPE *x, const TYPE *y, TYPE *z) {
+  cgraph_size_t len;
+  cgraph_bool_t error;
+  cgraph_type_t type;
+  cgraph_size_t z_size;
+  if ((NULL == x) || (NULL == y) ||
+      (CGRAPH_DTYPE_TYPE(x) != CGRAPH_DTYPE_TYPE(y))) {
+    return z;
+  }
+  len = CGRAPH_MIN(x->len, y->len);
+  error = CGRAPH_FALSE;
+  type = CGRAPH_DTYPE_TYPE(x);
+  z_size = CGRAPH_SIZE(z);
+  z = FUNCTION(NAME, realloc)(z, type, z_size, len, &error);
+  if (CGRAPH_FALSE != error) {
+    return z;
+  }
+  MATRIX3D_INDEX_SET(z, MATRIX3D_INDEX_I(x), MATRIX3D_INDEX_J(x),
+                     MATRIX3D_INDEX_K(x));
+  z->len = len;
+  OBJECT(type, for3v)
+  (x->data, y->data, z->data, len, OBJECT(type, mul));
+
+  return z;
+}
+
+/** element-wise arithmetic preserving the 3-d matrix shape */
+TYPE *FUNCTION(NAME, div)(const TYPE *x, const TYPE *y, TYPE *z) {
+  cgraph_size_t len;
+  cgraph_bool_t error;
+  cgraph_type_t type;
+  cgraph_size_t z_size;
+  if ((NULL == x) || (NULL == y) ||
+      (CGRAPH_DTYPE_TYPE(x) != CGRAPH_DTYPE_TYPE(y))) {
+    return z;
+  }
+  len = CGRAPH_MIN(x->len, y->len);
+  error = CGRAPH_FALSE;
+  type = CGRAPH_DTYPE_TYPE(x);
+  z_size = CGRAPH_SIZE(z);
+  z = FUNCTION(NAME, realloc)(z, type, z_size, len, &error);
+  if (CGRAPH_FALSE != error) {
+    return z;
+  }
+  MATRIX3D_INDEX_SET(z, MATRIX3D_INDEX_I(x), MATRIX3D_INDEX_J(x),
+                     MATRIX3D_INDEX_K(x));
+  z->len = len;
+  OBJECT(type, for3v)
+  (x->data, y->data, z->data, len, OBJECT(type, div));
+
+  return z;
 }

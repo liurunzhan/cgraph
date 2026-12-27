@@ -8,6 +8,7 @@
 int main(int argc, char *argv[]) {
   CGRAPH_ASSERT_BEGIN("vector");
   TYPE *vector = FUNCTION(NAME, calloc)(CGRAPH_INT8_T, 16);
+
   (void)argc;
   (void)argv;
 
@@ -22,5 +23,8 @@ int main(int argc, char *argv[]) {
     FUNCTION(NAME, details)();
   }
 
+  /** the vector fixture has been released: everything must balance to zero */
+  CGRAPH_ASSERT_MEMBASE();
+  CGRAPH_ASSERT_MEMORY();
   return CGRAPH_ASSERT_SUMMARY();
 }

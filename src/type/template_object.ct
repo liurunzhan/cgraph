@@ -22,19 +22,20 @@ __INLINE__ static void *FUNCTION(NAME, _update)(void *cthis,
                                                 const cgraph_size_t len,
                                                 const cgraph_size_t size) {
   TYPE *_cthis = (TYPE *)cthis;
-  if (NULL != _cthis) {
+  if (NULL == _cthis) {
+    return _cthis;
+  }
 #if defined(TYPE_OBJECT) || defined(TYPE_MOBJECT) || defined(TYPE_M3OBJECT) || \
     defined(TYPE_POBJECT)
-    CGRAPH_DTYPE_TYPE(_cthis) = type;
-    CGRAPH_DTYPE_ACCESS(_cthis) = CGRAPH_TRUE;
-    CGRAPH_DTYPE_HASH(_cthis) = CGRAPH_FALSE;
+  CGRAPH_DTYPE_TYPE(_cthis) = type;
+  CGRAPH_DTYPE_ACCESS(_cthis) = CGRAPH_TRUE;
+  CGRAPH_DTYPE_HASH(_cthis) = CGRAPH_FALSE;
 #elif defined(TYPE_HOBJECT) || defined(TYPE_GOBJECT)
-    CGRAPH_DTYPE_KTYPE(_cthis) = type;
-    CGRAPH_DTYPE_KACCESS(_cthis) = CGRAPH_TRUE;
-    CGRAPH_DTYPE_KHASH(_cthis) = CGRAPH_FALSE;
-    CGRAPH_DTYPE_VACCESS(_cthis) = CGRAPH_TRUE;
+  CGRAPH_DTYPE_KTYPE(_cthis) = type;
+  CGRAPH_DTYPE_KACCESS(_cthis) = CGRAPH_TRUE;
+  CGRAPH_DTYPE_KHASH(_cthis) = CGRAPH_FALSE;
+  CGRAPH_DTYPE_VACCESS(_cthis) = CGRAPH_TRUE;
 #endif
-  }
 
   return _cthis;
 }
@@ -46,11 +47,13 @@ __INLINE__ DATA_TYPE *FUNCTION(NAME, data)(const TYPE *cthis) {
 __INLINE__ cgraph_size_t FUNCTION(NAME, len)(const TYPE *cthis) {
   TYPE *_cthis = (TYPE *)cthis;
   cgraph_size_t _len = 0;
-  if (NULL != _cthis) {
-    cgraph_type_t _type = CGRAPH_DTYPE_TYPE(_cthis);
-    /** _len = (ID == _type ? 1 : OBJECT(_type, len)(_cthis->data)); */
-    _len = OBJECT(_type, len)(_cthis->data);
+  cgraph_type_t _type;
+  if (NULL == _cthis) {
+    return _len;
   }
+  _type = CGRAPH_DTYPE_TYPE(_cthis);
+  /** _len = (ID == _type ? 1 : OBJECT(_type, len)(_cthis->data)); */
+  _len = OBJECT(_type, len)(_cthis->data);
 
   return _len;
 }
@@ -58,11 +61,13 @@ __INLINE__ cgraph_size_t FUNCTION(NAME, len)(const TYPE *cthis) {
 __INLINE__ cgraph_size_t FUNCTION(NAME, size)(const TYPE *cthis) {
   TYPE *_cthis = (TYPE *)cthis;
   cgraph_size_t _size = 0;
-  if (NULL != _cthis) {
-    cgraph_type_t _type = CGRAPH_DTYPE_TYPE(_cthis);
-    /** _size = (ID == _type ? 1 : OBJECT(_type, size)(_cthis->data)); */
-    _size = OBJECT(_type, size)(_cthis->data);
+  cgraph_type_t _type;
+  if (NULL == _cthis) {
+    return _size;
   }
+  _type = CGRAPH_DTYPE_TYPE(_cthis);
+  /** _size = (ID == _type ? 1 : OBJECT(_type, size)(_cthis->data)); */
+  _size = OBJECT(_type, size)(_cthis->data);
 
   return _size;
 }
@@ -75,14 +80,18 @@ __INLINE__ cgraph_size_t FUNCTION(NAME, msize)(const cgraph_type_t type,
 TYPE *FUNCTION(NAME, calloc)(const cgraph_type_t type,
                              const cgraph_size_t size) {
   TYPE *cthis = cgraph_calloc(FUNCTION(NAME, tsize)());
-  if ((NULL != cthis) && (ID != type)) {
-    cthis->data = OBJECT(type, calloc)(type, size);
-    if (NULL != cthis->data) {
-      cthis = FUNCTION(NAME, _update)(cthis, type, -1, size);
-    } else {
-      cgraph_free(cthis);
-    }
+  if ((NULL == cthis) || (ID == type)) {
+    return cthis;
   }
+  cthis->data = OBJECT(type, calloc)(type, size);
+  if (NULL == cthis->data) {
+    goto fail;
+  }
+  cthis = FUNCTION(NAME, _update)(cthis, type, -1, size);
+
+  return cthis;
+fail:
+  cgraph_free(cthis);
 
   return cthis;
 }
@@ -93,16 +102,17 @@ TYPE *FUNCTION(NAME, realloc)(TYPE *cthis, const cgraph_type_t type,
   TYPE *_cthis = (TYPE *)cthis;
   cgraph_type_t _type = type;
   cgraph_size_t _size = 0;
-  if (NULL != _cthis) {
+  if (NULL == _cthis) {
+    _cthis = cgraph_calloc(FUNCTION(NAME, tsize)());
+  } else {
     _type = CGRAPH_DTYPE_TYPE(_cthis);
     _size = FUNCTION(NAME, size)(_cthis);
-  } else {
-    _cthis = cgraph_calloc(FUNCTION(NAME, tsize)());
   }
-  if (NULL != _cthis) {
-    _cthis->data =
-        OBJECT(_type, realloc)(_cthis->data, _type, _size, new_size, error);
+  if (NULL == _cthis) {
+    return _cthis;
   }
+  _cthis->data =
+      OBJECT(_type, realloc)(_cthis->data, _type, _size, new_size, error);
 
   return _cthis;
 }
@@ -110,60 +120,184 @@ TYPE *FUNCTION(NAME, realloc)(TYPE *cthis, const cgraph_type_t type,
 TYPE *FUNCTION(NAME, copy)(const TYPE *cthis, const cgraph_size_t size) {
   TYPE *_cthis = (TYPE *)cthis;
   TYPE *_object = NULL;
-  if (NULL != _cthis) {
-    cgraph_type_t _type = CGRAPH_DTYPE_TYPE(_cthis);
-    cgraph_size_t _old_size = OBJECT(_type, len)(_cthis->data);
-    cgraph_size_t _size = _old_size > size ? size : _old_size;
-    _object = (TYPE *)FUNCTION(NAME, calloc)(_type, _size);
-    if (NULL != _object) {
-      cgraph_memcpy(_object, _cthis, COPY_SIZE);
-      cgraph_memcpy(_object->data, _cthis->data,
-                    OBJECT(_type, msize)(_type, _size));
-      OBJECT(_type, update)
-      (_object->data, _type, -1, -1);
-    }
+  cgraph_type_t _type;
+  cgraph_size_t _old_size, _size;
+  if (NULL == _cthis) {
+    return _object;
   }
+  _type = CGRAPH_DTYPE_TYPE(_cthis);
+  _old_size = OBJECT(_type, len)(_cthis->data);
+  _size = _old_size > size ? size : _old_size;
+  _object = (TYPE *)FUNCTION(NAME, calloc)(_type, _size);
+  if (NULL == _object) {
+    return _object;
+  }
+  cgraph_memcpy(_object, _cthis, COPY_SIZE);
+  cgraph_memcpy(_object->data, _cthis->data,
+                OBJECT(_type, msize)(_type, _size));
+  OBJECT(_type, update)
+  (_object->data, _type, -1, -1);
 
   return _object;
 }
 
 void FUNCTION(NAME, free)(TYPE *cthis) {
   TYPE *_cthis = (TYPE *)cthis;
-  if (NULL != _cthis) {
-    cgraph_type_t _type = CGRAPH_DTYPE_TYPE(_cthis);
-    OBJECT(_type, free)
-    (_cthis->data);
-    cgraph_free(_cthis);
+  cgraph_type_t _type;
+  if (NULL == _cthis) {
+    return;
   }
+  _type = CGRAPH_DTYPE_TYPE(_cthis);
+  OBJECT(_type, free)
+  (_cthis->data);
+  cgraph_free(_cthis);
+}
+
+/** value equality forwarded to the inner object */
+cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
+  cgraph_bool_t flag = CGRAPH_FALSE;
+  if ((NULL != x) && (NULL != y) &&
+      (CGRAPH_DTYPE_TYPE(x) == CGRAPH_DTYPE_TYPE(y))) {
+    cgraph_type_t type = CGRAPH_DTYPE_TYPE(x);
+    OBJECT(type, eq)
+    (x->data, y->data, &flag);
+  } else if ((NULL == x) && (NULL == y)) {
+    flag = CGRAPH_TRUE;
+  }
+
+  return flag;
+}
+
+/** element-wise arithmetic forwarded to the inner object */
+TYPE *FUNCTION(NAME, add)(const TYPE *x, const TYPE *y, TYPE *z) {
+  cgraph_bool_t error;
+  cgraph_type_t type;
+  cgraph_size_t len, z_size;
+  if ((NULL == x) || (NULL == y) ||
+      (CGRAPH_DTYPE_TYPE(x) != CGRAPH_DTYPE_TYPE(y))) {
+    return z;
+  }
+  error = CGRAPH_FALSE;
+  type = CGRAPH_DTYPE_TYPE(x);
+  len = CGRAPH_MIN(FUNCTION(NAME, len)(x), FUNCTION(NAME, len)(y));
+  z_size = FUNCTION(NAME, size)(z);
+  z = FUNCTION(NAME, realloc)(z, type, z_size, len, &error);
+  if (CGRAPH_FALSE != error) {
+    return z;
+  }
+  OBJECT(type, for3v)
+  (x->data, y->data, z->data, len, OBJECT(type, add));
+
+  return z;
+}
+
+/** element-wise arithmetic forwarded to the inner object */
+TYPE *FUNCTION(NAME, sub)(const TYPE *x, const TYPE *y, TYPE *z) {
+  cgraph_bool_t error;
+  cgraph_type_t type;
+  cgraph_size_t len, z_size;
+  if ((NULL == x) || (NULL == y) ||
+      (CGRAPH_DTYPE_TYPE(x) != CGRAPH_DTYPE_TYPE(y))) {
+    return z;
+  }
+  error = CGRAPH_FALSE;
+  type = CGRAPH_DTYPE_TYPE(x);
+  len = CGRAPH_MIN(FUNCTION(NAME, len)(x), FUNCTION(NAME, len)(y));
+  z_size = FUNCTION(NAME, size)(z);
+  z = FUNCTION(NAME, realloc)(z, type, z_size, len, &error);
+  if (CGRAPH_FALSE != error) {
+    return z;
+  }
+  OBJECT(type, for3v)
+  (x->data, y->data, z->data, len, OBJECT(type, sub));
+
+  return z;
+}
+
+/** element-wise arithmetic forwarded to the inner object */
+TYPE *FUNCTION(NAME, mul)(const TYPE *x, const TYPE *y, TYPE *z) {
+  cgraph_bool_t error;
+  cgraph_type_t type;
+  cgraph_size_t len, z_size;
+  if ((NULL == x) || (NULL == y) ||
+      (CGRAPH_DTYPE_TYPE(x) != CGRAPH_DTYPE_TYPE(y))) {
+    return z;
+  }
+  error = CGRAPH_FALSE;
+  type = CGRAPH_DTYPE_TYPE(x);
+  len = CGRAPH_MIN(FUNCTION(NAME, len)(x), FUNCTION(NAME, len)(y));
+  z_size = FUNCTION(NAME, size)(z);
+  z = FUNCTION(NAME, realloc)(z, type, z_size, len, &error);
+  if (CGRAPH_FALSE != error) {
+    return z;
+  }
+  OBJECT(type, for3v)
+  (x->data, y->data, z->data, len, OBJECT(type, mul));
+
+  return z;
+}
+
+/** element-wise arithmetic forwarded to the inner object */
+TYPE *FUNCTION(NAME, div)(const TYPE *x, const TYPE *y, TYPE *z) {
+  cgraph_bool_t error;
+  cgraph_type_t type;
+  cgraph_size_t len, z_size;
+  if ((NULL == x) || (NULL == y) ||
+      (CGRAPH_DTYPE_TYPE(x) != CGRAPH_DTYPE_TYPE(y))) {
+    return z;
+  }
+  error = CGRAPH_FALSE;
+  type = CGRAPH_DTYPE_TYPE(x);
+  len = CGRAPH_MIN(FUNCTION(NAME, len)(x), FUNCTION(NAME, len)(y));
+  z_size = FUNCTION(NAME, size)(z);
+  z = FUNCTION(NAME, realloc)(z, type, z_size, len, &error);
+  if (CGRAPH_FALSE != error) {
+    return z;
+  }
+  OBJECT(type, for3v)
+  (x->data, y->data, z->data, len, OBJECT(type, div));
+
+  return z;
 }
 
 TYPE *FUNCTION(NAME, memcpy)(TYPE *x, const TYPE *y, const cgraph_size_t size) {
   TYPE *_x = (TYPE *)x, *_y = (TYPE *)y;
-  if (NULL != _x || NULL != _y) {
+  cgraph_type_t type;
+  cgraph_size_t len;
+  if ((NULL == _x) || (NULL == _y)) {
+    return _x;
   }
+  type = CGRAPH_DTYPE_TYPE(_y);
+  len = CGRAPH_MIN(CGRAPH_MIN(FUNCTION(NAME, len)(_x), FUNCTION(NAME, len)(_y)),
+                   size);
+  cgraph_memcpy(_x->data, _y->data, OBJECT(type, msize)(type, len));
 
   return _x;
 }
 
 cgraph_bool_t FUNCTION(NAME, check)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    cgraph_type_t type = CGRAPH_DTYPE_TYPE(cthis);
-    OBJECT(type, check)
-    (cthis->data, &flag);
+  cgraph_type_t type;
+  if (NULL == cthis) {
+    return flag;
   }
+  type = CGRAPH_DTYPE_TYPE(cthis);
+  OBJECT(type, check)
+  (cthis->data, &flag);
 
   return flag;
 }
 
 cgraph_size_t FUNCTION(NAME, hash)(const TYPE *cthis) {
   cgraph_size_t hash = USIZE_C(0);
-  if ((NULL != cthis) && (CGRAPH_TRUE == CGRAPH_DTYPE_CONST(cthis)) &&
-      (CGRAPH_TRUE == CGRAPH_DTYPE_HASH(cthis))) {
-    cgraph_type_t type = CGRAPH_DTYPE_TYPE(cthis);
-    OBJECT(type, hash)
-    (cthis->data, &hash);
+  cgraph_type_t type;
+  if ((NULL == cthis) || (CGRAPH_FALSE == CGRAPH_DTYPE_CONST(cthis)) ||
+      (CGRAPH_FALSE == CGRAPH_DTYPE_HASH(cthis))) {
+    return hash;
   }
+  type = CGRAPH_DTYPE_TYPE(cthis);
+  OBJECT(type, hash)
+  (cthis->data, &hash);
 
   return hash;
 }
@@ -188,84 +322,94 @@ TYPE *FUNCTION(NAME, chtype)(TYPE *cthis, const cgraph_type_t type,
                              const cgraph_size_t size) {
   cgraph_type_t _type = type;
   void *_data = NULL;
-  if (NULL != cthis) {
-    _type = CGRAPH_DTYPE_TYPE(cthis);
-  } else {
+  if (NULL == cthis) {
     cthis = cgraph_calloc(FUNCTION(NAME, tsize)());
+  } else {
+    _type = CGRAPH_DTYPE_TYPE(cthis);
   }
-  if (NULL != cthis) {
-    if (NULL == cthis->data) {
-      _data = OBJECT(_type, calloc)(_type, size);
-      if (NULL != _data) {
-        CGRAPH_DTYPE_TYPE(cthis) = _type;
-        cthis->data = _data;
-      }
+  if (NULL == cthis) {
+    return cthis;
+  }
+  if (NULL == cthis->data) {
+    _data = OBJECT(_type, calloc)(_type, size);
+    if (NULL != _data) {
+      CGRAPH_DTYPE_TYPE(cthis) = _type;
+      cthis->data = _data;
     }
-    if (NULL != cthis->data) {
-      if (_type != type) {
-        _data = OBJECT(_type, calloc)(_type, size);
-        if (NULL != _data) {
-          OBJECT(_type, free)(cthis->data);
-          CGRAPH_DTYPE_TYPE(cthis) = _type;
-          cthis->data = _data;
-        }
-      } else {
-        cgraph_bool_t error = CGRAPH_FALSE;
-        _data = OBJECT(_type, realloc)(_data, _type, 0, size, &error);
-        if (CGRAPH_FALSE == error) {
-          cthis->data = _data;
-        }
-      }
+  }
+  if (NULL == cthis->data) {
+    return cthis;
+  }
+  if (_type != type) {
+    _data = OBJECT(_type, calloc)(_type, size);
+    if (NULL == _data) {
+      return cthis;
     }
+    OBJECT(_type, free)(cthis->data);
+    CGRAPH_DTYPE_TYPE(cthis) = _type;
+    cthis->data = _data;
+  } else {
+    cgraph_bool_t error = CGRAPH_FALSE;
+    _data = OBJECT(_type, realloc)(_data, _type, 0, size, &error);
+    if (CGRAPH_FALSE != error) {
+      return cthis;
+    }
+    cthis->data = _data;
   }
 
   return cthis;
 }
 
 __INLINE__ TYPE *FUNCTION(NAME, setaccess)(TYPE *cthis) {
-  if (NULL != cthis) {
-    CGRAPH_DTYPE_ACCESS(cthis) = CGRAPH_TRUE;
+  if (NULL == cthis) {
+    return cthis;
   }
+  CGRAPH_DTYPE_ACCESS(cthis) = CGRAPH_TRUE;
 
   return cthis;
 }
 
 __INLINE__ TYPE *FUNCTION(NAME, unsetaccess)(TYPE *cthis) {
-  if (NULL != cthis) {
-    CGRAPH_DTYPE_ACCESS(cthis) = CGRAPH_FALSE;
+  if (NULL == cthis) {
+    return cthis;
   }
+  CGRAPH_DTYPE_ACCESS(cthis) = CGRAPH_FALSE;
 
   return cthis;
 }
 
 __INLINE__ TYPE *FUNCTION(NAME, setconst)(TYPE *cthis) {
-  if (NULL != cthis) {
-    CGRAPH_DTYPE_CONST(cthis) = CGRAPH_TRUE;
+  if (NULL == cthis) {
+    return cthis;
   }
+  CGRAPH_DTYPE_CONST(cthis) = CGRAPH_TRUE;
 
   return cthis;
 }
 
 __INLINE__ TYPE *FUNCTION(NAME, unsetconst)(TYPE *cthis) {
-  if (NULL != cthis) {
-    CGRAPH_DTYPE_CONST(cthis) = CGRAPH_FALSE;
+  if (NULL == cthis) {
+    return cthis;
   }
+  CGRAPH_DTYPE_CONST(cthis) = CGRAPH_FALSE;
 
   return cthis;
 }
 
 __INLINE__ TYPE *FUNCTION(NAME, sethash)(TYPE *cthis) {
-  if (NULL != cthis) {
-    CGRAPH_DTYPE_HASH(cthis) = CGRAPH_TRUE;
+  if (NULL == cthis) {
+    return cthis;
   }
+  CGRAPH_DTYPE_HASH(cthis) = CGRAPH_TRUE;
 
   return cthis;
 }
 
 __INLINE__ TYPE *FUNCTION(NAME, unsethash)(TYPE *cthis) {
-  if (NULL != cthis) {
-    CGRAPH_DTYPE_HASH(cthis) = CGRAPH_FALSE;
+  if (NULL == cthis) {
+    return cthis;
   }
+  CGRAPH_DTYPE_HASH(cthis) = CGRAPH_FALSE;
 
   return cthis;
 }

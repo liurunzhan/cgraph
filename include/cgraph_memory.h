@@ -30,6 +30,8 @@ extern "C" {
 extern void *cgraph_calloc(const cgraph_size_t size);
 extern void *cgraph_realloc(void *mem, const cgraph_size_t size1,
                             const cgraph_size_t size2, cgraph_bool_t *error);
+/** number of live allocations made through cgraph_calloc */
+extern cgraph_size_t cgraph_memory_count(void);
 extern void *cgraph_memset(void *mem, cgraph_uint_t ch, cgraph_size_t n);
 extern void *cgraph_memcpy(void *dest, const void *src, const cgraph_size_t n);
 extern void *cgraph_memscpy(void *dest, const void *src, const cgraph_size_t dn,

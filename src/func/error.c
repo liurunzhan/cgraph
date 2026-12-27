@@ -133,27 +133,29 @@ static FILE *cgraph_error_ptr = NULL;
 
 cgraph_bool_t cgraph_error_init(FILE *fp) {
   cgraph_bool_t res = CGRAPH_FALSE;
-  if (CGRAPH_ISFILE(fp)) {
-    cgraph_error_ptr = fp;
-    res = CGRAPH_TRUE;
+  if (CGRAPH_ISNFILE(fp)) {
+    return res;
   }
+  cgraph_error_ptr = fp;
+  res = CGRAPH_TRUE;
 
   return res;
 }
 
 cgraph_bool_t cgraph_error_init_by_file(const cgraph_char_t *file) {
   cgraph_bool_t res = CGRAPH_FALSE;
-  if (CGRAPH_ISSTR(file)) {
-    FILE *fp = fopen(file, "w");
-    if (NULL != fp) {
-      cgraph_error_ptr = fp;
-      res = CGRAPH_TRUE;
-    } else {
-      cgraph_error_ptr = stderr;
-    }
-  } else {
+  FILE *fp;
+  if (CGRAPH_ISNSTR(file)) {
     cgraph_error_ptr = stderr;
+    return res;
   }
+  fp = fopen(file, "w");
+  if (NULL == fp) {
+    cgraph_error_ptr = stderr;
+    return res;
+  }
+  cgraph_error_ptr = fp;
+  res = CGRAPH_TRUE;
 
   return res;
 }
@@ -171,15 +173,13 @@ cgraph_size_t cgraph_error_printfln(const cgraph_char_t *file,
   if (CGRAPH_ISNFILE(fp) || (NULL == level_name)) {
     goto CERROR;
   }
-  if (NULL != file) {
-    if (NULL != function) {
-      len = cgraph_file_fprintf(fp, CGRAPH_ERROR_TIME_FUNCTION_STYLE,
-                                cgraph_error_time(), file, function, line,
-                                level_name);
-    } else {
-      len = cgraph_file_fprintf(fp, CGRAPH_ERROR_TIME_STYLE,
-                                cgraph_error_time(), file, line, level_name);
-    }
+  if ((NULL != file) && (NULL != function)) {
+    len = cgraph_file_fprintf(fp, CGRAPH_ERROR_TIME_FUNCTION_STYLE,
+                              cgraph_error_time(), file, function, line,
+                              level_name);
+  } else if (NULL != file) {
+    len = cgraph_file_fprintf(fp, CGRAPH_ERROR_TIME_STYLE, cgraph_error_time(),
+                              file, line, level_name);
   }
   if (NULL != format) {
     va_list args;
@@ -214,15 +214,13 @@ cgraph_size_t cgraph_error_fprintfln(FILE *fp, const cgraph_char_t *file,
   if (CGRAPH_ISNFILE(fp) || (NULL == level_name)) {
     goto CERROR;
   }
-  if (NULL != file) {
-    if (NULL != function) {
-      len = cgraph_file_fprintf(fp, CGRAPH_ERROR_TIME_FUNCTION_STYLE,
-                                cgraph_error_time(), file, function, line,
-                                level_name);
-    } else {
-      len = cgraph_file_fprintf(fp, CGRAPH_ERROR_TIME_STYLE,
-                                cgraph_error_time(), file, line, level_name);
-    }
+  if ((NULL != file) && (NULL != function)) {
+    len = cgraph_file_fprintf(fp, CGRAPH_ERROR_TIME_FUNCTION_STYLE,
+                              cgraph_error_time(), file, function, line,
+                              level_name);
+  } else if (NULL != file) {
+    len = cgraph_file_fprintf(fp, CGRAPH_ERROR_TIME_STYLE, cgraph_error_time(),
+                              file, line, level_name);
   }
   if (NULL != format) {
     va_list args;
@@ -267,16 +265,14 @@ cgraph_size_t cgraph_error_snprintfln(cgraph_char_t *cbuf, cgraph_size_t size,
   } else {
     __cgraph_log_cbuf__[0] = '\0';
   }
-  if (NULL != file) {
-    if (NULL != function) {
-      len = cgraph_file_snprintf(cbuf, size, CGRAPH_ERROR_TIME_FUNCTION_STYLE "%s",
-                                 cgraph_error_time(), file, function, line,
-                                 level_name, __cgraph_log_cbuf__);
-    } else {
-      len = cgraph_file_snprintf(cbuf, size, CGRAPH_ERROR_TIME_STYLE "%s",
-                                 cgraph_error_time(), file, line, level_name,
-                                 __cgraph_log_cbuf__);
-    }
+  if ((NULL != file) && (NULL != function)) {
+    len = cgraph_file_snprintf(cbuf, size, CGRAPH_ERROR_TIME_FUNCTION_STYLE "%s",
+                               cgraph_error_time(), file, function, line,
+                               level_name, __cgraph_log_cbuf__);
+  } else if (NULL != file) {
+    len = cgraph_file_snprintf(cbuf, size, CGRAPH_ERROR_TIME_STYLE "%s",
+                               cgraph_error_time(), file, line, level_name,
+                               __cgraph_log_cbuf__);
   } else {
     len = cgraph_file_snprintf(cbuf, size, "%s", __cgraph_log_cbuf__);
   }
@@ -314,17 +310,15 @@ cgraph_size_t cgraph_error_fsnprintfln(FILE *fp, cgraph_char_t *cbuf,
   } else {
     __cgraph_log_cbuf__[0] = '\0';
   }
-  if (NULL != file) {
-    if (NULL != function) {
-      len = cgraph_file_snprintf(cbuf, size,
-                                 CGRAPH_ERROR_TIME_FUNCTION_STYLE "%s",
-                                 cgraph_error_time(), file, function, line,
-                                 level_name, __cgraph_log_cbuf__);
-    } else {
-      len = cgraph_file_snprintf(cbuf, size, CGRAPH_ERROR_TIME_STYLE "%s",
-                                 cgraph_error_time(), file, line, level_name,
-                                 __cgraph_log_cbuf__);
-    }
+  if ((NULL != file) && (NULL != function)) {
+    len = cgraph_file_snprintf(cbuf, size,
+                               CGRAPH_ERROR_TIME_FUNCTION_STYLE "%s",
+                               cgraph_error_time(), file, function, line,
+                               level_name, __cgraph_log_cbuf__);
+  } else if (NULL != file) {
+    len = cgraph_file_snprintf(cbuf, size, CGRAPH_ERROR_TIME_STYLE "%s",
+                               cgraph_error_time(), file, line, level_name,
+                               __cgraph_log_cbuf__);
   } else {
     len = cgraph_file_snprintf(cbuf, size, "%s", __cgraph_log_cbuf__);
   }

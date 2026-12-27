@@ -24,7 +24,8 @@ extern "C" {
 #endif
 
 extern void cgraph_version_parse(cgraph_char_t **version, cgraph_int_t *major,
-                                 cgraph_int_t *minor, cgraph_int_t *subminor);
+                                 cgraph_int_t *minor, cgraph_int_t *subminor,
+                                 cgraph_int_t *patch);
 extern cgraph_size_t cgraph_version_fprint(FILE *fp);
 extern cgraph_size_t cgraph_version_print(void);
 extern cgraph_size_t cgraph_version_fprintln(FILE *fp);

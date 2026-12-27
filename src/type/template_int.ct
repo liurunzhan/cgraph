@@ -40,9 +40,22 @@ cgraph_size_t FUNCTION(NAME, hash)(const TYPE cthis) {
   hash = ((hash >> 16) ^ hash) * USIZE_C(0x45d9f3b);
   hash = (hash >> 16) ^ hash;
 #elif defined(TYPE_INT64) || defined(TYPE_LONG_SIZE64)
-  cgraph_size_t hash = USIZE_C(0);
+  /* splitmix64-style finalizer for the full 64-bit value */
+  cgraph_size_t hash = (cgraph_size_t)cthis + USIZE_C(0x9e3779b97f4a7c15);
+  hash = (hash ^ (hash >> 30)) * USIZE_C(0xbf58476d1ce4e5b9);
+  hash = (hash ^ (hash >> 27)) * USIZE_C(0x94d049bb133111eb);
+  hash = hash ^ (hash >> 31);
 #elif defined(TYPE_INT128)
-  cgraph_size_t hash = USIZE_C(0);
+  /* width-agnostic: hash every byte of the value. Works for both a real
+   * 128-bit type and the 64-bit platform fallback */
+  cgraph_size_t hash = USIZE_C(0x9e3779b97f4a7c15);
+  unsigned char bytes[sizeof(TYPE)];
+  cgraph_size_t i;
+  cgraph_memcpy(bytes, &cthis, sizeof(cthis));
+  for (i = 0; i < sizeof(cthis); i++) {
+    hash = (hash ^ bytes[i]) * USIZE_C(0xbf58476d1ce4e5b9);
+  }
+  hash = hash ^ (hash >> 31);
 #else
   cgraph_size_t hash = cthis;
 #endif
@@ -84,7 +97,19 @@ __INLINE__ TYPE FUNCTION(NAME, one)(void) { return ONE; }
 __INLINE__ TYPE FUNCTION(NAME, ones)(void) { return ONES; }
 
 TYPE FUNCTION(NAME, rand)(void) {
-#if defined(TYPE_INT64) || defined(TYPE_LONG_SIZE64)
+#if defined(TYPE_INT128)
+  /* fill every byte with random bits: correct for both a real 128-bit type
+   * and the 64-bit platform fallback, without shift-count overflow */
+  TYPE res;
+  cgraph_uint64_t lo64 = cgraph_rand64_rand(), hi64 = cgraph_rand64_rand();
+  cgraph_memcpy(&res, &lo64, CGRAPH_MIN(sizeof(res), sizeof(lo64)));
+  if (sizeof(res) > sizeof(lo64)) {
+    cgraph_memcpy((unsigned char *)&res + sizeof(lo64), &hi64,
+                  sizeof(res) - sizeof(lo64));
+  }
+
+  return res;
+#elif defined(TYPE_INT64) || defined(TYPE_LONG_SIZE64)
   return cgraph_rand64_rand();
 #else
   return cgraph_rand32_rand() & MASK;
@@ -115,16 +140,17 @@ __INLINE__ TYPE FUNCTION(NAME, ninf)(void) { return MIN; }
 
 TYPE *FUNCTION(NAME, initargs)(TYPE *cthis, const cgraph_size_t size,
                                const TYPE first, ...) {
-  if (CGRAPH_ISBUF(cthis, size)) {
-    cgraph_size_t i = 1;
-    va_list args;
-    va_start(args, first);
-    cthis[0] = (TYPE)first;
-    for (i = 1; i < size; i++) {
-      cthis[i] = (TYPE)va_arg(args, ARG);
-    }
-    va_end(args);
+  cgraph_size_t i = 1;
+  va_list args;
+  if (!CGRAPH_ISBUF(cthis, size)) {
+    return cthis;
   }
+  va_start(args, first);
+  cthis[0] = (TYPE)first;
+  for (i = 1; i < size; i++) {
+    cthis[i] = (TYPE)va_arg(args, ARG);
+  }
+  va_end(args);
 
   return cthis;
 }
@@ -172,12 +198,14 @@ __INLINE__ TYPE FUNCTION(NAME, mod2)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return (CGRAPH_FALSE != y) ? x : CGRAPH_FALSE;
 #else
-  if (IN_BRANGE(y)) {
-    UTYPE mask = (0 == y) ? (UTYPE)ZERO
-                          : (UTYPE)(((UTYPE)(~((UTYPE)0))) >> (BITS - y));
-    return (TYPE)((UTYPE)x & mask);
+  UTYPE mask;
+  if (!IN_BRANGE(y)) {
+    return x;
   }
-  return x;
+  mask = (0 == y) ? (UTYPE)ZERO
+                  : (UTYPE)(((UTYPE)(~((UTYPE)0))) >> (BITS - y));
+
+  return (TYPE)((UTYPE)x & mask);
 #endif
 }
 
@@ -292,13 +320,11 @@ cgraph_size_t FUNCTION(NAME, max0)(const TYPE x) {
   cgraph_size_t cnt = 0, len = 0;
   UTYPE mask = LSB;
   CGRAPH_LOOP(i, 0, BITS)
-  if (!(mask & x)) {
-    cnt += 1;
-    if (len < cnt) {
-      len = cnt;
-    }
-  } else {
+  if (mask & x) {
     cnt = 0;
+  } else {
+    cnt += 1;
+    len = (len < cnt) ? cnt : len;
   }
   mask <<= 1;
   CGRAPH_LOOP_END
@@ -312,9 +338,7 @@ cgraph_size_t FUNCTION(NAME, max1)(const TYPE x) {
   CGRAPH_LOOP(i, 0, BITS)
   if (mask & x) {
     cnt += 1;
-    if (len < cnt) {
-      len = cnt;
-    }
+    len = (len < cnt) ? cnt : len;
   } else {
     cnt = 0;
   }
@@ -328,13 +352,11 @@ cgraph_size_t FUNCTION(NAME, min0)(const TYPE x) {
   cgraph_size_t cnt = 0, len = BITS;
   UTYPE mask = LSB;
   CGRAPH_LOOP(i, 0, BITS)
-  if (!(mask & x)) {
-    cnt += 1;
-    if (len > cnt) {
-      len = cnt;
-    }
-  } else {
+  if (mask & x) {
     cnt = 0;
+  } else {
+    cnt += 1;
+    len = (len > cnt) ? cnt : len;
   }
   mask <<= 1;
   CGRAPH_LOOP_END
@@ -348,9 +370,7 @@ cgraph_size_t FUNCTION(NAME, min1)(const TYPE x) {
   CGRAPH_LOOP(i, 0, BITS)
   if (mask & x) {
     cnt += 1;
-    if (len > cnt) {
-      len = cnt;
-    }
+    len = (len > cnt) ? cnt : len;
   } else {
     cnt = 0;
   }
@@ -480,12 +500,12 @@ __INLINE__ UTYPE FUNCTION(NAME, swapbit1)(const UTYPE x) {
 #endif
 #if BITS >= 32
   res = RANGE_ROTR(res, MASK16, 16);
+#endif
 #if BITS >= 64
   res = RANGE_ROTR(res, MASK32, 32);
 #endif
 
   return res;
-#endif
 }
 
 __INLINE__ UTYPE FUNCTION(NAME, swapbit8)(const UTYPE x) {

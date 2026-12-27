@@ -57,36 +57,38 @@ cgraph_verilog_handshake_samplecycle_max(const cgraph_float64_t clk0_freq,
 cgraph_bool_t cgraph_verilog_fsm_gray(FILE *fp, const cgraph_char_t *prefix,
                                       const cgraph_int_t states) {
   cgraph_bool_t flag = CGRAPH_FALSE;
-  if (CGRAPH_ISFILE(fp)) {
-    cgraph_char_t *state_prefix = "FSM_STATE";
-    cgraph_int_t states_width = cgraph_math_abitlen(states);
-    if (CGRAPH_ISSTR(prefix)) {
-      state_prefix = (cgraph_char_t *)prefix;
-    }
-    CGRAPH_LOOP(i, 0, states)
-    cgraph_file_fprintfln(fp, "localparam %s%d = %d'h%x;", state_prefix, i,
-                          states_width, cgraph_math_bin2gray(i));
-    CGRAPH_LOOP_END
-    cgraph_file_fprintln(fp);
-    cgraph_file_fprintfln(fp, "reg [%d:0] %s_curr_state;", states_width,
-                          state_prefix);
-    cgraph_file_fprintfln(fp, "reg [%d:0] %s_nxt_state;" LEND, states_width,
-                          state_prefix);
-    cgraph_file_fprintfln(
-        fp, "always @(*)" LEND "begin" LEND "    case(%s_nxt_state)",
-        state_prefix, state_prefix);
-    CGRAPH_LOOP(i, 0, states)
-    cgraph_file_fprintfln(fp, "        %s%d : begin  end", state_prefix, i);
-    CGRAPH_LOOP_END
-    cgraph_file_fprintfln(fp, "        default : begin %s_nxt_state = %s0; end",
-                          state_prefix, state_prefix);
-    cgraph_file_fprintfln(fp, "    endcase" LEND "end" LEND);
-    cgraph_file_fprintfln(fp,
-                          "always @(posedge clk) begin" LEND
-                          "    %s_curr_state <= %s_nxt_state;" LEND "end" LEND,
-                          state_prefix, state_prefix);
-    flag = CGRAPH_TRUE;
+  cgraph_char_t *state_prefix = "FSM_STATE";
+  cgraph_int_t states_width;
+  if (!CGRAPH_ISFILE(fp)) {
+    return flag;
   }
+  states_width = cgraph_math_abitlen(states);
+  if (CGRAPH_ISSTR(prefix)) {
+    state_prefix = (cgraph_char_t *)prefix;
+  }
+  CGRAPH_LOOP(i, 0, states)
+  cgraph_file_fprintfln(fp, "localparam %s%d = %d'h%x;", state_prefix, i,
+                        states_width, cgraph_math_bin2gray(i));
+  CGRAPH_LOOP_END
+  cgraph_file_fprintln(fp);
+  cgraph_file_fprintfln(fp, "reg [%d:0] %s_curr_state;", states_width,
+                        state_prefix);
+  cgraph_file_fprintfln(fp, "reg [%d:0] %s_nxt_state;" LEND, states_width,
+                        state_prefix);
+  cgraph_file_fprintfln(
+      fp, "always @(*)" LEND "begin" LEND "    case(%s_nxt_state)",
+      state_prefix, state_prefix);
+  CGRAPH_LOOP(i, 0, states)
+  cgraph_file_fprintfln(fp, "        %s%d : begin  end", state_prefix, i);
+  CGRAPH_LOOP_END
+  cgraph_file_fprintfln(fp, "        default : begin %s_nxt_state = %s0; end",
+                        state_prefix, state_prefix);
+  cgraph_file_fprintfln(fp, "    endcase" LEND "end" LEND);
+  cgraph_file_fprintfln(fp,
+                        "always @(posedge clk) begin" LEND
+                        "    %s_curr_state <= %s_nxt_state;" LEND "end" LEND,
+                        state_prefix, state_prefix);
+  flag = CGRAPH_TRUE;
 
   return flag;
 }

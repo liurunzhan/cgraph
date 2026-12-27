@@ -50,12 +50,13 @@ static cgraph_uint64_t hamming_expected(const cgraph_uint64_t data,
   }
   total = n + parity;
   for (i = 0, pos = 1; pos <= total; pos++) {
-    if (0 != (pos & (pos - 1))) {
-      if (0 != ((data >> i) & 1)) {
-        code |= (UINT64_C(1) << (pos - 1));
-      }
-      i++;
+    if (0 == (pos & (pos - 1))) {
+      continue;
     }
+    if (0 != ((data >> i) & 1)) {
+      code |= (UINT64_C(1) << (pos - 1));
+    }
+    i++;
   }
   for (i = 0; i < parity; i++) {
     cgraph_size_t pp = (cgraph_size_t)1 << i, k;

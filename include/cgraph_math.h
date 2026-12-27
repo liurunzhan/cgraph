@@ -27,6 +27,34 @@ extern "C" {
 
 #include "cgraph_config.h"
 
+/** C89 does not declare the C99 long double math functions, but the float128
+ *  and bigint code relies on them; declare them explicitly so strict C89 builds
+ *  resolve the same libm symbols without implicit declarations */
+#if (__STDC_VERSION__ < 199901L)
+extern long double acosl(long double);
+extern long double asinl(long double);
+extern long double atan2l(long double, long double);
+extern long double atanl(long double);
+extern long double ceill(long double);
+extern long double cosl(long double);
+extern long double coshl(long double);
+extern long double expl(long double);
+extern long double fabsl(long double);
+extern long double floorl(long double);
+extern long double fmodl(long double, long double);
+extern long double frexpl(long double, int *);
+extern long double logl(long double);
+extern long double log10l(long double);
+extern long double modfl(long double, long double *);
+extern long double powl(long double, long double);
+extern long double sinl(long double);
+extern long double sinhl(long double);
+extern long double sqrtl(long double);
+extern long double tanl(long double);
+extern long double tanhl(long double);
+extern long double truncl(long double);
+#endif
+
 /** const numbers defined and used in this library */
 #define MATH_ERROR (-1) /**MATH ERROR */
 

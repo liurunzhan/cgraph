@@ -9,13 +9,11 @@
 
 cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
   cgraph_bool_t flag = CGRAPH_FALSE;
-  if ((NULL != x) && (NULL != y)) {
-    cgraph_type_t type = CGRAPH_DTYPE_TYPE(x);
-    cgraph_size_t len = x->len;
-    if ((type == CGRAPH_DTYPE_TYPE(y)) && (len == y->len)) {
-      OBJECT(type, cmp)
-      (x->data, y->data, &flag, len, OBJECT(type, eq));
-    }
+  if ((NULL != x) && (NULL != y) &&
+      (CGRAPH_DTYPE_TYPE(x) == CGRAPH_DTYPE_TYPE(y)) &&
+      (x->len == y->len)) {
+    OBJECT(CGRAPH_DTYPE_TYPE(x), cmp)
+    (x->data, y->data, &flag, x->len, OBJECT(CGRAPH_DTYPE_TYPE(x), eq));
   } else if ((NULL == x) && (NULL == y)) {
     flag = CGRAPH_TRUE;
   }

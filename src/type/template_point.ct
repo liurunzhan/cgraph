@@ -87,8 +87,6 @@ DATA_TYPE FUNCTION(NAME, dist)(const TYPE x, const TYPE y) {
 
 /** stddist(x, y) = ||x - y|| */
 DATA_TYPE FUNCTION(NAME, stddist)(const TYPE x, const TYPE y) {
-  TYPE mean = FUNCTION(NAME, mean)(x, y);
-
   return FUNCTION(NAME, mag)(FUNCTION(NAME, sub)(x, y));
 }
 
@@ -106,4 +104,7 @@ DATA_TYPE FUNCTION(NAME, chebydist)(const TYPE x, const TYPE y) {
 DATA_TYPE FUNCTION(NAME, cosidist)(const TYPE x, const TYPE y) {
   return FUNCTION(NAME, fdot)(x, y) / FUNCTION(NAME, mag)(x) /
          FUNCTION(NAME, mag)(y);
+}
+cgraph_bool_t FUNCTION(NAME, eq)(const TYPE x, const TYPE y) {
+  return EQ(x, y);
 }

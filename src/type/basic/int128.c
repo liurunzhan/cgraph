@@ -1,3 +1,5 @@
+#include <stdlib.h>
+
 #include "cgraph_base.h"
 
 /** object cgraph_int128_t header */
@@ -11,10 +13,14 @@
 #include "template_cbuf.ct"
 
 cgraph_char_t *FUNCTION(NAME, encode)(const TYPE cthis) {
-  TYPE data = CGRAPH_ABS(cthis);
+  /** the magnitude via unsigned arithmetic: ABS(MIN) would overflow */
+  cgraph_uint128_t data = (cgraph_uint128_t)cthis;
   cgraph_size_t len = 0;
+  if (0 > cthis) {
+    data = (cgraph_uint128_t)0 - data;
+  }
   for (; data; len++) {
-    CGRAPH_CBUF_PTR[len] = data % 10 + '0';
+    CGRAPH_CBUF_PTR[len] = (cgraph_char_t)(data % 10) + '0';
     data /= 10;
   }
   if (0 > cthis) {
@@ -28,7 +34,23 @@ cgraph_char_t *FUNCTION(NAME, encode)(const TYPE cthis) {
 
 TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
                             cgraph_bool_t *error) {
-  TYPE res;
+  TYPE res = 0;
+  cgraph_char_t *cbuf;
+  if ((NULL == cstr) || (0 >= len)) {
+    return res;
+  }
+  cbuf = (cgraph_char_t *)cgraph_calloc(len + 1);
+  if (NULL == cbuf) {
+    return res;
+  }
+  cgraph_memcpy(cbuf, cstr, len);
+  cbuf[len] = '\0';
+  /** strtol is 64-bit on the LP64 targets where uint64_t is unsigned long */
+  res = (TYPE)strtol(cbuf, NULL, 10);
+  cgraph_free(cbuf);
+  if (NULL != error) {
+    *error = CGRAPH_FALSE;
+  }
 
   return res;
 }

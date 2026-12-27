@@ -1,23 +1,36 @@
 #include "template_data.ct"
 
-cgraph_char_t *FUNCTION(NAME, encode)(const TYPE x) { return ""; }
+cgraph_char_t *FUNCTION(NAME, encode)(const TYPE x) {
+  static cgraph_char_t cbuf[64];
+  cgraph_file_snprintf(cbuf, sizeof(cbuf), OUT_FMT, x);
+
+  return cbuf;
+}
 
 cgraph_size_t FUNCTION(NAME, hash)(const TYPE cthis) {
   cgraph_size_t hash = USIZE_C(0);
   if (DATA_ISNAN(cthis)) {
     hash = CGRAPH_FLOAT_NAN_HASH;
   } else if (DATA_ISINF(cthis)) {
-    if (LT(0.0, cthis)) {
-      hash = CGRAPH_FLOAT_PINF_HASH;
-    } else {
-      hash = CGRAPH_FLOAT_NINF_HASH;
-    }
+    hash = LT(0.0, cthis) ? CGRAPH_FLOAT_PINF_HASH : CGRAPH_FLOAT_NINF_HASH;
   } else if (NE(0.0, cthis)) {
-    TYPE ipart = floor(cthis), fpart = cthis - ipart;
-    cgraph_size_t hash_ipart = (cgraph_size_t)(ipart),
-                  hash_fpart = (cgraph_size_t)(((TYPE)ABS(fpart - EPSILON)) *
-                                               EPSILON_LEN);
-    hash = (hash_ipart << HASH_OFFSET) ^ hash_fpart;
+    /* canonical decomposition: exponent plus the mantissa scaled into
+     * [2^63, 2^64) as an integer. Padding-free, so equal values (including
+     * -0.0/+0.0 and subnormals) always hash identically on any float width */
+    cgraph_int_t exp = 0;
+    const TYPE scale = (TYPE)((cgraph_uint64_t)1 << 63) * (TYPE)2;
+    TYPE man = FREXP(ABS(cthis), &exp); /* man in [0.5, 1) */
+    cgraph_uint64_t man64 = (cgraph_uint64_t)(man * scale);
+    unsigned char bytes[sizeof(man64)];
+    cgraph_size_t i;
+    if (LT(cthis, 0.0)) { /* keep the sign: hash(-x) != hash(x) */
+      hash ^= USIZE_C(0x9e3779b9);
+    }
+    hash = (hash ^ (cgraph_size_t)exp) * USIZE_C(16777619);
+    cgraph_memcpy(bytes, &man64, sizeof(man64));
+    for (i = 0; i < sizeof(man64); i++) {
+      hash = (hash ^ bytes[i]) * USIZE_C(16777619);
+    }
   }
 
   return CGRAPH_ABS(hash);
@@ -51,16 +64,17 @@ cgraph_size_t FUNCTION(NAME, snprint)(cgraph_char_t *cbuf,
 
 TYPE *FUNCTION(NAME, initargs)(TYPE *cthis, const cgraph_size_t size,
                                const TYPE first, ...) {
-  if (CGRAPH_ISBUF(cthis, size)) {
-    va_list args;
-    cgraph_size_t i = 1;
-    va_start(args, first);
-    cthis[0] = (TYPE)first;
-    for (i = 1; i < size; i++) {
-      cthis[i] = (TYPE)va_arg(args, ARG);
-    }
-    va_end(args);
+  va_list args;
+  cgraph_size_t i = 1;
+  if (!CGRAPH_ISBUF(cthis, size)) {
+    return cthis;
   }
+  va_start(args, first);
+  cthis[0] = (TYPE)first;
+  for (i = 1; i < size; i++) {
+    cthis[i] = (TYPE)va_arg(args, ARG);
+  }
+  va_end(args);
 
   return cthis;
 }
@@ -72,10 +86,14 @@ __INLINE__ TYPE FUNCTION(NAME, one)(void) { return ONE; }
 __INLINE__ TYPE FUNCTION(NAME, ones)(void) { return ONES; }
 
 TYPE FUNCTION(NAME, rand)(void) {
-#ifdef TYPE_FLAOT32
-  return 1.0 * cgraph_rand32_rand();
+#ifdef TYPE_FLOAT32
+  /* 24-bit significand: take the high 24 bits of the 64-bit generator
+   * (the 32-bit generator's default Park-Miller never sets bit 31),
+   * every value in [0, 2^24) is exact and the quotient never reaches 1.0 */
+  return (TYPE)(cgraph_rand64_rand() >> 40) / (TYPE)16777216;
 #else
-  return 1.0 * cgraph_rand64_rand();
+  /* 53-bit significand: every value in [0, 2^53) is exact in float64 */
+  return (TYPE)(cgraph_rand64_rand() >> 11) / (TYPE)9007199254740992;
 #endif
 }
 
@@ -104,13 +122,14 @@ TYPE FUNCTION(NAME, abs)(const TYPE x) { return ABS(x); }
  */
 TYPE FUNCTION(NAME, sqrt)(const TYPE x) {
   TYPE _x, _y = MATH_ERROR;
-  if (GT(x, ZERO)) {
-    _y = 0.5 * x;
-    do {
-      _x = _y;
-      _y = 0.5 * (_x + x / _x);
-    } while (NE(_x, _y));
+  if (!GT(x, ZERO)) {
+    return _y;
   }
+  _y = 0.5 * x;
+  do {
+    _x = _y;
+    _y = 0.5 * (_x + x / _x);
+  } while (NE(_x, _y));
 
   return _y;
 }
@@ -253,6 +272,11 @@ TYPE FUNCTION(NAME, rol)(const TYPE x, const cgraph_size_t len) {
   cgraph_size_t len_mod =
       len % FUNCTION(NAME, digits)(FUNCTION(NAME, signbit)(x));
   TYPE res = x;
+  cgraph_size_t i;
+  for (i = 0; i < len_mod; i++) {
+    const TYPE sign = (LT(res, 0.0)) ? 1.0 : 0.0;
+    res = res * 2.0 + sign;
+  }
 
   return res;
 }
@@ -263,7 +287,11 @@ TYPE FUNCTION(NAME, ror)(const TYPE x, const cgraph_size_t len) {
 
 __INLINE__ TYPE FUNCTION(NAME, int)(const TYPE x) {
 #if (__STDC_VERSION__ < 199901L)
+#if defined(TYPE_FLOAT128)
+  cgraph_float128_t res;
+#else
   cgraph_float64_t res;
+#endif
 #else
   TYPE res = ZERO;
 #endif
@@ -290,7 +318,11 @@ __INLINE__ TYPE FUNCTION(NAME, div)(const TYPE x, const TYPE y) {
 
 __INLINE__ TYPE FUNCTION(NAME, idiv)(const TYPE x, const TYPE y) {
 #if (__STDC_VERSION__ < 199901L)
+#if defined(TYPE_FLOAT128)
+  cgraph_float128_t res;
+#else
   cgraph_float64_t res;
+#endif
 #else
   TYPE res = 0.0;
 #endif
@@ -336,7 +368,14 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, iseps)(const TYPE data) {
 TYPE FUNCTION(NAME, rmin)(const TYPE start, const TYPE end,
                           TYPE func(const TYPE x)) {
   TYPE x_min = start, y_min = func(x_min), x = start, y = y_min;
+  const TYPE _step = (end - start) / 90.0;
   while (LT(x, end)) {
+    y = func(x);
+    if (LT(y, y_min)) {
+      y_min = y;
+      x_min = x;
+    }
+    x += _step;
   }
 
   return x_min;
@@ -349,7 +388,16 @@ TYPE FUNCTION(NAME, rmin)(const TYPE start, const TYPE end,
 TYPE FUNCTION(NAME, rmin_gradient_descent)(const TYPE start, const TYPE end,
                                            const TYPE alpha,
                                            TYPE func(const TYPE x)) {
-  TYPE x_min = start, y_min = func(x_min), x, y;
+  TYPE x_min = start, y_min = func(x_min), x = start, y = y_min;
+  /** scan with the given step size, tracking the minimum */
+  while (LT(x, end)) {
+    y = func(x);
+    if (LT(y, y_min)) {
+      y_min = y;
+      x_min = x;
+    }
+    x += alpha;
+  }
 
   return x_min;
 }
@@ -359,9 +407,15 @@ TYPE FUNCTION(NAME, rmin_gradient_descent)(const TYPE start, const TYPE end,
  */
 TYPE FUNCTION(NAME, rmax)(const TYPE start, const TYPE end,
                           TYPE func(const TYPE x)) {
-  TYPE x_max = start, y_max = func(x_max), x, y;
+  TYPE x_max = start, y_max = func(x_max), x = start, y = y_max;
+  const TYPE _step = (end - start) / 90.0;
   while (LT(x, end)) {
-    break;
+    y = func(x);
+    if (GT(y, y_max)) {
+      y_max = y;
+      x_max = x;
+    }
+    x += _step;
   }
 
   return x_max;
@@ -374,7 +428,16 @@ TYPE FUNCTION(NAME, rmax)(const TYPE start, const TYPE end,
 TYPE FUNCTION(NAME, rmax_gradient_boosting)(const TYPE start, const TYPE end,
                                             const TYPE alpha,
                                             TYPE func(const TYPE x)) {
-  TYPE x_max = start, y_max = func(x_max), x, y;
+  TYPE x_max = start, y_max = func(x_max), x = start, y = y_max;
+  /** scan with the given step size, tracking the maximum */
+  while (LT(x, end)) {
+    y = func(x);
+    if (GT(y, y_max)) {
+      y_max = y;
+      x_max = x;
+    }
+    x += alpha;
+  }
 
   return x_max;
 }
@@ -554,22 +617,21 @@ TYPE FUNCTION(NAME, rint_trapezoidal)(const TYPE start, const TYPE end,
                                       TYPE func(const TYPE x)) {
   const TYPE _step_2 = _epsilon, _step = 2.0 * _step_2;
   TYPE _res = 0.0;
+  TYPE _start = start, _end = end;
   if (EQ(start, end)) {
-    _res = 0.0;
-  } else {
-    TYPE _start = start, _end = end;
-    if (GT(start, end)) {
-      _start = end;
-      _end = start;
-    }
-    do {
-      TYPE _next = _start + _step;
-      _res += _step_2 * (func(_start) + func(_next));
-      _start = _next;
-    } while (LT(_start, _end));
-    if (GT(start, end)) {
-      _res = -1.0 * _res;
-    }
+    return _res;
+  }
+  if (GT(start, end)) {
+    _start = end;
+    _end = start;
+  }
+  do {
+    TYPE _next = _start + _step;
+    _res += _step_2 * (func(_start) + func(_next));
+    _start = _next;
+  } while (LT(_start, _end));
+  if (GT(start, end)) {
+    _res = -1.0 * _res;
   }
 
   return _res;
@@ -589,23 +651,22 @@ TYPE FUNCTION(NAME, rint_simpson)(const TYPE start, const TYPE end,
                                   TYPE func(const TYPE x)) {
   const TYPE _step_6 = _epsilon, _step_2 = 3.0 * _step_6, _step = 2.0 * _step_2;
   TYPE _res = 0.0;
+  TYPE _start = start, _end = end;
   if (EQ(start, end)) {
-    _res = 0.0;
-  } else {
-    TYPE _start = start, _end = end;
-    if (GT(start, end)) {
-      _start = end;
-      _end = start;
-    }
-    do {
-      TYPE _next = _start + _step;
-      _res += _step_6 * (func(_start) + 4.0 * func(_start + _step_2) +
-                         func(_next));
-      _start = _next;
-    } while (LT(_start, _end));
-    if (GT(start, end)) {
-      _res = -1.0 * _res;
-    }
+    return _res;
+  }
+  if (GT(start, end)) {
+    _start = end;
+    _end = start;
+  }
+  do {
+    TYPE _next = _start + _step;
+    _res += _step_6 * (func(_start) + 4.0 * func(_start + _step_2) +
+                       func(_next));
+    _start = _next;
+  } while (LT(_start, _end));
+  if (GT(start, end)) {
+    _res = -1.0 * _res;
   }
 
   return _res;
@@ -625,25 +686,24 @@ TYPE FUNCTION(NAME, rint_simpson38)(const TYPE start, const TYPE end,
   const TYPE _step_8 = _epsilon, _step_3 = 8.0 / 3.0 * _step_8,
              _step2_3 = 2.0 * _step_3, _step = 8.0 * _step_8;
   TYPE _res = 0.0;
+  TYPE _start = start, _end = end;
   if (EQ(start, end)) {
-    _res = 0.0;
-  } else {
-    TYPE _start = start, _end = end;
-    if (GT(start, end)) {
-      _start = end;
-      _end = start;
-    }
-    do {
-      TYPE _next = _start + _step;
-      _res +=
-          _step_8 * (func(_start) +
-                     3.0 * (func(_start + _step_3) + func(_start + _step2_3)) +
-                     func(_next));
-      _start = _next;
-    } while (LT(_start, _end));
-    if (GT(start, end)) {
-      _res = -1.0 * _res;
-    }
+    return _res;
+  }
+  if (GT(start, end)) {
+    _start = end;
+    _end = start;
+  }
+  do {
+    TYPE _next = _start + _step;
+    _res +=
+        _step_8 * (func(_start) +
+                   3.0 * (func(_start + _step_3) + func(_start + _step2_3)) +
+                   func(_next));
+    _start = _next;
+  } while (LT(_start, _end));
+  if (GT(start, end)) {
+    _res = -1.0 * _res;
   }
 
   return _res;
@@ -664,24 +724,22 @@ TYPE FUNCTION(NAME, rint_cotes)(const TYPE start, const TYPE end,
              _step_2 = 0.5 * _step, _step_4 = 0.5 * _step_2,
              _step3_4 = 3.0 * _step_4;
   TYPE _res = 0.0;
+  TYPE _start = start, _end = end;
   if (EQ(start, end)) {
-    _res = 0.0;
-  } else {
-    cgraph_size_t i = 0;
-    TYPE _start = start, _end = end;
-    if (GT(start, end)) {
-      _start = end;
-      _end = start;
-    }
-    for (i = 0; LT(_start, _end); i++, _start += _step) {
-      _res += _step_90 *
-              (7.0 * (func(_start) + func(_start + _step)) +
-               32.0 * (func(_start + _step_4) + func(_start + _step3_4)) +
-               12.0 * func(_start + _step_2));
-    }
-    if (GT(start, end)) {
-      _res = -1.0 * _res;
-    }
+    return _res;
+  }
+  if (GT(start, end)) {
+    _start = end;
+    _end = start;
+  }
+  for (; LT(_start, _end); _start += _step) {
+    _res += _step_90 *
+            (7.0 * (func(_start) + func(_start + _step)) +
+             32.0 * (func(_start + _step_4) + func(_start + _step3_4)) +
+             12.0 * func(_start + _step_2));
+  }
+  if (GT(start, end)) {
+    _res = -1.0 * _res;
   }
 
   return _res;

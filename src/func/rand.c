@@ -422,8 +422,8 @@ cgraph_uint64_t cgraph_rand64_xorshift128p(void) {
 #define XOSHIRO xoshiro256_64
 #define XOSHIRO_BITS (64)
 #define XOSHIRO_ROTL(x, bits) CGRAPH_ROTL(x, XOSHIRO_BITS, bits)
-static uint32_t XOSHIRO[4] = {UINT64_C(0), UINT64_C(0), UINT64_C(0),
-                              UINT64_C(0)};
+static cgraph_uint64_t XOSHIRO[4] = {UINT64_C(0), UINT64_C(0), UINT64_C(0),
+                                     UINT64_C(0)};
 
 void cgraph_rand64_xoshiro256_jump(cgraph_uint64_t (*xoshiro256)(void)) {
   static const cgraph_uint64_t jump[4] = {

@@ -11,10 +11,12 @@
 */
 static const cgraph_char_t *__cgraph_strue__ = CGRAPH_BOOL_STRUE;
 static const cgraph_size_t __cgraph_strue_len__ = CGRAPH_BOOL_STRUE_LEN;
-static const cgraph_size_t __cgraph_strue_size__ = (CGRAPH_BOOL_STRUE_LEN + 1);
+static const cgraph_size_t __cgraph_strue_size__
+    __attribute__((unused)) = (CGRAPH_BOOL_STRUE_LEN + 1);
 static const cgraph_char_t *__cgraph_sfalse__ = CGRAPH_BOOL_SFALSE;
 static const cgraph_size_t __cgraph_sfalse_len__ = CGRAPH_BOOL_SFALSE_LEN;
-static const cgraph_size_t __cgraph_sfalse_size__ =
+static const cgraph_size_t __cgraph_sfalse_size__
+    __attribute__((unused)) =
     (CGRAPH_BOOL_SFALSE_LEN + 1);
 
 cgraph_char_t *FUNCTION(NAME, encode)(const TYPE cthis) {
@@ -26,21 +28,25 @@ TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
                             cgraph_bool_t *error) {
   TYPE res = CGRAPH_FALSE;
   cgraph_bool_t _error = CGRAPH_TRUE;
-  if ((NULL != cstr) && (0 < len)) {
-    if (__cgraph_strue_len__ == len) {
-      _error = cgraph_memcmp(cstr, __cgraph_strue__, __cgraph_strue_len__);
-      if (CGRAPH_TRUE == _error) {
-        res = CGRAPH_TRUE;
-      } else {
-        _error = CGRAPH_TRUE;
-      }
-    } else if (__cgraph_sfalse_len__ == len) {
-      _error = cgraph_memcmp(cstr, __cgraph_sfalse__, __cgraph_sfalse_len__);
-      if (CGRAPH_FALSE == _error) {
-        _error = CGRAPH_TRUE;
-      }
+  if ((NULL == cstr) || (0 >= len)) {
+    goto done;
+  }
+  if (__cgraph_strue_len__ == len) {
+    _error = cgraph_memcmp(cstr, __cgraph_strue__, __cgraph_strue_len__);
+    if (CGRAPH_TRUE == _error) {
+      res = CGRAPH_TRUE;
+    } else {
+      _error = CGRAPH_TRUE;
+    }
+    goto done;
+  }
+  if (__cgraph_sfalse_len__ == len) {
+    _error = cgraph_memcmp(cstr, __cgraph_sfalse__, __cgraph_sfalse_len__);
+    if (CGRAPH_FALSE == _error) {
+      _error = CGRAPH_TRUE;
     }
   }
+done:
   if (NULL != error) {
     *error = _error;
   }

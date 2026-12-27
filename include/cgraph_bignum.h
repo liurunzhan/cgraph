@@ -83,6 +83,14 @@ extern TYPE *FUNCTION(NAME, initc)(TYPE *cthis, const cgraph_char_t *data,
 extern TYPE *FUNCTION(NAME, mul10)(TYPE *cthis, const cgraph_size_t exp);
 extern TYPE *FUNCTION(NAME, div10)(TYPE *cthis, const cgraph_size_t exp);
 
+extern TYPE *FUNCTION(NAME, pi)(const cgraph_size_t size);
+
+/** global precision: when set, div and the unary transcendental functions
+ *  keep exactly `point` fractional digits; 0 restores the default */
+extern void FUNCTION(NAME, setpoint)(const cgraph_size_t point);
+extern cgraph_size_t FUNCTION(NAME, getpoint)(void);
+extern void FUNCTION(NAME, unsetpoint)(void);
+
 /** used to clear common-defined macro variables, except included only */
 #if defined(__CGRAPH_MACRO_CFLAG__)
 #include "cgraph_template_off.h"

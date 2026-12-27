@@ -25,6 +25,8 @@ int main(int argc, char *argv[]) {
   TYPE *zero = FUNCTION(NAME, atoi)("0");
   (void)argc;
   (void)argv;
+  /** leak baseline excludes the fixtures a/b/zero kept for the whole test */
+  CGRAPH_ASSERT_MEMBASE();
 
   TEST_BIGINT(a, "1234567890");
   TEST_BIGINT(b, "-2255");
@@ -91,6 +93,191 @@ int main(int argc, char *argv[]) {
   CGRAPH_ASSERT(!FUNCTION(NAME, gt)(b, a), "negative gt");
   FUNCTION(NAME, free)(c);
 
+  /* multi-limb division and modulo */
+  {
+    TYPE *p = FUNCTION(NAME, atoi)("123456789012345678901234567890");
+    TYPE *q = FUNCTION(NAME, atoi)("1000000007");
+    c = FUNCTION(NAME, div)(p, q, NULL);
+    TEST_BIGINT(c, "123456788148148161864");
+    FUNCTION(NAME, free)(c);
+    c = FUNCTION(NAME, mod)(p, q, NULL);
+    TEST_BIGINT(c, "197434842");
+    FUNCTION(NAME, free)(c);
+    FUNCTION(NAME, free)(q);
+    FUNCTION(NAME, free)(p);
+  }
+  {
+    TYPE *p = FUNCTION(NAME, atoi)("-999999999999999999999999999999");
+    TYPE *q = FUNCTION(NAME, atoi)("123456789");
+    c = FUNCTION(NAME, div)(p, q, NULL);
+    TEST_BIGINT(c, "-8100000073710000670761");
+    FUNCTION(NAME, free)(c);
+    c = FUNCTION(NAME, mod)(p, q, NULL);
+    TEST_BIGINT(c, "-753570");
+    FUNCTION(NAME, free)(c);
+    FUNCTION(NAME, free)(q);
+    FUNCTION(NAME, free)(p);
+  }
+  {
+    TYPE *p = FUNCTION(NAME, atoi)("12345");
+    TYPE *q = FUNCTION(NAME, atoi)("987654321");
+    c = FUNCTION(NAME, div)(p, q, NULL);
+    TEST_BIGINT(c, "0");
+    FUNCTION(NAME, free)(c);
+    c = FUNCTION(NAME, mod)(p, q, NULL);
+    TEST_BIGINT(c, "12345");
+    FUNCTION(NAME, free)(c);
+    FUNCTION(NAME, free)(q);
+    FUNCTION(NAME, free)(p);
+  }
+  {
+    /* exact division with many limbs */
+    TYPE *p = FUNCTION(NAME, atoi)("999999999999999999999999999999");
+    TYPE *q = FUNCTION(NAME, atoi)("3");
+    c = FUNCTION(NAME, div)(p, q, NULL);
+    TEST_BIGINT(c, "333333333333333333333333333333");
+    FUNCTION(NAME, free)(c);
+    c = FUNCTION(NAME, mod)(p, q, NULL);
+    TEST_BIGINT(c, "0");
+    FUNCTION(NAME, free)(c);
+    FUNCTION(NAME, free)(q);
+    FUNCTION(NAME, free)(p);
+  }
+
+  /* boundary scenarios: zero, one, and sign handling */
+  {
+    TYPE *p = FUNCTION(NAME, atoi)("0");
+    TYPE *q = FUNCTION(NAME, atoi)("-0");
+    TYPE *one = FUNCTION(NAME, atoi)("1");
+    TYPE *neg;
+    TEST_BIGINT(p, "0");
+    TEST_BIGINT(q, "0");
+    CGRAPH_ASSERT(FUNCTION(NAME, eq)(p, q), "-0 equals 0");
+    c = FUNCTION(NAME, add)(p, p, NULL);
+    TEST_BIGINT(c, "0");
+    FUNCTION(NAME, free)(c);
+    c = FUNCTION(NAME, mul)(a, p, NULL);
+    TEST_BIGINT(c, "0");
+    FUNCTION(NAME, free)(c);
+    c = FUNCTION(NAME, div)(p, a, NULL);
+    TEST_BIGINT(c, "0");
+    FUNCTION(NAME, free)(c);
+    c = FUNCTION(NAME, mod)(p, a, NULL);
+    TEST_BIGINT(c, "0");
+    FUNCTION(NAME, free)(c);
+    /* divide by one and by itself */
+    c = FUNCTION(NAME, div)(a, one, NULL);
+    TEST_BIGINT(c, "1234567890");
+    FUNCTION(NAME, free)(c);
+    c = FUNCTION(NAME, mod)(a, one, NULL);
+    TEST_BIGINT(c, "0");
+    FUNCTION(NAME, free)(c);
+    c = FUNCTION(NAME, div)(a, a, NULL);
+    TEST_BIGINT(c, "1");
+    FUNCTION(NAME, free)(c);
+    c = FUNCTION(NAME, mod)(a, a, NULL);
+    TEST_BIGINT(c, "0");
+    FUNCTION(NAME, free)(c);
+    /* negative modulo keeps the dividend's sign */
+    neg = FUNCTION(NAME, opp)(FUNCTION(NAME, copy)(a, 0));
+    c = FUNCTION(NAME, mod)(neg, b, NULL);
+    TEST_BIGINT(c, "-490");
+    FUNCTION(NAME, free)(c);
+    FUNCTION(NAME, free)(neg);
+    FUNCTION(NAME, free)(q);
+    FUNCTION(NAME, free)(one);
+    FUNCTION(NAME, free)(p);
+  }
+
+  /* add/sub one across limb and sign boundaries */
+  c = FUNCTION(NAME, atoi)("18446744073709551615"); /* 2^64 - 1 */
+  c = FUNCTION(NAME, add1)(c);
+  TEST_BIGINT(c, "18446744073709551616"); /* 2^64 */
+  c = FUNCTION(NAME, sub1)(c);
+  TEST_BIGINT(c, "18446744073709551615");
+  FUNCTION(NAME, free)(c);
+  c = FUNCTION(NAME, atoi)("0");
+  c = FUNCTION(NAME, sub1)(c);
+  TEST_BIGINT(c, "-1");
+  c = FUNCTION(NAME, add1)(c);
+  TEST_BIGINT(c, "0");
+  c = FUNCTION(NAME, sub1)(c);
+  TEST_BIGINT(c, "-1");
+  FUNCTION(NAME, free)(c);
+
+  /* shifts across the word boundary and to zero */
+  c = FUNCTION(NAME, atoi)("1");
+  c = FUNCTION(NAME, shl)(c, 64);
+  TEST_BIGINT(c, "18446744073709551616");
+  c = FUNCTION(NAME, shr)(c, 64);
+  TEST_BIGINT(c, "1");
+  c = FUNCTION(NAME, shr)(c, 1);
+  TEST_BIGINT(c, "0");
+  FUNCTION(NAME, free)(c);
+  c = FUNCTION(NAME, atoi)("-3");
+  c = FUNCTION(NAME, div2)(c);
+  TEST_BIGINT(c, "-1"); /* truncation toward zero */
+  FUNCTION(NAME, free)(c);
+  c = FUNCTION(NAME, atoi)("0");
+  c = FUNCTION(NAME, shl)(c, 100);
+  TEST_BIGINT(c, "0");
+  FUNCTION(NAME, free)(c);
+
+  /* limb-boundary division: 2^64 = (2^32+1) * (2^32-1) + 1 */
+  {
+    TYPE *p = FUNCTION(NAME, atoi)("18446744073709551616");
+    TYPE *q = FUNCTION(NAME, atoi)("4294967297");
+    c = FUNCTION(NAME, div)(p, q, NULL);
+    TEST_BIGINT(c, "4294967295");
+    FUNCTION(NAME, free)(c);
+    c = FUNCTION(NAME, mod)(p, q, NULL);
+    TEST_BIGINT(c, "1");
+    FUNCTION(NAME, free)(c);
+    FUNCTION(NAME, free)(q);
+    FUNCTION(NAME, free)(p);
+  }
+
+  /* 2^64 * 2^64 = 2^128 */
+  {
+    TYPE *p = FUNCTION(NAME, atoi)("18446744073709551616");
+    c = FUNCTION(NAME, mul)(p, p, NULL);
+    TEST_BIGINT(c, "340282366920938463463374607431768211456");
+    FUNCTION(NAME, free)(c);
+    FUNCTION(NAME, free)(p);
+  }
+
+  /* negative division truncates toward zero */
+  {
+    TYPE *p = FUNCTION(NAME, atoi)("-12345");
+    TYPE *q = FUNCTION(NAME, atoi)("987654321");
+    c = FUNCTION(NAME, div)(p, q, NULL);
+    TEST_BIGINT(c, "0");
+    FUNCTION(NAME, free)(c);
+    c = FUNCTION(NAME, mod)(p, q, NULL);
+    TEST_BIGINT(c, "-12345");
+    FUNCTION(NAME, free)(c);
+    FUNCTION(NAME, free)(q);
+    FUNCTION(NAME, free)(p);
+  }
+
+  /* comparisons around zero and input formats */
+  {
+    TYPE *p = FUNCTION(NAME, atoi)("+123");
+    TYPE *q = FUNCTION(NAME, atoi)("000123");
+    TYPE *nega = FUNCTION(NAME, opp)(FUNCTION(NAME, copy)(a, 0));
+    TEST_BIGINT(p, "123");
+    TEST_BIGINT(q, "123");
+    CGRAPH_ASSERT(FUNCTION(NAME, eq)(p, q), "input formats equal");
+    CGRAPH_ASSERT(FUNCTION(NAME, gt)(a, zero), "positive gt zero");
+    CGRAPH_ASSERT(!FUNCTION(NAME, gt)(zero, a), "zero not gt positive");
+    CGRAPH_ASSERT(FUNCTION(NAME, gt)(zero, nega), "zero gt negative");
+    CGRAPH_ASSERT(FUNCTION(NAME, gt)(b, nega), "-2255 gt -1234567890");
+    FUNCTION(NAME, free)(nega);
+    FUNCTION(NAME, free)(q);
+    FUNCTION(NAME, free)(p);
+  }
+
+  CGRAPH_ASSERT_MEMORY();
   FUNCTION(NAME, free)(zero);
   FUNCTION(NAME, free)(a);
   FUNCTION(NAME, free)(b);

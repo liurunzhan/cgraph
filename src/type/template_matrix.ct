@@ -1,20 +1,25 @@
 #include "template_struct.ct"
 
+cgraph_size_t FUNCTION(NAME, size_rowcol)(const TYPE *cthis);
+
 TYPE *FUNCTION(NAME, create)(const cgraph_type_t type, const cgraph_size_t row,
                              const cgraph_size_t column) {
   cgraph_size_t size = row * column;
   TYPE *cthis = FUNCTION(NAME, calloc)(type, size);
-  if (NULL != cthis) {
-    MATRIX_SET_INDEX(cthis, row, column);
-    cthis->len = size;
+  if (NULL == cthis) {
+    return cthis;
   }
+  MATRIX_SET_INDEX(cthis, row, column);
+  cthis->len = size;
 
   return cthis;
 }
 
 TYPE *FUNCTION(NAME, retype)(TYPE *cthis, const cgraph_type_t type) {
+  cgraph_bool_t error = CGRAPH_FALSE;
+
   return FUNCTION(NAME, realloc)(cthis, type, CGRAPH_SIZE(cthis),
-                                 CGRAPH_SIZE(cthis), NULL);
+                                 CGRAPH_SIZE(cthis), &error);
 }
 
 TYPE *FUNCTION(NAME, resize)(TYPE *cthis, const cgraph_type_t type,
@@ -24,10 +29,11 @@ TYPE *FUNCTION(NAME, resize)(TYPE *cthis, const cgraph_type_t type,
   cgraph_size_t new_size = row * column;
   cgraph_bool_t error = CGRAPH_FALSE;
   cthis = FUNCTION(NAME, realloc)(cthis, type, old_size, new_size, &error);
-  if (CGRAPH_FALSE == error) {
-    MATRIX_SET_INDEX(cthis, row, column);
-    cthis->len = new_size;
+  if (CGRAPH_FALSE != error) {
+    return cthis;
   }
+  MATRIX_SET_INDEX(cthis, row, column);
+  cthis->len = new_size;
 
   return cthis;
 }
@@ -45,56 +51,151 @@ __INLINE__ cgraph_size_t FUNCTION(NAME, size_rowcol)(const TYPE *cthis) {
 }
 
 __INLINE__ cgraph_bool_t FUNCTION(NAME, isempty)(const TYPE *cthis) {
-  cgraph_bool_t res = CGRAPH_TRUE;
-  if (NULL != cthis) {
-    res = (0 == MATRIX_ROW(cthis)) || (0 == MATRIX_COLUMN(cthis));
+  if (NULL == cthis) {
+    return CGRAPH_TRUE;
   }
 
-  return res;
+  return (0 == MATRIX_ROW(cthis)) || (0 == MATRIX_COLUMN(cthis));
 }
 
 __INLINE__ cgraph_bool_t FUNCTION(NAME, isnumber)(const TYPE *cthis) {
-  cgraph_bool_t res = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    res = (1 == MATRIX_ROW(cthis)) && (1 == MATRIX_COLUMN(cthis));
+  if (NULL == cthis) {
+    return CGRAPH_FALSE;
   }
 
-  return res;
+  return (1 == MATRIX_ROW(cthis)) && (1 == MATRIX_COLUMN(cthis));
 }
 
 __INLINE__ cgraph_bool_t FUNCTION(NAME, issquare)(const TYPE *cthis) {
-  cgraph_bool_t res = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    res =
-        (MATRIX_ROW(cthis) == MATRIX_COLUMN(cthis)) && (1 < MATRIX_ROW(cthis));
+  if (NULL == cthis) {
+    return CGRAPH_FALSE;
   }
 
-  return res;
+  return (MATRIX_ROW(cthis) == MATRIX_COLUMN(cthis)) &&
+         (1 < MATRIX_ROW(cthis));
 }
 
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix_row)(const TYPE *cthis) {
-  cgraph_bool_t res = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    res = (1 == MATRIX_COLUMN(cthis)) && (1 < MATRIX_ROW(cthis));
+  if (NULL == cthis) {
+    return CGRAPH_FALSE;
   }
 
-  return res;
+  return (1 == MATRIX_COLUMN(cthis)) && (1 < MATRIX_ROW(cthis));
 }
 
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix_column)(const TYPE *cthis) {
-  cgraph_bool_t res = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    res = (1 == MATRIX_ROW(cthis)) && (1 < MATRIX_COLUMN(cthis));
+  if (NULL == cthis) {
+    return CGRAPH_FALSE;
   }
 
-  return res;
+  return (1 == MATRIX_ROW(cthis)) && (1 < MATRIX_COLUMN(cthis));
 }
 
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix)(const TYPE *cthis) {
-  cgraph_bool_t res = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    res = (1 < MATRIX_COLUMN(cthis)) && (1 < MATRIX_ROW(cthis));
+  if (NULL == cthis) {
+    return CGRAPH_FALSE;
   }
 
-  return res;
+  return (1 < MATRIX_COLUMN(cthis)) && (1 < MATRIX_ROW(cthis));
+}
+
+/** element-wise arithmetic preserving the matrix shape */
+TYPE *FUNCTION(NAME, add)(const TYPE *x, const TYPE *y, TYPE *z) {
+  cgraph_size_t len;
+  cgraph_bool_t error;
+  cgraph_type_t type;
+  cgraph_size_t z_size;
+  if ((NULL == x) || (NULL == y) ||
+      (CGRAPH_DTYPE_TYPE(x) != CGRAPH_DTYPE_TYPE(y))) {
+    return z;
+  }
+  len = CGRAPH_MIN(x->len, y->len);
+  error = CGRAPH_FALSE;
+  type = CGRAPH_DTYPE_TYPE(x);
+  z_size = CGRAPH_SIZE(z);
+  z = FUNCTION(NAME, realloc)(z, type, z_size, len, &error);
+  if (CGRAPH_FALSE != error) {
+    return z;
+  }
+  MATRIX_SET_INDEX(z, MATRIX_ROW(x), MATRIX_COLUMN(x));
+  z->len = len;
+  OBJECT(type, for3v)
+  (x->data, y->data, z->data, len, OBJECT(type, add));
+
+  return z;
+}
+
+TYPE *FUNCTION(NAME, sub)(const TYPE *x, const TYPE *y, TYPE *z) {
+  cgraph_size_t len;
+  cgraph_bool_t error;
+  cgraph_type_t type;
+  cgraph_size_t z_size;
+  if ((NULL == x) || (NULL == y) ||
+      (CGRAPH_DTYPE_TYPE(x) != CGRAPH_DTYPE_TYPE(y))) {
+    return z;
+  }
+  len = CGRAPH_MIN(x->len, y->len);
+  error = CGRAPH_FALSE;
+  type = CGRAPH_DTYPE_TYPE(x);
+  z_size = CGRAPH_SIZE(z);
+  z = FUNCTION(NAME, realloc)(z, type, z_size, len, &error);
+  if (CGRAPH_FALSE != error) {
+    return z;
+  }
+  MATRIX_SET_INDEX(z, MATRIX_ROW(x), MATRIX_COLUMN(x));
+  z->len = len;
+  OBJECT(type, for3v)
+  (x->data, y->data, z->data, len, OBJECT(type, sub));
+
+  return z;
+}
+
+TYPE *FUNCTION(NAME, mul)(const TYPE *x, const TYPE *y, TYPE *z) {
+  cgraph_size_t len;
+  cgraph_bool_t error;
+  cgraph_type_t type;
+  cgraph_size_t z_size;
+  if ((NULL == x) || (NULL == y) ||
+      (CGRAPH_DTYPE_TYPE(x) != CGRAPH_DTYPE_TYPE(y))) {
+    return z;
+  }
+  len = CGRAPH_MIN(x->len, y->len);
+  error = CGRAPH_FALSE;
+  type = CGRAPH_DTYPE_TYPE(x);
+  z_size = CGRAPH_SIZE(z);
+  z = FUNCTION(NAME, realloc)(z, type, z_size, len, &error);
+  if (CGRAPH_FALSE != error) {
+    return z;
+  }
+  MATRIX_SET_INDEX(z, MATRIX_ROW(x), MATRIX_COLUMN(x));
+  z->len = len;
+  OBJECT(type, for3v)
+  (x->data, y->data, z->data, len, OBJECT(type, mul));
+
+  return z;
+}
+
+TYPE *FUNCTION(NAME, div)(const TYPE *x, const TYPE *y, TYPE *z) {
+  cgraph_size_t len;
+  cgraph_bool_t error;
+  cgraph_type_t type;
+  cgraph_size_t z_size;
+  if ((NULL == x) || (NULL == y) ||
+      (CGRAPH_DTYPE_TYPE(x) != CGRAPH_DTYPE_TYPE(y))) {
+    return z;
+  }
+  len = CGRAPH_MIN(x->len, y->len);
+  error = CGRAPH_FALSE;
+  type = CGRAPH_DTYPE_TYPE(x);
+  z_size = CGRAPH_SIZE(z);
+  z = FUNCTION(NAME, realloc)(z, type, z_size, len, &error);
+  if (CGRAPH_FALSE != error) {
+    return z;
+  }
+  MATRIX_SET_INDEX(z, MATRIX_ROW(x), MATRIX_COLUMN(x));
+  z->len = len;
+  OBJECT(type, for3v)
+  (x->data, y->data, z->data, len, OBJECT(type, div));
+
+  return z;
 }

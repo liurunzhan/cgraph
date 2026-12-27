@@ -65,11 +65,7 @@ UTYPE FUNCTION(NAME, uadd_s)(const UTYPE x, const UTYPE y) {
   cgraph_size_t i = sizeof(UTYPE) / sizeof(DATA_TYPE);
   for (; i > 0; i--, xd++, yd++, resd++) {
     *resd = *xd + *yd + carry;
-    if ((*resd < *xd) || (*resd < *yd)) {
-      carry = 1;
-    } else {
-      carry = 0;
-    }
+    carry = ((*resd < *xd) || (*resd < *yd)) ? 1 : 0;
   }
 
   return res;
@@ -86,11 +82,7 @@ UTYPE FUNCTION(NAME, usub_s)(const UTYPE x, const UTYPE y) {
   cgraph_size_t i = sizeof(UTYPE) / sizeof(DATA_TYPE);
   for (; i > 0; i--, xd++, yd++, resd++) {
     *resd = *xd + *yd + carry;
-    if ((*resd < *xd) || (*resd < *yd)) {
-      carry = 1;
-    } else {
-      carry = 0;
-    }
+    carry = ((*resd < *xd) || (*resd < *yd)) ? 1 : 0;
   }
 
   return res;
@@ -143,24 +135,25 @@ UTYPE FUNCTION(NAME, udiv_s)(const UTYPE x, const UTYPE y) {
   return DIV(x, y);
 #else
   UTYPE _x = x, _y = y, res = 0;
-  if (_x > _y) {
-    cgraph_size_t st = BITS - 1, ed = 0, md;
-    while (st > ed) {
-      md = (st + ed) >> 1;
-      if (_x > (_y = y << md)) {
-        ed = md + 1;
-      } else if (_x < _y) {
-        st = md - 1;
-      } else {
-        return 1 << md;
-      }
+  cgraph_size_t st = BITS - 1, ed = 0, md;
+  if (_x <= _y) {
+    return res;
+  }
+  while (st > ed) {
+    md = (st + ed) >> 1;
+    if (_x > (_y = y << md)) {
+      ed = md + 1;
+    } else if (_x < _y) {
+      st = md - 1;
+    } else {
+      return 1 << md;
     }
+  }
 
-    for (; (st >= 0) && _x; st--) {
-      if (_x >= (_y = y << st)) {
-        _x -= _y;
-        res += 1 << st;
-      }
+  for (; (st >= 0) && _x; st--) {
+    if (_x >= (_y = y << st)) {
+      _x -= _y;
+      res += 1 << st;
     }
   }
 
@@ -253,16 +246,17 @@ UTYPE FUNCTION(NAME, ucube_s)(const UTYPE x) {
   return DATA_FUNC(x);
 #else
   TYPE res = x;
-  if (1 < x) {
-    for (res = 1; res < x; res += 2) {
-      if (x < (res * res * res)) {
-        break;
-      }
-    }
-    res -= 1;
+  if (1 >= x) {
+    return res;
+  }
+  for (res = 1; res < x; res += 2) {
     if (x < (res * res * res)) {
-      res -= 1;
+      break;
     }
+  }
+  res -= 1;
+  if (x < (res * res * res)) {
+    res -= 1;
   }
 
   return res;
@@ -333,18 +327,9 @@ TYPE FUNCTION(NAME, and_s)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return AND(x, y);
 #else
-  TYPE res;
-  if (SIGNBIT(x) == SIGNBIT(y)) {
-    if (0 <= x) {
-      res = AND(x, y);
-    } else {
-      res = -AND(-x, -y);
-    }
-  } else {
-    res = AND(ABS(x), ABS(y));
-  }
-
-  return res;
+  return (SIGNBIT(x) != SIGNBIT(y))
+             ? AND(ABS(x), ABS(y))
+             : ((0 <= x) ? AND(x, y) : -AND(-x, -y));
 #endif
 }
 
@@ -352,18 +337,9 @@ TYPE FUNCTION(NAME, or_s)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return OR(x, y);
 #else
-  TYPE res;
-  if (SIGNBIT(x) == SIGNBIT(y)) {
-    if (0 <= x) {
-      res = OR(x, y);
-    } else {
-      res = -OR(-x, -y);
-    }
-  } else {
-    res = -OR(ABS(x), ABS(y));
-  }
-
-  return res;
+  return (SIGNBIT(x) != SIGNBIT(y))
+             ? -OR(ABS(x), ABS(y))
+             : ((0 <= x) ? OR(x, y) : -OR(-x, -y));
 #endif
 }
 
@@ -373,18 +349,9 @@ TYPE FUNCTION(NAME, xor_s)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return XOR(x, y);
 #else
-  TYPE res;
-  if (SIGNBIT(x) == SIGNBIT(y)) {
-    if (0 <= x) {
-      res = OR(x, y);
-    } else {
-      res = OR(-x, -y);
-    }
-  } else {
-    res = -OR(ABS(x), ABS(y));
-  }
-
-  return res;
+  return (SIGNBIT(x) != SIGNBIT(y))
+             ? -OR(ABS(x), ABS(y))
+             : ((0 <= x) ? OR(x, y) : OR(-x, -y));
 #endif
 }
 
@@ -392,18 +359,9 @@ TYPE FUNCTION(NAME, xnor_s)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return XNOR(x, y);
 #else
-  TYPE res;
-  if (SIGNBIT(x) == SIGNBIT(y)) {
-    if (0 <= x) {
-      res = -OR(x, y);
-    } else {
-      res = -OR(-x, -y);
-    }
-  } else {
-    res = OR(ABS(x), ABS(y));
-  }
-
-  return res;
+  return (SIGNBIT(x) != SIGNBIT(y))
+             ? OR(ABS(x), ABS(y))
+             : ((0 <= x) ? -OR(x, y) : -OR(-x, -y));
 #endif
 }
 
@@ -413,9 +371,8 @@ TYPE FUNCTION(NAME, add_s)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return ADD(x, y);
 #else
-  TYPE res;
-
-  return res;
+  /** plain integer fallback (this template only instantiates bool/logic) */
+  return ADD(x, y);
 #endif
 }
 
@@ -423,9 +380,8 @@ TYPE FUNCTION(NAME, sub_s)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return SUB(x, y);
 #else
-  TYPE res;
-
-  return res;
+  /** plain integer fallback (this template only instantiates bool/logic) */
+  return SUB(x, y);
 #endif
 }
 

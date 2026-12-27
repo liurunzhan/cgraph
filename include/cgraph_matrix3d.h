@@ -42,8 +42,9 @@ typedef struct {
 } cgraph_matrix3d_t;
 
 #define MATRIX3D_INDEX(cthis, i, j, k)                                         \
-  (CGRAPH_DATA(                                                                \
-      cthis)[MATRIX_INDEX_I(cthis) * (i) + MATRIX_INDEX_J(cthis) * (j) + (k)])
+  (CGRAPH_DATA(cthis)[(MATRIX3D_INDEX_J(cthis) * MATRIX3D_INDEX_K(cthis)) *    \
+                           (i) +                                               \
+                       MATRIX3D_INDEX_K(cthis) * (j) + (k)])
 
 /** template module */
 #include "cgraph_template_matrix3d.ht"

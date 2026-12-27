@@ -30,9 +30,7 @@ TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
   if (CGRAPH_ISSTR(cstr)) {
     cgraph_int_t hit =
         sscanf(cstr, IN_FMT, &(FRACTION_NUM(res)), &(FRACTION_DEN(res)));
-    if ((0 == hit) || (EOF == hit)) {
-      _error = CGRAPH_TRUE;
-    }
+    _error = CGRAPH_TEST((0 == hit) || (EOF == hit));
   }
   if (NULL != error) {
     *error = _error;
@@ -358,18 +356,20 @@ __INLINE__ TYPE FUNCTION(NAME, opp)(const TYPE x) {
 
 TYPE FUNCTION(NAME, modf)(const TYPE x, TYPE *y) {
   TYPE res = x;
+  DATA_TYPE frac_div, frac_mod;
   if (NULL != y) {
     *y = x;
   }
-  if (DATA_TEST(x)) {
-    const DATA_TYPE frac_div = FRACTION_NUM(x) / FRACTION_DEN(x),
-                    frac_mod = FRACTION_NUM(x) % FRACTION_DEN(x);
-    FRACTION_NUM(res) = frac_mod;
-    FRACTION_DEN(res) = FRACTION_DEN(x);
-    if (NULL != y) {
-      FRACTION_NUM(*y) = frac_div;
-      FRACTION_DEN(*y) = DATA_ONE;
-    }
+  if (!DATA_TEST(x)) {
+    return res;
+  }
+  frac_div = FRACTION_NUM(x) / FRACTION_DEN(x);
+  frac_mod = FRACTION_NUM(x) % FRACTION_DEN(x);
+  FRACTION_NUM(res) = frac_mod;
+  FRACTION_DEN(res) = FRACTION_DEN(x);
+  if (NULL != y) {
+    FRACTION_NUM(*y) = frac_div;
+    FRACTION_DEN(*y) = DATA_ONE;
   }
 
   return res;
@@ -385,7 +385,15 @@ TYPE FUNCTION(NAME, frexp)(const TYPE x, DATA_TYPE *y) {
 }
 
 TYPE FUNCTION(NAME, ldexp)(const TYPE x, const DATA_TYPE y) {
+  /** x * 2^y */
   TYPE res;
+  if (0 <= y) {
+    FRACTION_NUM(res) = FRACTION_NUM(x) * (DATA_TYPE)pow(2, y);
+    FRACTION_DEN(res) = FRACTION_DEN(x);
+  } else {
+    FRACTION_NUM(res) = FRACTION_NUM(x);
+    FRACTION_DEN(res) = FRACTION_DEN(x) * (DATA_TYPE)pow(2, -y);
+  }
 
   return res;
 }
@@ -788,7 +796,7 @@ TYPE FUNCTION(NAME, divn)(const TYPE x, const DATA_TYPE y) {
 TYPE FUNCTION(NAME, modn)(const TYPE x, const DATA_TYPE y) {
   TYPE res;
   FRACTION_NUM(res) =
-      FUNCTION(DATA_NAME, div_mod_s)(FRACTION_NUM(x), FRACTION_DEN(res), y);
+      FUNCTION(DATA_NAME, div_mod_s)(FRACTION_NUM(x), FRACTION_DEN(x), y);
   FRACTION_DEN(res) = DATA_ONE;
 
   return res;
@@ -836,23 +844,23 @@ TYPE FUNCTION(NAME, muld)(const TYPE x, const DATA_TYPE y) {
 }
 
 TYPE FUNCTION(NAME, divd)(const TYPE x, const DATA_TYPE y) {
-  const DATA_TYPE gcd = FUNCTION(DATA_NAME, gcd)(FRACTION_DEN(x), y);
+  /** x / y, reduced by the gcd of the numerator and y */
+  const DATA_TYPE gcd = FUNCTION(DATA_NAME, gcd)(FRACTION_NUM(x), y);
   TYPE res;
   if (1 < gcd) {
-    FRACTION_NUM(res) = FRACTION_NUM(x) * (y / gcd);
-    FRACTION_DEN(res) = FRACTION_DEN(x) / gcd;
+    FRACTION_NUM(res) = FRACTION_NUM(x) / gcd;
+    FRACTION_DEN(res) = FRACTION_DEN(x) * (y / gcd);
   } else {
-    FRACTION_NUM(res) = FRACTION_NUM(x) * y;
-    FRACTION_DEN(res) = FRACTION_DEN(x);
+    FRACTION_NUM(res) = FRACTION_NUM(x);
+    FRACTION_DEN(res) = FRACTION_DEN(x) * y;
   }
 
   return res;
 }
 
 TYPE FUNCTION(NAME, modd)(const TYPE x, const DATA_TYPE y) {
-  TYPE res;
-
-  return res;
+  /** the fractional part of x / y, like mod(x, y) for a scalar divisor */
+  return FUNCTION(NAME, modf)(FUNCTION(NAME, divd)(x, y), NULL);
 }
 
 TYPE FUNCTION(NAME, powd)(const TYPE x, const DATA_TYPE y) {

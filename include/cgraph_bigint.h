@@ -91,6 +91,7 @@ extern cgraph_size_t FUNCTION(NAME, abitlen)(const TYPE *cthis);
 
 extern cgraph_size_t FUNCTION(NAME, cntones)(const TYPE *cthis);
 extern cgraph_size_t FUNCTION(NAME, cntzeros)(const TYPE *cthis);
+extern cgraph_size_t FUNCTION(NAME, ubitceil)(const cgraph_size_t bits);
 
 extern TYPE *FUNCTION(NAME, ipv4)(TYPE *cthis, const cgraph_char_t *ipv4);
 extern TYPE *FUNCTION(NAME, ipv6)(TYPE *cthis, const cgraph_char_t *ipv6);

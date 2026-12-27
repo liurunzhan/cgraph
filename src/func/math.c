@@ -6,18 +6,19 @@
 cgraph_size_t cgraph_math_subc(cgraph_char_t *x, const cgraph_size_t len,
                                const cgraph_char_t ch) {
   cgraph_size_t _len = len;
-  if (NULL != x) {
-    cgraph_char_t *p1 = x, *p2 = x;
-    CGRAPH_LOOP(i, 0, len)
-    if (ch != *p1) {
-      *(p2++) = *p1;
-    } else {
-      _len -= 1;
-    }
-    p1++;
-    CGRAPH_LOOP_END
-    *p2 = '\0';
+  cgraph_char_t *p1 = x, *p2 = x;
+  if (NULL == x) {
+    return _len;
   }
+  CGRAPH_LOOP(i, 0, len)
+  if (ch != *p1) {
+    *(p2++) = *p1;
+  } else {
+    _len -= 1;
+  }
+  p1++;
+  CGRAPH_LOOP_END
+  *p2 = '\0';
 
   return _len;
 }
@@ -27,18 +28,20 @@ cgraph_size_t cgraph_math_subc(cgraph_char_t *x, const cgraph_size_t len,
 */
 cgraph_size_t *cgraph_math_kmpnext(const cgraph_char_t *y, cgraph_size_t *next,
                                    const cgraph_size_t len) {
-  if ((NULL != y) && (NULL != next)) {
-    cgraph_size_t k = next[0] = 0;
-    CGRAPH_LOOP(q, 1, len)
-    while ((0 < k) && (y[k] != y[q])) {
-      k = next[k - 1];
-    }
-    if (y[k] == y[q]) {
-      k += 1;
-    }
-    next[q] = k;
-    CGRAPH_LOOP_END
+  cgraph_size_t k;
+  if ((NULL == y) || (NULL == next)) {
+    return next;
   }
+  k = next[0] = 0;
+  CGRAPH_LOOP(q, 1, len)
+  while ((0 < k) && (y[k] != y[q])) {
+    k = next[k - 1];
+  }
+  if (y[k] == y[q]) {
+    k += 1;
+  }
+  next[q] = k;
+  CGRAPH_LOOP_END
 
   return next;
 }
@@ -48,22 +51,22 @@ cgraph_size_t cgraph_math_kmpcnt(const cgraph_char_t *x,
                                  const cgraph_char_t *y,
                                  const cgraph_size_t *next,
                                  const cgraph_size_t len) {
-  cgraph_size_t cnt = 0;
-  if ((NULL != x) && (NULL != y) && (NULL != next) && (0 < len)) {
-    cgraph_size_t q = 0;
-    CGRAPH_LOOP(i, 0, size)
-    while ((0 < q) && (y[q] != x[i])) {
-      q = next[q - 1];
-    }
-    if (y[q] == x[i]) {
-      q += 1;
-    }
-    if (q == len) {
-      q = next[q - 1];
-      cnt += 1;
-    }
-    CGRAPH_LOOP_END
+  cgraph_size_t cnt = 0, q = 0;
+  if ((NULL == x) || (NULL == y) || (NULL == next) || (0 >= len)) {
+    return cnt;
   }
+  CGRAPH_LOOP(i, 0, size)
+  while ((0 < q) && (y[q] != x[i])) {
+    q = next[q - 1];
+  }
+  if (y[q] == x[i]) {
+    q += 1;
+  }
+  if (q == len) {
+    q = next[q - 1];
+    cnt += 1;
+  }
+  CGRAPH_LOOP_END
 
   return cnt;
 }
@@ -73,30 +76,30 @@ cgraph_size_t cgraph_math_kmpsub(const cgraph_char_t *x, cgraph_char_t *z,
                                  const cgraph_char_t *y,
                                  const cgraph_size_t *next,
                                  const cgraph_size_t len) {
-  cgraph_size_t _len = 0;
-  if ((NULL != x) && (NULL != y) && (NULL != next) && (0 < len)) {
-    cgraph_size_t q = 0, start = 0;
-    CGRAPH_LOOP(i, 0, size)
-    while ((0 < q) && (y[q] != x[i])) {
-      q = next[q - 1];
-    }
-    if (y[q] == x[i]) {
-      q += 1;
-    }
-    if (q == len) {
-      cgraph_size_t end = i - len;
-      q = next[q - 1];
-      for (; start <= end; start++, _len++) {
-        z[_len] = x[start];
-      }
-      start = i + 1;
-    }
-    CGRAPH_LOOP_END
-    CGRAPH_LOOP(i, start, size)
-    z[_len++] = x[i];
-    CGRAPH_LOOP_END
-    z[_len] = '\0';
+  cgraph_size_t _len = 0, q = 0, start = 0;
+  if ((NULL == x) || (NULL == y) || (NULL == next) || (0 >= len)) {
+    return _len;
   }
+  CGRAPH_LOOP(i, 0, size)
+  while ((0 < q) && (y[q] != x[i])) {
+    q = next[q - 1];
+  }
+  if (y[q] == x[i]) {
+    q += 1;
+  }
+  if (q == len) {
+    cgraph_size_t end = i - len;
+    q = next[q - 1];
+    for (; start <= end; start++, _len++) {
+      z[_len] = x[start];
+    }
+    start = i + 1;
+  }
+  CGRAPH_LOOP_END
+  CGRAPH_LOOP(i, start, size)
+  z[_len++] = x[i];
+  CGRAPH_LOOP_END
+  z[_len] = '\0';
 
   return _len;
 }
@@ -393,20 +396,21 @@ __INLINE__ cgraph_char_t cgraph_math_dec2lhex(const cgraph_int_t data) {
 cgraph_size_t cgraph_math_binlen(const cgraph_char_t *data,
                                  const cgraph_size_t len,
                                  cgraph_char_t **start) {
-  cgraph_size_t _len = 0;
-  if (NULL != data) {
-    cgraph_size_t i = 0;
-    cgraph_char_t *_data = (cgraph_char_t *)data;
-    for (; cgraph_math_isbinhd(*_data) && (i < len); _data++, i++) {
-    }
-    if (cgraph_math_isbinst(*_data)) {
-      if (NULL != start) {
-        *start = _data;
-      }
-      for (_data++, i++, _len++; cgraph_math_isbinmd(*_data) && (i < len);
-           _data++, i++, _len++) {
-      }
-    }
+  cgraph_size_t _len = 0, i = 0;
+  cgraph_char_t *_data = (cgraph_char_t *)data;
+  if (NULL == data) {
+    return _len;
+  }
+  for (; cgraph_math_isbinhd(*_data) && (i < len); _data++, i++) {
+  }
+  if (!cgraph_math_isbinst(*_data)) {
+    return _len;
+  }
+  if (NULL != start) {
+    *start = _data;
+  }
+  for (_data++, i++, _len++; cgraph_math_isbinmd(*_data) && (i < len);
+       _data++, i++, _len++) {
   }
 
   return _len;
@@ -415,20 +419,21 @@ cgraph_size_t cgraph_math_binlen(const cgraph_char_t *data,
 cgraph_size_t cgraph_math_declen(const cgraph_char_t *data,
                                  const cgraph_size_t len,
                                  cgraph_char_t **start) {
-  cgraph_size_t _len = 0;
-  if (NULL != data) {
-    cgraph_size_t i = 0;
-    cgraph_char_t *_data = (cgraph_char_t *)data;
-    for (; cgraph_math_isdechd(*_data) && (i < len); _data++, i++) {
-    }
-    if (cgraph_math_isdecst(*_data)) {
-      if (NULL != start) {
-        *start = _data;
-      }
-      for (_data++, i++, _len++; cgraph_math_isdecmd(*_data) && (i < len);
-           _data++, i++, _len++) {
-      }
-    }
+  cgraph_size_t _len = 0, i = 0;
+  cgraph_char_t *_data = (cgraph_char_t *)data;
+  if (NULL == data) {
+    return _len;
+  }
+  for (; cgraph_math_isdechd(*_data) && (i < len); _data++, i++) {
+  }
+  if (!cgraph_math_isdecst(*_data)) {
+    return _len;
+  }
+  if (NULL != start) {
+    *start = _data;
+  }
+  for (_data++, i++, _len++; cgraph_math_isdecmd(*_data) && (i < len);
+       _data++, i++, _len++) {
   }
 
   return _len;
@@ -437,20 +442,21 @@ cgraph_size_t cgraph_math_declen(const cgraph_char_t *data,
 cgraph_size_t cgraph_math_hexlen(const cgraph_char_t *data,
                                  const cgraph_size_t len,
                                  cgraph_char_t **start) {
-  cgraph_size_t _len = 0;
-  if (NULL != data) {
-    cgraph_size_t i = 0;
-    cgraph_char_t *_data = (cgraph_char_t *)data;
-    for (; cgraph_math_ishexhd(*_data) && (i < len); _data++, i++) {
-    }
-    if (cgraph_math_ishexst(*_data)) {
-      if (NULL != start) {
-        *start = _data;
-      }
-      for (_data++, i++, _len++; cgraph_math_ishexmd(*_data) && (i < len);
-           _data++, i++, _len++) {
-      }
-    }
+  cgraph_size_t _len = 0, i = 0;
+  cgraph_char_t *_data = (cgraph_char_t *)data;
+  if (NULL == data) {
+    return _len;
+  }
+  for (; cgraph_math_ishexhd(*_data) && (i < len); _data++, i++) {
+  }
+  if (!cgraph_math_ishexst(*_data)) {
+    return _len;
+  }
+  if (NULL != start) {
+    *start = _data;
+  }
+  for (_data++, i++, _len++; cgraph_math_ishexmd(*_data) && (i < len);
+       _data++, i++, _len++) {
   }
 
   return _len;
@@ -459,20 +465,21 @@ cgraph_size_t cgraph_math_hexlen(const cgraph_char_t *data,
 cgraph_size_t cgraph_math_numlen(const cgraph_char_t *data,
                                  const cgraph_size_t len,
                                  cgraph_char_t **start) {
-  cgraph_size_t _len = 0;
-  if (NULL != data) {
-    cgraph_size_t i = 0;
-    cgraph_char_t *_data = (cgraph_char_t *)data;
-    for (; cgraph_math_isnumhd(*_data) && (i < len); _data++, i++) {
-    }
-    if (cgraph_math_isnumst(*_data)) {
-      if (NULL != start) {
-        *start = _data;
-      }
-      for (_data++, i++, _len++; cgraph_math_isnummd(*_data) && (i < len);
-           _data++, i++, _len++) {
-      }
-    }
+  cgraph_size_t _len = 0, i = 0;
+  cgraph_char_t *_data = (cgraph_char_t *)data;
+  if (NULL == data) {
+    return _len;
+  }
+  for (; cgraph_math_isnumhd(*_data) && (i < len); _data++, i++) {
+  }
+  if (!cgraph_math_isnumst(*_data)) {
+    return _len;
+  }
+  if (NULL != start) {
+    *start = _data;
+  }
+  for (_data++, i++, _len++; cgraph_math_isnummd(*_data) && (i < len);
+       _data++, i++, _len++) {
   }
 
   return _len;
@@ -481,20 +488,21 @@ cgraph_size_t cgraph_math_numlen(const cgraph_char_t *data,
 cgraph_size_t cgraph_math_namlen(const cgraph_char_t *data,
                                  const cgraph_size_t len,
                                  cgraph_char_t **start) {
-  cgraph_size_t _len = 0;
-  if (NULL != data) {
-    cgraph_size_t i = 0;
-    cgraph_char_t *_data = (cgraph_char_t *)data;
-    for (; cgraph_math_isnamhd(*_data) && (i < len); _data++, i++) {
-    }
-    if (cgraph_math_isnamst(*_data)) {
-      if (NULL != start) {
-        *start = _data;
-      }
-      for (_data++, i++, _len++; cgraph_math_isnammd(*_data) && (i < len);
-           _data++, i++, _len++) {
-      }
-    }
+  cgraph_size_t _len = 0, i = 0;
+  cgraph_char_t *_data = (cgraph_char_t *)data;
+  if (NULL == data) {
+    return _len;
+  }
+  for (; cgraph_math_isnamhd(*_data) && (i < len); _data++, i++) {
+  }
+  if (!cgraph_math_isnamst(*_data)) {
+    return _len;
+  }
+  if (NULL != start) {
+    *start = _data;
+  }
+  for (_data++, i++, _len++; cgraph_math_isnammd(*_data) && (i < len);
+       _data++, i++, _len++) {
   }
 
   return _len;
@@ -517,19 +525,20 @@ cgraph_int_t cgraph_math_chbase(cgraph_int_t *old, const cgraph_size_t old_len,
                                 const cgraph_size_t new_len,
                                 cgraph_int_t new_base) {
   cgraph_size_t len = 0;
-  if ((NULL != old) && (NULL != new)) {
-    cgraph_size_t start = 0, i;
-    cgraph_int_t num, res;
-    while ((start < old_len) && (len < new_len)) {
-      for (res = 0, i = start; i < old_len; i++) {
-        num = old[i] + res * old_base;
-        res = num % new_base;
-        old[i] = num / new_base;
-      }
-      new[len++] = res;
-      while (0 == old[start]) {
-        start++;
-      }
+  cgraph_size_t start = 0, i;
+  cgraph_int_t num, res;
+  if ((NULL == old) || (NULL == new)) {
+    return len;
+  }
+  while ((start < old_len) && (len < new_len)) {
+    for (res = 0, i = start; i < old_len; i++) {
+      num = old[i] + res * old_base;
+      res = num % new_base;
+      old[i] = num / new_base;
+    }
+    new[len++] = res;
+    while (0 == old[start]) {
+      start++;
     }
   }
 
@@ -694,15 +703,16 @@ cgraph_uint64_t *cgraph_math_collatz(const cgraph_uint64_t data,
                                      cgraph_uint64_t *buffer,
                                      const cgraph_size_t bsize) {
   cgraph_size_t i = 0;
-  if (NULL != buffer && (SIZE_C(0) < bsize)) {
-    cgraph_uint64_t _data = data;
-    for (*buffer = _data; (1 < _data); i++) {
-      _data = CGRAPH_MATH_COLLATZ(_data);
-      *(++buffer) = _data;
-      if (i < bsize) {
-        buffer -= 1;
-        break;
-      }
+  cgraph_uint64_t _data = data;
+  if ((NULL == buffer) || (SIZE_C(0) >= bsize)) {
+    return buffer;
+  }
+  for (*buffer = _data; (1 < _data); i++) {
+    _data = CGRAPH_MATH_COLLATZ(_data);
+    *(++buffer) = _data;
+    if (i < bsize) {
+      buffer -= 1;
+      break;
     }
   }
 
@@ -747,12 +757,13 @@ cgraph_float64_t cgraph_math_2pixatan2(const cgraph_float64_t x,
 
 cgraph_size_t cgraph_math_deccnt(const cgraph_int_t x, const cgraph_int_t n) {
   cgraph_size_t cnt = 0;
-  if ((0 < x) && ((0 <= n) && (9 >= n))) {
-    cgraph_int_t _x = x;
-    for (; 0 < _x; _x /= 10) {
-      if (n == (_x % 10)) {
-        cnt += 1;
-      }
+  cgraph_int_t _x = x;
+  if ((0 >= x) || (0 > n) || (9 < n)) {
+    return cnt;
+  }
+  for (; 0 < _x; _x /= 10) {
+    if (n == (_x % 10)) {
+      cnt += 1;
     }
   }
 
@@ -761,17 +772,18 @@ cgraph_size_t cgraph_math_deccnt(const cgraph_int_t x, const cgraph_int_t n) {
 
 cgraph_size_t cgraph_math_rdeccnt(const cgraph_int_t x, const cgraph_int_t n) {
   cgraph_size_t cnt = 0;
-  if ((0 < x) && ((0 <= n) && (9 >= n))) {
-    cgraph_int_t _x = x, base = 1;
-    for (; 0 < _x; base *= 10) {
-      cgraph_int_t weight = _x % 10;
-      _x /= 10;
-      cnt += _x * base;
-      if (n == weight) {
-        cnt += (n % base) + 1;
-      } else if (n < weight) {
-        cnt += base;
-      }
+  cgraph_int_t _x = x, base = 1;
+  if ((0 >= x) || (0 > n) || (9 < n)) {
+    return cnt;
+  }
+  for (; 0 < _x; base *= 10) {
+    cgraph_int_t weight = _x % 10;
+    _x /= 10;
+    cnt += _x * base;
+    if (n == weight) {
+      cnt += (n % base) + 1;
+    } else if (n < weight) {
+      cnt += base;
     }
   }
 
@@ -1635,12 +1647,12 @@ __INLINE__ cgraph_color_t cgraph_math_col2b(const cgraph_ctype_t ctype,
 const cgraph_char_t *cgraph_math_col2dec(const cgraph_ctype_t ctype,
                                          const cgraph_color_t color) {
   cgraph_char_t *cstr = CGRAPH_RGB_BUFFER;
-  cgraph_color_t res = color;
+  cgraph_color_t value = color;
   cgraph_char_t *c = cstr + RGB_DECLEN;
   *c = '\0';
   CGRAPH_LOOP(i, 0, RGB_DECLEN)
-  *(--c) = cgraph_math_dec2hex(color % 10);
-  res /= 10;
+  *(--c) = cgraph_math_dec2hex(value % 10);
+  value /= 10;
   CGRAPH_LOOP_END
 
   return CGRAPH_RGB_BUFFER;
@@ -1649,12 +1661,12 @@ const cgraph_char_t *cgraph_math_col2dec(const cgraph_ctype_t ctype,
 const cgraph_char_t *cgraph_math_col2hex(const cgraph_ctype_t ctype,
                                          const cgraph_color_t color) {
   cgraph_char_t *cstr = CGRAPH_RGB_BUFFER;
-  cgraph_color_t res = color;
+  cgraph_color_t value = color;
   cgraph_char_t *c = cstr + RGB_HEXLEN;
   *c = '\0';
   CGRAPH_LOOP(i, 0, RGB_HEXLEN)
-  *(--c) = cgraph_math_dec2hex(color & UINT32_C(0xF));
-  res >>= 4;
+  *(--c) = cgraph_math_dec2hex(value & UINT32_C(0xF));
+  value >>= 4;
   CGRAPH_LOOP_END
 
   return CGRAPH_RGB_BUFFER;
@@ -1663,21 +1675,22 @@ const cgraph_char_t *cgraph_math_col2hex(const cgraph_ctype_t ctype,
 cgraph_color_t cgraph_math_dec2col(const cgraph_ctype_t ctype,
                                    const cgraph_char_t *color) {
   cgraph_color_t res = RGB_MIN;
-  if (CGRAPH_ISSTR(color)) {
-    cgraph_size_t i = 0;
-    cgraph_char_t *c = (cgraph_char_t *)color;
-    if ('#' == *c) {
-      c += 1;
+  cgraph_size_t i = 0;
+  cgraph_char_t *c = (cgraph_char_t *)color;
+  if (CGRAPH_ISNSTR(color)) {
+    return res;
+  }
+  if ('#' == *c) {
+    c += 1;
+  }
+  for (; i < RGB_DECLEN; i++) {
+    if (CGRAPH_FALSE == cgraph_math_isdec(c[i])) {
+      break;
     }
-    for (; i < RGB_DECLEN; i++) {
-      if (CGRAPH_FALSE == cgraph_math_isdec(c[i])) {
-        break;
-      }
-      res = (res * 10) + cgraph_math_dec2dec(c[i]);
-    }
-    if ((RGB_MAX < res) || ('\0' != c[i])) {
-      res = RGB_MIN;
-    }
+    res = (res * 10) + cgraph_math_dec2dec(c[i]);
+  }
+  if ((RGB_MAX < res) || ('\0' != c[i])) {
+    res = RGB_MIN;
   }
 
   return res;
@@ -1686,21 +1699,22 @@ cgraph_color_t cgraph_math_dec2col(const cgraph_ctype_t ctype,
 cgraph_color_t cgraph_math_hex2col(const cgraph_ctype_t ctype,
                                    const cgraph_char_t *color) {
   cgraph_color_t res = RGB_MIN;
-  if (CGRAPH_ISSTR(color)) {
-    cgraph_size_t i = 0;
-    cgraph_char_t *c = (cgraph_char_t *)color;
-    if ('#' == *c) {
-      c += 1;
+  cgraph_size_t i = 0;
+  cgraph_char_t *c = (cgraph_char_t *)color;
+  if (CGRAPH_ISNSTR(color)) {
+    return res;
+  }
+  if ('#' == *c) {
+    c += 1;
+  }
+  for (; i < RGB_HEXLEN; i++) {
+    if (CGRAPH_FALSE == cgraph_math_ishex(c[i])) {
+      break;
     }
-    for (; i < RGB_HEXLEN; i++) {
-      if (CGRAPH_FALSE == cgraph_math_ishex(c[i])) {
-        break;
-      }
-      res = (res << 4) + cgraph_math_hex2dec(c[i]);
-    }
-    if ((RGB_HEXLEN < i) || ('\0' != c[i])) {
-      res = RGB_MIN;
-    }
+    res = (res << 4) + cgraph_math_hex2dec(c[i]);
+  }
+  if ((RGB_HEXLEN < i) || ('\0' != c[i])) {
+    res = RGB_MIN;
   }
 
   return res;
