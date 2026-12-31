@@ -1,61 +1,112 @@
-cmake_minimum_required(VERSION 3.5.1)
+cmake_minimum_required(VERSION 3.16)
 
 # set project information
-project(cgraph)
-set(PROJECT "cgraph")
-set(VERSION "0.0.0")
+project(cgraph C)
+set(PRO cgraph)
+set(VERSION 0.0.0)
 
-# set project configuration
-set(CMAKE_C_COMPILER "cc")
-set(CMAKE_C_FLAGS "-std=c89 -Wall -pedantic -fPIC")
-set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS} -g -DDEBUG -O0")
-set(CMAKE_C_FLAGS_RELEASE "${CMAKE_C_FLAGS} -O2")
-set(CMAKE_BUILD_TYPE "Debug")
+# locate the repository root (works when this file is at the root or in tools/script)
+if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/src")
+  set(ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
+elseif(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
+  get_filename_component(ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+else()
+  set(ROOT "${CMAKE_CURRENT_SOURCE_DIR}")
+endif()
 
-set(INC "${PROJECT_SOURCE_DIR}/include")
-set(SRC "${PROJECT_SOURCE_DIR}/src")
+# project directories
+set(INC "${ROOT}/include")
+set(SRC "${ROOT}/src")
 set(SRC_TYPE "${SRC}/type")
-set(LIB "${PROJECT_SOURCE_DIR}/lib")
-set(TST "${PROJECT_SOURCE_DIR}/tests")
-set(DOC "${PROJECT_SOURCE_DIR}/doc")
+set(TST "${ROOT}/tests")
+set(LIB "${ROOT}/lib")
+set(DOC "${ROOT}/doc")
 
-include_directories(${INC} ${SRC_TYPE})
-file(GLOB_RECURSE SRC_LIST "${SRC}/*.c")
-set(LIBRARY_OUTPUT_PATH ${LIB})
-set(EXECUTABLE_OUTPUT_PATH ${TST})
+# build mode: default to debug, honor MODE=release from the environment
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  if(DEFINED ENV{MODE} AND "$ENV{MODE}" STREQUAL "release")
+    set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
+  else()
+    set(CMAKE_BUILD_TYPE Debug CACHE STRING "Build type" FORCE)
+  endif()
+endif()
 
-# create shared library of cgraph
-add_library(LIBSHARED SHARED ${SRC_LIST})
-set_target_properties(LIBSHARED PROPERTIES OUTPUT_NAME ${PROJECT})
-set_target_properties(LIBSHARED PROPERTIES CLEAN_DIRECT_OUTPUT 1)
-SET_TARGET_PROPERTIES(LIBSHARED PROPERTIES VERSION ${VERSION} SOVERSION 1)
+set(CMAKE_C_FLAGS_DEBUG "-g -DDEBUG -O0")
+set(CMAKE_C_FLAGS_RELEASE "-O2")
 
-# create static library of cgraph
-add_library(LIBSTATIC STATIC ${SRC_LIST})
-set_target_properties(LIBSTATIC PROPERTIES OUTPUT_NAME ${PROJECT})
-set_target_properties(LIBSTATIC PROPERTIES CLEAN_DIRECT_OUTPUT 1)
+add_compile_options(-std=c99 -Wall -pedantic -fPIC -fgnu89-inline)
+if(NOT CMAKE_C_COMPILER_ID MATCHES "[Tt][Cc][Cc]" AND NOT CMAKE_C_COMPILER MATCHES "[Tt][Cc][Cc]")
+  add_compile_options(-pedantic-errors)
+endif()
 
-# create binary file of cgraph to test
+# recursively discover all C sources (ignore hidden files)
+file(GLOB_RECURSE SRC_LIST CONFIGURE_DEPENDS "${SRC}/*.c")
+foreach(_file IN LISTS SRC_LIST)
+  file(RELATIVE_PATH _rel "${SRC}" "${_file}")
+  if(_rel MATCHES "(^|/)\\.")
+    list(REMOVE_ITEM SRC_LIST "${_file}")
+  endif()
+endforeach()
+list(SORT SRC_LIST)
+
+# discover the C tests (ignore hidden files)
+file(GLOB_RECURSE TEST_SOURCES CONFIGURE_DEPENDS "${TST}/*.c")
+foreach(_file IN LISTS TEST_SOURCES)
+  get_filename_component(_name "${_file}" NAME)
+  if(_name MATCHES "^\\.")
+    list(REMOVE_ITEM TEST_SOURCES "${_file}")
+  endif()
+endforeach()
+list(SORT TEST_SOURCES)
+
+# shared library of cgraph
+add_library(cgraph_shared SHARED ${SRC_LIST})
+set_target_properties(cgraph_shared PROPERTIES
+  OUTPUT_NAME ${PRO}
+  LIBRARY_OUTPUT_DIRECTORY "${LIB}"
+  ARCHIVE_OUTPUT_DIRECTORY "${LIB}"
+  RUNTIME_OUTPUT_DIRECTORY "${LIB}")
+target_include_directories(cgraph_shared PUBLIC "${INC}" "${SRC_TYPE}")
+if(NOT WIN32)
+  target_link_libraries(cgraph_shared PRIVATE m)
+endif()
+add_custom_target(cgraph_libdir ALL
+  COMMAND ${CMAKE_COMMAND} -E make_directory "${LIB}"
+  COMMENT "ensure lib directory exists")
+add_dependencies(cgraph_shared cgraph_libdir)
+
+# static library of cgraph
+add_library(cgraph_static STATIC ${SRC_LIST})
+set_target_properties(cgraph_static PROPERTIES
+  OUTPUT_NAME ${PRO}
+  ARCHIVE_OUTPUT_DIRECTORY "${LIB}"
+  RUNTIME_OUTPUT_DIRECTORY "${LIB}")
+target_include_directories(cgraph_static PUBLIC "${INC}" "${SRC_TYPE}")
+add_dependencies(cgraph_static cgraph_libdir)
+
+# test executables, registered with CTest
 enable_testing()
-add_executable(TEST_CGRAPH "${TST}/cgraph.c")
-target_link_libraries(TEST_CGRAPH m LIBSTATIC)
-add_test(TEST_CGRAPH)
+set(TEST_EXECUTABLES "")
+foreach(_test_source IN LISTS TEST_SOURCES)
+  get_filename_component(_test_name "${_test_source}" NAME_WE)
+  add_executable(${_test_name} "${_test_source}")
+  target_include_directories(${_test_name} PRIVATE "${INC}" "${SRC_TYPE}")
+  target_link_libraries(${_test_name} PRIVATE cgraph_static)
+  if(NOT WIN32)
+    target_link_libraries(${_test_name} PRIVATE m)
+    if(NOT CMAKE_C_COMPILER_ID MATCHES "[Tt][Cc][Cc]" AND NOT CMAKE_C_COMPILER MATCHES "[Tt][Cc][Cc]")
+      target_link_options(${_test_name} PRIVATE -static)
+    endif()
+  endif()
+  set_target_properties(${_test_name} PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${TST}")
+  add_test(NAME ${_test_name} COMMAND ${_test_name} WORKING_DIRECTORY "${TST}")
+  list(APPEND TEST_EXECUTABLES "${TST}/${_test_name}${CMAKE_EXECUTABLE_SUFFIX}")
+endforeach()
 
-# create document of cgraph
-find_package(GtkDoc 1.25 REQUIRED)
-
-# Create the doc-libmeep target.
-# gtk_doc_add_module(
-#   libmeep ${CMAKE_SOURCE_DIR}/libmeep
-#     XML meep-docs.xml
-#     LIBRARIES libmeep
-# )
-
-# Build doc-libmeep as part of the default target. Without this, you would
-# have to explicitly run something like `make doc-libmeep` to build the docs.
-# add_custom_target(documentation ALL DEPENDS doc-libmeep)
-
-# Install the docs. (This assumes you're using the GNUInstallDirs CMake module
-# to set the CMAKE_INSTALL_DOCDIR variable correctly).
-# install(DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/libmeep/html
-#         DESTINATION ${CMAKE_INSTALL_DOCDIR})
+# remove generated files and the lib directory
+add_custom_target(distclean
+  COMMAND ${CMAKE_COMMAND} -E remove -f ${TEST_EXECUTABLES}
+  COMMAND ${CMAKE_COMMAND} -E remove_directory "${LIB}"
+  COMMENT "clean all the generated files and directories"
+  VERBATIM)

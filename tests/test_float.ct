@@ -130,5 +130,99 @@ int main(int argc, char *argv[]) {
   CGRAPH_ASSERT(test_close(function_x2(value), ZERO, (TYPE)0.001),
                 "bsearch residual");
 
+  /* basic arithmetic, comparisons, and value classification */
+  CGRAPH_ASSERT(FUNCTION(NAME, iszero)(ZERO), "iszero");
+  CGRAPH_ASSERT(FUNCTION(NAME, isone)(ONE), "isone");
+  CGRAPH_ASSERT(FUNCTION(NAME, ispos)(ONE), "ispos");
+  CGRAPH_ASSERT(FUNCTION(NAME, isneg)((TYPE)-1.0), "isneg");
+  CGRAPH_ASSERT(!FUNCTION(NAME, ispos)(ZERO), "ispos zero");
+  CGRAPH_ASSERT(!FUNCTION(NAME, isneg)(ZERO), "isneg zero");
+  CGRAPH_ASSERT(FUNCTION(NAME, iszero)(FUNCTION(NAME, zero)()), "zero");
+  CGRAPH_ASSERT(FUNCTION(NAME, isone)(FUNCTION(NAME, one)()), "one");
+  CGRAPH_ASSERT(FUNCTION(NAME, ismin)(FUNCTION(NAME, min)()), "ismin");
+  CGRAPH_ASSERT(FUNCTION(NAME, ismax)(FUNCTION(NAME, max)()), "ismax");
+  CGRAPH_ASSERT(FUNCTION(NAME, isnan)(FUNCTION(NAME, nan)()), "isnan");
+  CGRAPH_ASSERT(!FUNCTION(NAME, isnan)(ONE), "isnan false");
+  CGRAPH_ASSERT(FUNCTION(NAME, isinf)(FUNCTION(NAME, inf)()), "isinf");
+  CGRAPH_ASSERT(FUNCTION(NAME, ispinf)(FUNCTION(NAME, pinf)()), "ispinf");
+  CGRAPH_ASSERT(FUNCTION(NAME, isninf)(FUNCTION(NAME, ninf)()), "isninf");
+  CGRAPH_ASSERT(!FUNCTION(NAME, isinf)(ONE), "isinf false");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, add)((TYPE)1.5, (TYPE)2.5),
+                           (TYPE)4.0, (TYPE)0.001),
+                "add");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, sub)((TYPE)5.0, (TYPE)2.5),
+                           (TYPE)2.5, (TYPE)0.001),
+                "sub");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, mul)((TYPE)2.0, (TYPE)3.0),
+                           (TYPE)6.0, (TYPE)0.001),
+                "mul");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, div)((TYPE)7.0, (TYPE)2.0),
+                           (TYPE)3.5, (TYPE)0.001),
+                "div");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, abs)((TYPE)-2.5), (TYPE)2.5,
+                           (TYPE)0.001),
+                "abs");
+  CGRAPH_ASSERT(FUNCTION(NAME, eq)((TYPE)2.0, (TYPE)2.0), "eq");
+  CGRAPH_ASSERT(FUNCTION(NAME, ne)((TYPE)2.0, (TYPE)3.0), "ne");
+  CGRAPH_ASSERT(FUNCTION(NAME, gt)((TYPE)3.0, (TYPE)2.0), "gt");
+  CGRAPH_ASSERT(FUNCTION(NAME, ge)((TYPE)2.0, (TYPE)2.0), "ge");
+  CGRAPH_ASSERT(FUNCTION(NAME, lt)((TYPE)1.0, (TYPE)2.0), "lt");
+  CGRAPH_ASSERT(FUNCTION(NAME, le)((TYPE)2.0, (TYPE)2.0), "le");
+  CGRAPH_ASSERT(FUNCTION(NAME, iseps)(FUNCTION(NAME, geteps)()), "iseps");
+
+  /* elementary and special function scenarios */
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, sin)(ZERO), ZERO, (TYPE)0.001),
+                "sin(0)");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, cos)(ZERO), ONE, (TYPE)0.001),
+                "cos(0)");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, log)(ONE), ZERO, (TYPE)0.001),
+                "log(1)");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, log2)((TYPE)8.0), (TYPE)3.0,
+                           (TYPE)0.001),
+                "log2(8)");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, log10)((TYPE)100.0), (TYPE)2.0,
+                           (TYPE)0.001),
+                "log10(100)");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, pow)((TYPE)2.0, (TYPE)10.0),
+                           (TYPE)1024.0, (TYPE)0.001),
+                "pow");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, mod)((TYPE)7.5, (TYPE)2.0),
+                           (TYPE)1.5, (TYPE)0.001),
+                "mod");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, idiv)((TYPE)7.5, (TYPE)2.0),
+                           (TYPE)3.0, (TYPE)0.001),
+                "idiv");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, mean)((TYPE)2.0, (TYPE)4.0),
+                           (TYPE)3.0, (TYPE)0.001),
+                "mean");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, hmean)((TYPE)2.0, (TYPE)4.0),
+                           (TYPE)8.0 / (TYPE)6.0, (TYPE)0.001),
+                "hmean");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, gamma)((TYPE)5.0), (TYPE)24.0,
+                           (TYPE)0.001),
+                "gamma(5)");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, beta)((TYPE)2.0),
+                           (TYPE)1.0 / (TYPE)6.0, (TYPE)0.001),
+                "beta(2)");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, logistic)(ONE), (TYPE)0.7310586,
+                           (TYPE)0.001),
+                "logistic(1)");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, floor)((TYPE)2.7), (TYPE)2.0,
+                           (TYPE)0.001),
+                "floor positive");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, floor)((TYPE)-2.3), (TYPE)-3.0,
+                           (TYPE)0.001),
+                "floor negative");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, ceil)((TYPE)2.3), (TYPE)3.0,
+                           (TYPE)0.001),
+                "ceil positive");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, ceil)((TYPE)-2.7), (TYPE)-2.0,
+                           (TYPE)0.001),
+                "ceil negative");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, int)((TYPE)-3.9), (TYPE)-3.0,
+                           (TYPE)0.001),
+                "int truncates");
+  CGRAPH_ASSERT(4 == FUNCTION(NAME, fexp)((TYPE)8.0), "fexp");
+
   return CGRAPH_ASSERT_SUMMARY();
 }

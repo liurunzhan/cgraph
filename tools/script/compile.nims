@@ -3,132 +3,263 @@
 # Date : 2022-07-01
 # A script to compile Library cgraph in Unix-like and Windows Platforms
 # gets source files iteratively from Directory src
+# NimScript exec() only accepts a command string; directory changes use
+# withDir and compiled Nim runs processes with startProcess/argument arrays.
 
-import os, strutils, strformat
+import std/[os, strutils, strformat, algorithm]
 
-var PRO: string = "cgraph"
-var DIR: string = "."
-var INC: string = joinPath(DIR, "include")
-var SRC: string = joinPath(DIR, "src")
-var SRC_TYPE: string = joinPath(SRC, "type")
-var TST: string = joinPath(DIR, "tests")
-var LIB: string = joinPath(DIR, "lib")
+when not defined(nimscript):
+  import std/osproc
 
-var CC: string = "cc"
-var CFLAGS: string = "-std=c89 -Wall -pedantic -fPIC"
-var CSFLAGS: string = "-shared"
+const
+  PRO = "cgraph"
+  INC = "include"
+  SRC = "src"
+  SRC_TYPE = "src/type"
+  TST = "tests"
+  LIB = "lib"
 
-var MODE: string = "debug"
-if(MODE == "debug"):
-  CFLAGS.add(" -g -DDEBUG -O0")
-elif(MODE == "release"):
-  CFLAGS.add(" -O2")
+var
+  CC: string
+  AR: string
+  CFLAGS: seq[string]
+  CSFLAGS: seq[string]
+  ARFLAGS: seq[string]
+  MODE: string
+  isTcc: bool
+  LIBSHARED: string
+  LIBSTATIC: string
+  testExt: string
 
-# package shared library
-var AR: string = "ar"
-var ARFLAGS: string = "-rcs"
+proc envOr(name, default: string): string =
+  let value = getEnv(name, default)
+  if value.len == 0: default else: value
 
-var LIBSHARED: string
-var LIBSTATIC: string
-var TSTFILE: string
-var TSTTARGET: string
+proc makeDir(path: string) =
+  when defined(nimscript):
+    if not dirExists(path):
+      mkDir(path)
+  else:
+    if not dirExists(path):
+      createDir(path)
 
-if defined(windows):
-  # target files
-  LIBSHARED = joinPath(LIB, fmt"lib{PRO}.dll")
-  LIBSTATIC = joinPath(LIB, fmt"lib{PRO}.lib")
-  # test files
-  TSTFILE = joinPath(TST, fmt"{PRO}.c")
-  TSTTARGET = joinPath(TST, fmt"{PRO}.exe")
+proc removeFileIfExists(path: string) =
+  when defined(nimscript):
+    if fileExists(path):
+      rmFile(path)
+  else:
+    if fileExists(path):
+      removeFile(path)
+
+proc removeDirPath(path: string) =
+  when defined(nimscript):
+    if dirExists(path):
+      rmDir(path)
+  else:
+    if dirExists(path):
+      removeDir(path)
+
+proc initConfig() =
+  CC = envOr("CC", "cc")
+  AR = envOr("AR", "ar")
+  MODE = envOr("MODE", "debug")
+  CSFLAGS = envOr("CSFLAGS", "-shared").splitWhitespace()
+  ARFLAGS = envOr("ARFLAGS", "-rcs").splitWhitespace()
+  var flags = "-std=c99 -Wall -pedantic -fPIC -fgnu89-inline"
+  let extra = envOr("CFLAGS", "")
+  if extra.len > 0:
+    flags.add(" " & extra)
+  isTcc = extractFilename(CC).toLowerAscii.contains("tcc")
+  if not isTcc:
+    flags.add(" -pedantic-errors")
+  if MODE == "debug":
+    flags.add(" -g -DDEBUG -O0")
+  elif MODE == "release":
+    flags.add(" -O2")
+  CFLAGS = flags.splitWhitespace()
+  when defined(windows):
+    LIBSHARED = joinPath(LIB, "lib" & PRO & ".dll")
+    LIBSTATIC = joinPath(LIB, "lib" & PRO & ".lib")
+    testExt = ".exe"
+  else:
+    LIBSHARED = joinPath(LIB, "lib" & PRO & ".so")
+    LIBSTATIC = joinPath(LIB, "lib" & PRO & ".a")
+    testExt = ""
+
+proc collectC(dir: string, files: var seq[string]) =
+  for kind, path in walkDir(dir):
+    let name = extractFilename(path)
+    if name.startsWith("."):
+      continue
+    if kind == pcDir:
+      collectC(path, files)
+    elif kind == pcFile and name.endsWith(".c"):
+      files.add(path)
+
+proc findC(root: string): seq[string] =
+  var files: seq[string] = @[]
+  collectC(root, files)
+  files.sort()
+  files
+
+when defined(nimscript):
+  proc runCommand(program: string, args: seq[string], dir = ""): bool =
+    var command = quoteShell(program)
+    for arg in args:
+      command.add(" ")
+      command.add(quoteShell(arg))
+    try:
+      if dir.len > 0:
+        withDir(dir):
+          exec(command)
+      else:
+        exec(command)
+      result = true
+    except OSError:
+      result = false
 else:
-  # target files
-  LIBSHARED = joinPath(LIB, fmt"lib{PRO}.so")
-  LIBSTATIC = joinPath(LIB, fmt"lib{PRO}.a")
-  # test files
-  TSTFILE = joinPath(TST, fmt"{PRO}.c")
-  TSTTARGET = joinPath(TST, PRO)
+  proc runCommand(program: string, args: seq[string], dir = ""): bool =
+    try:
+      let p = startProcess(program, workingDir = dir, args = args,
+                           options = {poUsePath, poParentStreams})
+      let code = p.waitForExit()
+      p.close()
+      result = code == 0
+    except OSError as err:
+      stderr.writeLine(err.msg)
+      result = false
 
-var CFILES: seq[string]
-for path in walkDirRec(SRC):
-  var file_name = extractFilename(path)
-  if(fileExists(path) and endsWith(file_name, ".c") and (not startsWith(file_name, "."))):
-    add(CFILES, path)
+proc testTarget(file: string): string =
+  file[0 ..< file.len - 2] & testExt
 
-if(paramCount() == 1):
-  if(not dirExists(LIB)):
-    mkDir(LIB)
-  var OFILES: seq[string]
-  for file in CFILES:
-    var obj = file
-    obj[^1] = 'o'
-    var dep = file
-    dep[^1] = 'd'
+proc buildLibrary(): bool =
+  makeDir(LIB)
+  let files = findC(SRC)
+  var objects: seq[string] = @[]
+  for file in files:
+    let obj = file[0 ..< file.len - 2] & ".o"
+    let dep = file[0 ..< file.len - 2] & ".d"
     echo(fmt"compile {file} to {obj}")
-    exec(fmt"{CC} {CFLAGS} -I{INC} -I{SRC_TYPE} -c {file} -o {obj} -MD -MF {dep}")
-    add(OFILES, obj)
+    var args = CFLAGS
+    args.add("-I" & INC)
+    args.add("-I" & SRC_TYPE)
+    args.add("-c")
+    args.add(file)
+    args.add("-o")
+    args.add(obj)
+    args.add("-MD")
+    args.add("-MF")
+    args.add(dep)
+    if not runCommand(CC, args):
+      return false
+    objects.add(obj)
   echo(fmt"compile {LIBSHARED}")
-  var objects = join(OFILES, " ")
-  exec(fmt"{CC} {CSFLAGS} -o {LIBSHARED} {objects}")
-  echo(fmt"compile {LIBSTATIC}");
-  exec(fmt"{AR} {ARFLAGS} {LIBSTATIC} {objects}")
-elif(paramStr(2) == "test"):
-  echo(fmt"compile {TSTFILE} to {TSTTARGET}")
-  exec(fmt"{CC} {CFLAGS} -I{INC} -o {TSTTARGET} {TSTFILE} -L{LIB} -static -l{PRO} -lm")
-  var tst_path = joinPath(TST, "elements.csv")
-  echo(fmt"test {TSTTARGET} with {tst_path}")
-  exec(fmt"{TSTTARGET} {tst_path}")
-elif(paramStr(2) == "clean"):
-  for file in CFILES:
-    var obj = file
-    obj[^1] = 'o'
-    echo("clean ", obj)
-    if(fileExists(obj)):
-      rmFile(obj)
-    var dep = file
-    dep[^1] = 'd'
-    echo("clean ", dep)
-    if(fileExists(dep)):
-      rmFile(dep)
-  echo(fmt"clean {LIBSTATIC}")
-  if(fileExists(LIBSTATIC)):
-    rmFile(LIBSTATIC)
-  echo(fmt"clean {LIBSHARED}")
-  if(fileExists(LIBSHARED)):
-    rmFile(LIBSHARED)
-  echo(fmt"clean {TSTTARGET}")
-  if(fileExists(TSTTARGET)):
-    rmFile(TSTTARGET)
-elif(paramStr(2) == "distclean"):
-  for file in CFILES:
-    var obj = file
-    obj[^1] = 'o'
+  var sharedArgs = CSFLAGS
+  sharedArgs.add("-o")
+  sharedArgs.add(LIBSHARED)
+  sharedArgs.add(objects)
+  sharedArgs.add("-lm")
+  if not runCommand(CC, sharedArgs):
+    return false
+  echo(fmt"compile {LIBSTATIC}")
+  removeFileIfExists(LIBSTATIC)
+  var staticArgs = ARFLAGS
+  staticArgs.add(LIBSTATIC)
+  staticArgs.add(objects)
+  result = runCommand(AR, staticArgs)
+
+proc runTests(): bool =
+  let files = findC(TST)
+  var failed = false
+  var compiled: seq[string] = @[]
+  for file in files:
+    let target = testTarget(file)
+    echo(fmt"compile {file} to {target}")
+    var args = CFLAGS
+    args.add("-I" & INC)
+    args.add("-I" & SRC_TYPE)
+    args.add("-o")
+    args.add(target)
+    args.add(file)
+    if isTcc:
+      args.add(LIBSTATIC)
+    else:
+      args.add("-L" & LIB)
+      args.add("-static")
+      args.add("-l" & PRO)
+    args.add("-lm")
+    if runCommand(CC, args):
+      compiled.add(target)
+    else:
+      failed = true
+  for target in compiled:
+    echo(fmt"test {target}")
+    let name = extractFilename(target)
+    let command = when defined(windows): name else: "./" & name
+    if not runCommand(command, @[], TST):
+      failed = true
+  result = not failed
+
+proc cleanFiles() =
+  for file in findC(SRC):
+    let obj = file[0 ..< file.len - 2] & ".o"
+    let dep = file[0 ..< file.len - 2] & ".d"
     echo(fmt"clean {obj}")
-    rmFile(obj)
-    var dep = file
-    dep[^1] = 'd'
-    echo("clean ", dep)
-    if(fileExists(dep)):
-      rmFile(dep)
-  echo(fmt"clean {LIBSTATIC}")
-  if(fileExists(LIBSTATIC)):
-    rmFile(LIBSTATIC)
+    removeFileIfExists(obj)
+    echo(fmt"clean {dep}")
+    removeFileIfExists(dep)
   echo(fmt"clean {LIBSHARED}")
-  if(fileExists(LIBSHARED)):
-    rmFile(LIBSHARED)
-  echo(fmt"clean {LIB}")
-  if(dirExists(LIB)):
-    rmDir(LIB)
-  echo(fmt"clean {TSTTARGET}")
-  if(fileExists(TSTTARGET)):
-    rmFile(TSTTARGET)
-elif(paramStr(2) == "help"):
-  echo(fmt"{paramStr(1)}    <target>")
+  removeFileIfExists(LIBSHARED)
+  echo(fmt"clean {LIBSTATIC}")
+  removeFileIfExists(LIBSTATIC)
+  for file in findC(TST):
+    let target = testTarget(file)
+    echo(fmt"clean {target}")
+    removeFileIfExists(target)
+
+proc printHelp(program: string) =
+  echo(fmt"{program} <target>")
   echo("<target>: ")
   echo("                    compile cgraph")
+  echo("          all       compile cgraph")
   echo("          test      test cgraph")
   echo("          clean     clean all the generated files")
   echo("          distclean clean all the generated files and directories")
   echo("          help      commands to this program")
-else:
-  echo(fmt"{paramStr(2)} is an unsupported command")
-  echo("""use "{paramStr(1)} help" to know all supported commands""")
+
+proc main() =
+  initConfig()
+  var program = paramStr(0)
+  var target = "all"
+  var scriptIndex = -1
+  for i in 0 .. paramCount():
+    if paramStr(i).toLowerAscii.endsWith(".nims"):
+      scriptIndex = i
+  if scriptIndex >= 0:
+    program = paramStr(scriptIndex)
+    if scriptIndex + 1 <= paramCount():
+      target = paramStr(scriptIndex + 1)
+  elif paramCount() >= 1:
+    target = paramStr(1)
+  if target == "all":
+    if not buildLibrary():
+      quit(1)
+  elif target == "test":
+    if not buildLibrary():
+      quit(1)
+    if not runTests():
+      quit(1)
+  elif target == "clean":
+    cleanFiles()
+  elif target == "distclean":
+    cleanFiles()
+    echo(fmt"clean {LIB}")
+    removeDirPath(LIB)
+  elif target == "help" or target == "--help" or target == "-h":
+    printHelp(program)
+  else:
+    echo(fmt"{target} is an unsupported command")
+    echo("use \"" & program & " help\" to know all supported commands")
+    quit(1)
+
+main()

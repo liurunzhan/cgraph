@@ -1,7 +1,16 @@
 #include <stdio.h>
+#include <math.h>
 
 #include "cgraph_file.h"
 #include "cgraph_assert.h"
+
+/**
+ * @brief Test helper checking whether two values are within tolerance
+ */
+static int test_close(const DATA_TYPE x, const DATA_TYPE y,
+                      const DATA_TYPE tol) {
+  return fabs(x - y) <= tol;
+}
 
 /**
  * @brief Test program entry point
@@ -26,6 +35,74 @@ int main(int argc, char *argv[]) {
   CGRAPH_ASSERT(0.0 == FUNCTION(NAME, mag2)(FUNCTION(NAME, sub)(diff, one)),
                 "(one + one) - one equals one");
   CGRAPH_ASSERT(4.0 == FUNCTION(NAME, mag2)(sum), "mag2(one + one) is 4");
+
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, mag)(one), 1.0, 0.000001),
+                "mag(one)");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, mag)(FUNCTION(NAME, ones)()),
+                           sqrt((double)DATA_INUM), 0.000001),
+                "mag(ones)");
+  CGRAPH_ASSERT(FUNCTION(NAME, mag2)(FUNCTION(NAME, ones)()) ==
+                    (DATA_TYPE)DATA_INUM,
+                "mag2(ones)");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, mag2_inv)(one), 1.0, 0.000001),
+                "mag2_inv(one)");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, mag_inv)(one), 1.0, 0.000001),
+                "mag_inv(one)");
+  CGRAPH_ASSERT(FUNCTION(NAME, fdot)(one, one) == 1.0, "fdot(one, one)");
+  CGRAPH_ASSERT(FUNCTION(NAME, fdot)(FUNCTION(NAME, ones)(),
+                                     FUNCTION(NAME, ones)()) ==
+                    (DATA_TYPE)DATA_INUM,
+                "fdot(ones, ones)");
+  CGRAPH_ASSERT(FUNCTION(NAME, fdot)(one, zero) == 0.0, "fdot zero");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, dist)(one, zero), 1.0, 0.000001),
+                "dist");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, manhatdist)(one, zero), 1.0,
+                           0.000001),
+                "manhatdist");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, chebydist)(one, zero), 1.0,
+                           0.000001),
+                "chebydist");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, cosiangle)(one, one), 1.0,
+                           0.000001),
+                "cosiangle");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, inagl)(one, one), 0.0, 0.000001),
+                "inagl");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, angle)(one), 0.0, 0.000001),
+                "angle(one)");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, rproj)(one, one), 1.0, 0.000001),
+                "rproj");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, fdiv)(one, one), 1.0, 0.000001),
+                "fdiv");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, mag2)(FUNCTION(NAME, dot)(one, one)),
+                           1.0, 0.000001),
+                "dot");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, mag2)(FUNCTION(NAME, proj)(one, one)),
+                           1.0, 0.000001),
+                "proj");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, mag2)(FUNCTION(NAME, mulf)(one, 2.0)),
+                           4.0, 0.000001),
+                "mulf");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, mag2)(FUNCTION(NAME, divf)(one, 2.0)),
+                           0.25, 0.000001),
+                "divf");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, mag2)(FUNCTION(NAME, addf)(one, 1.0)),
+                           (DATA_TYPE)(DATA_INUM + 3), 0.000001),
+                "addf");
+  CGRAPH_ASSERT(test_close(FUNCTION(NAME, mag2)(FUNCTION(NAME, subf)(one, 1.0)),
+                           (DATA_TYPE)(DATA_INUM - 1), 0.000001),
+                "subf");
+  CGRAPH_ASSERT(test_close(
+                    FUNCTION(NAME, mag2)(FUNCTION(NAME, mulf)(
+                        FUNCTION(NAME, ones)(), 2.0)),
+                    4.0 * (DATA_TYPE)DATA_INUM, 0.000001),
+                "mulf ones");
+  CGRAPH_ASSERT(test_close(
+                    FUNCTION(NAME, mag2)(FUNCTION(NAME, saxpy)(one, zero, 2.0)),
+                    4.0, 0.000001),
+                "saxpy");
+  CGRAPH_ASSERT(FUNCTION(NAME, dsum)(one) == 1.0, "dsum");
+  CGRAPH_ASSERT(FUNCTION(NAME, dmin)(one) == 0.0, "dmin");
+  CGRAPH_ASSERT(FUNCTION(NAME, dmax)(one) == 1.0, "dmax");
 
   return CGRAPH_ASSERT_SUMMARY();
 }

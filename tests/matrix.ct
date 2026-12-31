@@ -68,6 +68,187 @@ static void test_matrix_memory(void) {
 }
 
 /**
+ * @brief Verify a 2x2 int8 matrix result
+ */
+static void test_matrix_data(const TYPE *matrix,
+                             const cgraph_int8_t *expected,
+                             const char *name) {
+  cgraph_int8_t *data;
+  cgraph_size_t i;
+  CGRAPH_ASSERT(NULL != matrix, name);
+  if (NULL == matrix) {
+    return;
+  }
+  CGRAPH_ASSERT((2 == FUNCTION(NAME, index_row)(matrix)) &&
+                (2 == FUNCTION(NAME, index_column)(matrix)) &&
+                (4 == matrix->len),
+                name);
+  data = (cgraph_int8_t *)matrix->data;
+  for (i = 0; i < 4; i++) {
+    CGRAPH_ASSERT(data[i] == expected[i], name);
+  }
+}
+
+/**
+ * @brief Verify matrix shape predicates and invalid dimensions
+ */
+static void test_matrix_shape(void) {
+  TYPE *matrix;
+  CGRAPH_ASSERT(FUNCTION(NAME, isempty)(NULL), "empty null");
+  CGRAPH_ASSERT(!FUNCTION(NAME, isnumber)(NULL), "number null");
+  CGRAPH_ASSERT(!FUNCTION(NAME, issquare)(NULL), "square null");
+  CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix)(NULL), "matrix null");
+  CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix_row)(NULL), "row null");
+  CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix_column)(NULL), "column null");
+  CGRAPH_ASSERT(NULL == FUNCTION(NAME, create)(CGRAPH_INT8_T, 0, 3),
+                "create zero row");
+  CGRAPH_ASSERT(NULL == FUNCTION(NAME, create)(CGRAPH_INT8_T, 3, 0),
+                "create zero column");
+  CGRAPH_ASSERT(NULL == FUNCTION(NAME, create)(CGRAPH_INT8_T, CGRAPH_SIZE_MAX,
+                                               2),
+                "create overflow");
+  matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 2, 3);
+  CGRAPH_ASSERT(NULL != matrix, "shape create");
+  if (NULL == matrix) {
+    return;
+  }
+  CGRAPH_ASSERT((2 == FUNCTION(NAME, index_row)(matrix)) &&
+                (3 == FUNCTION(NAME, index_column)(matrix)) &&
+                (6 == FUNCTION(NAME, size_rowcol)(matrix)),
+                "shape metadata");
+  CGRAPH_ASSERT(FUNCTION(NAME, ismatrix)(matrix), "ismatrix");
+  CGRAPH_ASSERT(!FUNCTION(NAME, issquare)(matrix), "issquare false");
+  CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix_row)(matrix), "row false");
+  CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix_column)(matrix), "column false");
+  CGRAPH_ASSERT(!FUNCTION(NAME, isnumber)(matrix), "isnumber false");
+  CGRAPH_ASSERT(!FUNCTION(NAME, isempty)(matrix), "isempty false");
+  FUNCTION(NAME, free)(matrix);
+
+  matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 1, 1);
+  CGRAPH_ASSERT(NULL != matrix, "number create");
+  if (NULL != matrix) {
+    CGRAPH_ASSERT(FUNCTION(NAME, isnumber)(matrix), "isnumber");
+    CGRAPH_ASSERT(!FUNCTION(NAME, issquare)(matrix), "issquare 1x1 false");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix)(matrix), "ismatrix 1x1 false");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix_row)(matrix), "row 1x1 false");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix_column)(matrix),
+                  "column 1x1 false");
+    FUNCTION(NAME, free)(matrix);
+  }
+
+  matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 3, 1);
+  CGRAPH_ASSERT(NULL != matrix, "row create");
+  if (NULL != matrix) {
+    CGRAPH_ASSERT(FUNCTION(NAME, ismatrix_row)(matrix), "ismatrix_row");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix_column)(matrix),
+                  "row not column");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix)(matrix), "row not matrix");
+    FUNCTION(NAME, free)(matrix);
+  }
+
+  matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 1, 3);
+  CGRAPH_ASSERT(NULL != matrix, "column create");
+  if (NULL != matrix) {
+    CGRAPH_ASSERT(FUNCTION(NAME, ismatrix_column)(matrix),
+                  "ismatrix_column");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix_row)(matrix), "column not row");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix)(matrix), "column not matrix");
+    FUNCTION(NAME, free)(matrix);
+  }
+
+  matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 2, 2);
+  CGRAPH_ASSERT(NULL != matrix, "square create");
+  if (NULL != matrix) {
+    CGRAPH_ASSERT(FUNCTION(NAME, issquare)(matrix), "issquare");
+    CGRAPH_ASSERT(FUNCTION(NAME, ismatrix)(matrix), "square is matrix");
+    FUNCTION(NAME, free)(matrix);
+  }
+}
+
+/**
+ * @brief Verify element-wise matrix arithmetic
+ */
+static void test_matrix_arith(void) {
+  TYPE *x = FUNCTION(NAME, create)(CGRAPH_INT8_T, 2, 2);
+  TYPE *y = FUNCTION(NAME, create)(CGRAPH_INT8_T, 2, 2);
+  TYPE *z;
+  cgraph_int8_t *xd, *yd;
+  const cgraph_int8_t xv[4] = {2, 4, 6, 8};
+  const cgraph_int8_t yv[4] = {1, 2, 3, 4};
+  const cgraph_int8_t addv[4] = {3, 6, 9, 12};
+  const cgraph_int8_t subv[4] = {1, 2, 3, 4};
+  const cgraph_int8_t mulv[4] = {2, 8, 18, 32};
+  const cgraph_int8_t divv[4] = {2, 2, 2, 2};
+  cgraph_size_t i;
+  CGRAPH_ASSERT((NULL != x) && (NULL != y), "arith create");
+  if ((NULL == x) || (NULL == y)) {
+    FUNCTION(NAME, free)(x);
+    FUNCTION(NAME, free)(y);
+    return;
+  }
+  xd = (cgraph_int8_t *)x->data;
+  yd = (cgraph_int8_t *)y->data;
+  for (i = 0; i < 4; i++) {
+    xd[i] = xv[i];
+    yd[i] = yv[i];
+  }
+  z = FUNCTION(NAME, add)(x, y, NULL);
+  test_matrix_data(z, addv, "matrix add");
+  FUNCTION(NAME, free)(z);
+  z = FUNCTION(NAME, sub)(x, y, NULL);
+  test_matrix_data(z, subv, "matrix sub");
+  FUNCTION(NAME, free)(z);
+  z = FUNCTION(NAME, mul)(x, y, NULL);
+  test_matrix_data(z, mulv, "matrix mul");
+  FUNCTION(NAME, free)(z);
+  z = FUNCTION(NAME, div)(x, y, NULL);
+  test_matrix_data(z, divv, "matrix div");
+  FUNCTION(NAME, free)(z);
+  FUNCTION(NAME, free)(x);
+  FUNCTION(NAME, free)(y);
+}
+
+/**
+ * @brief Verify shrinking to an empty matrix and growing back
+ */
+static void test_matrix_resize_zero(void) {
+  TYPE *matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 2, 2);
+  cgraph_int8_t *data;
+  cgraph_size_t i;
+  CGRAPH_ASSERT(NULL != matrix, "zero resize create");
+  if (NULL == matrix) {
+    return;
+  }
+  data = (cgraph_int8_t *)matrix->data;
+  for (i = 0; i < 4; i++) {
+    data[i] = (cgraph_int8_t)(i + 1);
+  }
+  matrix = FUNCTION(NAME, resize)(matrix, CGRAPH_INT8_T, 0, 0);
+  CGRAPH_ASSERT(NULL != matrix, "resize to zero");
+  if (NULL == matrix) {
+    return;
+  }
+  CGRAPH_ASSERT((0 == FUNCTION(NAME, index_row)(matrix)) &&
+                (0 == FUNCTION(NAME, index_column)(matrix)) &&
+                (0 == matrix->len) && FUNCTION(NAME, isempty)(matrix),
+                "zero metadata");
+  matrix = FUNCTION(NAME, resize)(matrix, CGRAPH_INT8_T, 2, 2);
+  CGRAPH_ASSERT(NULL != matrix, "resize from zero");
+  if (NULL == matrix) {
+    return;
+  }
+  data = (cgraph_int8_t *)matrix->data;
+  CGRAPH_ASSERT((2 == FUNCTION(NAME, index_row)(matrix)) &&
+                (2 == FUNCTION(NAME, index_column)(matrix)) &&
+                (4 == matrix->len),
+                "regrow metadata");
+  for (i = 0; i < 4; i++) {
+    CGRAPH_ASSERT(0 == data[i], "regrow zero");
+  }
+  FUNCTION(NAME, free)(matrix);
+}
+
+/**
  * @brief Test program entry point
  */
 int main(int argc, char *argv[]) {
@@ -76,6 +257,9 @@ int main(int argc, char *argv[]) {
   (void)argv;
 
   test_matrix_memory();
+  test_matrix_shape();
+  test_matrix_arith();
+  test_matrix_resize_zero();
   FUNCTION(NAME, details)();
 
   return CGRAPH_ASSERT_SUMMARY();

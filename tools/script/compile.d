@@ -4,142 +4,238 @@
 // A script to compile Library cgraph in Unix-like and Windows Platforms
 // gets source files iteratively from Directory src
 
-import std.algorithm;
-import std.array;
-import std.file;
-import std.format;
-import std.path;
-import std.process;
-import std.stdio;
+import std.algorithm : sort, canFind, startsWith, endsWith;
+import std.array : split;
+import std.file : dirEntries, SpanMode, exists, mkdirRecurse, remove, rmdirRecurse;
+import std.path : absolutePath, baseName, buildPath, dirName;
+import std.process : environment, spawnProcess, wait, Config;
+import std.stdio : writeln, stderr, stdin, stdout;
+import std.string : toLower;
+
+enum string PRO = "cgraph";
+immutable string INC = "include";
+immutable string SRC = "src";
+immutable string SRC_TYPE = "src/type";
+immutable string TST = "tests";
+immutable string LIB = "lib";
+
+string CC;
+string AR;
+string[] CFLAGS;
+string[] CSFLAGS;
+string[] ARFLAGS;
+string MODE;
+bool isTcc;
+string LIBSHARED;
+string LIBSTATIC;
+string testExt;
+
+string envOr(string name, string def) {
+  auto value = environment.get(name, def);
+  return value.length ? value : def;
+}
+
+void initConfig() {
+  CC = envOr("CC", "cc");
+  AR = envOr("AR", "ar");
+  MODE = envOr("MODE", "debug");
+  CSFLAGS = envOr("CSFLAGS", "-shared").split();
+  ARFLAGS = envOr("ARFLAGS", "-rcs").split();
+  string flags = "-std=c99 -Wall -pedantic -fPIC -fgnu89-inline";
+  auto extra = envOr("CFLAGS", "");
+  if (extra.length) {
+    flags ~= " " ~ extra;
+  }
+  isTcc = baseName(CC).toLower.canFind("tcc");
+  if (!isTcc) {
+    flags ~= " -pedantic-errors";
+  }
+  if (MODE == "debug") {
+    flags ~= " -g -DDEBUG -O0";
+  } else if (MODE == "release") {
+    flags ~= " -O2";
+  }
+  CFLAGS = flags.split();
+  version (Windows) {
+    LIBSHARED = buildPath(LIB, "lib" ~ PRO ~ ".dll");
+    LIBSTATIC = buildPath(LIB, "lib" ~ PRO ~ ".lib");
+    testExt = ".exe";
+  } else {
+    LIBSHARED = buildPath(LIB, "lib" ~ PRO ~ ".so");
+    LIBSTATIC = buildPath(LIB, "lib" ~ PRO ~ ".a");
+    testExt = "";
+  }
+}
+
+void collectC(string dir, ref string[] files) {
+  foreach (entry; dirEntries(dir, SpanMode.shallow)) {
+    auto name = baseName(entry.name);
+    if (name.startsWith(".")) {
+      continue;
+    }
+    if (entry.isDir) {
+      collectC(entry.name, files);
+    } else if (entry.isFile && name.endsWith(".c")) {
+      files ~= entry.name;
+    }
+  }
+}
+
+string[] findC(string root) {
+  string[] files;
+  collectC(root, files);
+  files.sort();
+  return files;
+}
+
+bool runCommand(const string[] args, string workDir = null) {
+  try {
+    stdout.flush();
+    stderr.flush();
+    auto pid = spawnProcess(args, stdin, stdout, stderr, null, Config.none, workDir);
+    return wait(pid) == 0;
+  } catch (Exception err) {
+    stderr.writeln(err.msg);
+    return false;
+  }
+}
+
+string testTarget(string file) {
+  return file[0 .. $ - 2] ~ testExt;
+}
+
+bool buildLibrary() {
+  mkdirRecurse(LIB);
+  auto files = findC(SRC);
+  string[] objects;
+  foreach (file; files) {
+    auto obj = file[0 .. $ - 2] ~ ".o";
+    auto dep = file[0 .. $ - 2] ~ ".d";
+    writeln("compile ", file, " to ", obj);
+    auto args = [CC] ~ CFLAGS ~ ["-I" ~ INC, "-I" ~ SRC_TYPE, "-c", file, "-o", obj, "-MD", "-MF", dep];
+    if (!runCommand(args)) {
+      return false;
+    }
+    objects ~= obj;
+  }
+  writeln("compile ", LIBSHARED);
+  auto sharedArgs = [CC] ~ CSFLAGS ~ ["-o", LIBSHARED] ~ objects ~ ["-lm"];
+  if (!runCommand(sharedArgs)) {
+    return false;
+  }
+  writeln("compile ", LIBSTATIC);
+  if (exists(LIBSTATIC)) {
+    remove(LIBSTATIC);
+  }
+  auto staticArgs = [AR] ~ ARFLAGS ~ [LIBSTATIC] ~ objects;
+  return runCommand(staticArgs);
+}
+
+bool runTests() {
+  auto files = findC(TST);
+  bool failed = false;
+  string[] compiled;
+  foreach (file; files) {
+    auto target = testTarget(file);
+    writeln("compile ", file, " to ", target);
+    string[] link;
+    if (isTcc) {
+      link = ["-I" ~ INC, "-I" ~ SRC_TYPE, "-o", target, file, LIBSTATIC, "-lm"];
+    } else {
+      link = ["-I" ~ INC, "-I" ~ SRC_TYPE, "-o", target, file, "-L" ~ LIB, "-static", "-l" ~ PRO, "-lm"];
+    }
+    auto args = [CC] ~ CFLAGS ~ link;
+    if (!runCommand(args)) {
+      failed = true;
+      continue;
+    }
+    compiled ~= target;
+  }
+  foreach (target; compiled) {
+    writeln("test ", target);
+    auto workDir = dirName(target);
+    if (workDir.length == 0) {
+      workDir = ".";
+    }
+    if (!runCommand([absolutePath(target)], workDir)) {
+      failed = true;
+    }
+  }
+  return !failed;
+}
+
+void cleanFiles() {
+  foreach (file; findC(SRC)) {
+    auto obj = file[0 .. $ - 2] ~ ".o";
+    auto dep = file[0 .. $ - 2] ~ ".d";
+    writeln("clean ", obj);
+    if (exists(obj)) {
+      remove(obj);
+    }
+    writeln("clean ", dep);
+    if (exists(dep)) {
+      remove(dep);
+    }
+  }
+  writeln("clean ", LIBSHARED);
+  if (exists(LIBSHARED)) {
+    remove(LIBSHARED);
+  }
+  writeln("clean ", LIBSTATIC);
+  if (exists(LIBSTATIC)) {
+    remove(LIBSTATIC);
+  }
+  foreach (file; findC(TST)) {
+    auto target = testTarget(file);
+    writeln("clean ", target);
+    if (exists(target)) {
+      remove(target);
+    }
+  }
+}
+
+void distclean() {
+  cleanFiles();
+  writeln("clean ", LIB);
+  if (exists(LIB)) {
+    rmdirRecurse(LIB);
+  }
+}
+
+void printHelp(string program) {
+  writeln(program, " <target>");
+  writeln("<target>: ");
+  writeln("                    compile cgraph");
+  writeln("          all       compile cgraph");
+  writeln("          test      test cgraph");
+  writeln("          clean     clean all the generated files");
+  writeln("          distclean clean all the generated files and directories");
+  writeln("          help      commands to this program");
+}
 
 int main(string[] args) {
-  string PRO = "cgraph";
-  string DIR = ".";
-  string INC = buildPath(DIR, "include");
-  string SRC = buildPath(DIR, "src");
-  string SRC_TYPE = buildPath(SRC, "type");
-  string TST = buildPath(DIR, "tests");
-  string LIB = buildPath(DIR, "lib");
-
-  string CC = "cc";
-  string CFLAGS = "-std=c89 -Wall -pedantic -fPIC";
-  string CSFLAGS = "-shared";
-
-  string MODE = "debug";
-  if (MODE == "debug") {
-    CFLAGS ~= " -g -DDEBUG -O0";
-  } else if (MODE == "release") {
-    CFLAGS ~= " -O2";
-  }
-
-  // package shared library
-  string AR = "ar";
-  string ARFLAGS = "-rcs";
-
-  version(Windows) {
-    // target files
-    string LIBSHARED = buildPath(LIB, "lib" ~ PRO ~ ".dll");
-    string LIBSTATIC = buildPath(LIB, "lib" ~ PRO ~ ".lib");
-    // test files
-    string TSTFILE = buildPath(TST, PRO ~ ".c");
-    string TSTTARGET = buildPath(TST, PRO ~ ".exe");
+  initConfig();
+  string target = args.length > 1 ? args[1] : "all";
+  string program = args[0];
+  if (target == "all") {
+    return buildLibrary() ? 0 : 1;
+  } else if (target == "test") {
+    if (!buildLibrary()) {
+      return 1;
+    }
+    return runTests() ? 0 : 1;
+  } else if (target == "clean") {
+    cleanFiles();
+    return 0;
+  } else if (target == "distclean") {
+    distclean();
+    return 0;
+  } else if (target == "help" || target == "--help" || target == "-h") {
+    printHelp(program);
+    return 0;
   } else {
-    // target files
-    string LIBSHARED = buildPath(LIB, "lib" ~ PRO ~ ".so");
-    string LIBSTATIC = buildPath(LIB, "lib" ~ PRO ~ ".a");
-    // test files
-    string TSTFILE = buildPath(TST, PRO ~ ".c");
-    string TSTTARGET = buildPath(TST, PRO);
+    writeln(target, " is an unsupported command");
+    writeln("use \"", program, " help\" to know all supported commands");
+    return 1;
   }
-  
-  // get all source files from subdirectories
-  string[] CFILES = dirEntries(SRC, "[!.]?*.c", SpanMode.depth).filter!(f => f.isFile).map!(a => a.name).array;
-
-  if(1 == args.length) {
-    LIB.mkdirRecurse;
-    string[] OFILES;
-    foreach (file; CFILES) {
-      string obj = file.setExtension("o");
-      string dep = file.setExtension("d");
-      writeln(format("compile %s to %s", file, obj));
-      executeShell(format("%s %s -I%s -I%s -c %s -o %s -MD -MF %s", CC, CFLAGS, INC, SRC_TYPE, file, obj, dep));
-      OFILES ~= [obj];
-    }
-    writeln(format("compile %s", LIBSHARED));
-    executeShell(format("%s %s -o %s %s", CC, CSFLAGS, LIBSHARED, join(OFILES, " ")));
-    writeln(format("compile %s", LIBSTATIC));
-    executeShell(format("%s %s %s %s", AR, ARFLAGS, LIBSTATIC, join(OFILES, " ")));
-  } else if("test" == args[1]) {
-    writeln(format("compile %s to %s", TSTFILE, TSTTARGET));
-    executeShell(format("%s %s -I%s -o %s %s -L%s -static -l%s -lm", CC, CFLAGS, INC, TSTTARGET, TSTFILE, LIB, PRO));
-    writeln(format("test %s with %s", TSTTARGET, buildPath(TST, "elements.csv")));
-    executeShell(format("%s %s", TSTTARGET, buildPath(TST, "elements.csv")));
-  } else if("clean" == args[1]) {
-    foreach (file; CFILES) {
-      string obj = file.setExtension("o");
-      writeln(format("clean %s", obj));
-      if(obj.exists) {
-        obj.remove;
-      }
-      string dep = file.setExtension("d");
-      writeln(format("clean %s", dep));
-      if(dep.exists) {
-        dep.remove;
-      }
-    }
-    writeln(format("clean %s", LIBSTATIC));
-    if(LIBSTATIC.exists) {
-      LIBSTATIC.remove;
-    }
-    writeln(format("clean %s", LIBSHARED));
-    if(LIBSHARED.exists) {
-      LIBSHARED.remove;
-    }
-    writeln(format("clean %s", TSTTARGET));
-    if(TSTTARGET.exists) {
-      TSTTARGET.remove;
-    }
-  } else if("distclean" == args[1]) {
-    foreach (file; CFILES) {
-      string obj = file.setExtension("o");
-      writeln(format("clean %s", obj));
-      if(obj.exists) {
-        obj.remove;
-      }
-      string dep = file.setExtension("d");
-      writeln(format("clean %s", dep));
-      if(dep.exists) {
-        dep.remove;
-      }
-    }
-    writeln(format("clean %s", LIBSTATIC));
-    if(LIBSTATIC.exists) {
-      LIBSTATIC.remove;
-    }
-    writeln(format("clean %s", LIBSHARED));
-    if(LIBSHARED.exists) {
-      LIBSHARED.remove;
-    }
-    writeln(format("clean %s", LIB));
-    if(LIB.exists) {
-      LIB.rmdir;
-    }
-    writeln(format("clean %s", TSTTARGET));
-    if(TSTTARGET.exists) {
-      TSTTARGET.remove;
-    }
-  } else if("help" == args[1]) {
-    writeln(format("%s <target>", args[0]));
-    writeln("<target>: ");
-    writeln("                    compile cgraph");
-    writeln("          test      test cgraph");
-    writeln("          clean     clean all the generated files");
-    writeln("          distclean clean all the generated files and directories");
-    writeln("          help      commands to this program");
-  } else {
-    writeln(format("%s is an unsupported command", args[1]));
-    writeln(format("use \"%s help\" to know all supported commands", args[0]));
-  }
-
-  return 0;
 }

@@ -315,5 +315,12 @@ int main(int argc, char *argv[]) {
                 "updatenum");
   FUNCTION(NAME, free)(x);
 
+  x = make_bitset(20, 0xABCDE);
+  CGRAPH_ASSERT((13 == FUNCTION(NAME, cntones)(x)) &&
+                (7 == FUNCTION(NAME, cntzeros)(x)) &&
+                (20 == FUNCTION(NAME, abitlen)(x)),
+                "bit counts");
+  FUNCTION(NAME, free)(x);
+
   return CGRAPH_ASSERT_SUMMARY();
 }

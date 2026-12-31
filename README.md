@@ -76,7 +76,9 @@ What's more, this library provides ***perl script*** [compile.pl](./tools/script
 
 In addtion, this library provides some other language scripts, based on jvm, to do the same work, such as ***java script*** [compile.java](./tools/script/compile.java) in ***openjdk11***, ***scala script*** [compile.scala](./tools/script/compile.scala), ***kotlin script*** [compile.kts](./tools/script/compile.kts), ***clojure script*** [compile.clj](./tools/script/compile.clj) and ***groovy script*** [compile.groovy](./tools/script/compile.groovy).
 
-Some compiled languages realized by given compilers with special extension tools can also be used to write scripts, such as ***c script*** [compile.c](./tools/script/compile.c) in ***tcc***, ***go script*** [compile.go](./tools/script/compile.go) in ***go*** with ***gorun***, ***swift script*** [compile.swift](./tools/script/compile.swift), ***haskell script*** [compile.hs](./tools/script/compile.hs) in ***haskell*** with ***runhaskell***, ***rust script*** [compile.rs](./tools/script/compile.rs) in ***rust*** with ***rustx***, ***erlang script*** [compile.escript](./tools/script/compile.escript), ***nims script*** [compile.nims](./tools/script/compile.nims) and ***zig script*** [compile.zig](./tools/script/compile.zig).
+Some compiled languages realized by given compilers with special extension tools can also be used to write scripts, such as ***c script*** [compile.c](./tools/script/compile.c) in ***tcc***, ***go script*** [compile.go](./tools/script/compile.go) in ***go*** with ***go run***, ***swift script*** [compile.swift](./tools/script/compile.swift), ***haskell script*** [compile.hs](./tools/script/compile.hs) in ***haskell*** with ***runhaskell***, ***rust script*** [compile.rs](./tools/script/compile.rs) in ***rust*** with ***rustc***, ***erlang script*** [compile.escript](./tools/script/compile.escript), ***nims script*** [compile.nims](./tools/script/compile.nims) and ***zig script*** [compile.zig](./tools/script/compile.zig).
+
+The build scripts use native file/process APIs where the host language provides them (argument arrays instead of shell command strings for compilers and tests, and native directory APIs instead of `find`/`rm`) so the same logic works on Unix-like systems and Windows; see [tools/script/README.md](./tools/script/README.md#cross-platform-operations) for the details and the few runtime-limited exceptions.
 
 All above ways are called with [Makefile.mk](./Makefile.mk) in MSYS, MSYS2, CYGWIN or Linux platform by
 ```bash
@@ -128,55 +130,68 @@ All Platforms:
 ________________
 All the involved compilation scripts in this library are listed as below. Users can run them individually, call them by [Makefile.mk](./Makefile.mk) with Option **TOOL** and use [Configure.pl](./Configure.pl) to change their default configurations (Ongoing...).
 
-- [ ] ***CMake*** [CMakeLists.txt](./tools/script/CMakeLists.txt)
+- [x] ***CMake*** [CMakeLists.txt](./tools/script/CMakeLists.txt)
 - [x] ***DOS Batch*** [compile.bat](./tools/script/compile.bat)
-- [ ] ***C*** [compile.c](./tools/script/compile.c)
-- [ ] ***Ceylon*** [compile.ceylon](./tools/script/compile.ceylon)
-- [ ] ***Clojure*** [compile.clj](./tools/script/compile.clj)
+- [x] ***Bakefile*** [compile.bkl](./tools/script/compile.bkl)
+- [x] ***BeanShell*** [compile.bsh](./tools/script/compile.bsh)
+- [x] ***C*** [compile.c](./tools/script/compile.c)
+- [x] ***C++*** [compile.cpp](./tools/script/compile.cpp)
+- [x] ***Ceylon*** [compile.ceylon](./tools/script/compile.ceylon)
+- [x] ***Clojure*** [compile.clj](./tools/script/compile.clj)
 - [x] ***Crystal*** [compile.cr](./tools/script/compile.cr)
 - [x] ***C Shell*** [compile.csh](./tools/script/compile.csh)
 - [x] ***D*** [compile.d](./tools/script/compile.d)
-- [ ] ***Erlang*** [compile.escript](./tools/script/compile.escript)
-- [ ] ***Elixir*** [compile.exs](./tools/script/compile.exs)
+- [x] ***Erlang*** [compile.escript](./tools/script/compile.escript)
+- [x] ***Elixir*** [compile.exs](./tools/script/compile.exs)
 - [x] ***Fish Shell*** [compile.fish](./tools/script/compile.fish)
+- [x] ***Fortran*** [compile.f](./tools/script/compile.f)
+- [x] ***Free Pascal*** [compile.fpc](./tools/script/compile.fpc)
 - [x] ***Go*** [compile.go](./tools/script/compile.go)
-- [ ] ***Groovy*** [compile.groovy](./tools/script/compile.groovy)
-- [ ] ***Haskell*** [compile.hs](./tools/script/compile.hs)
-- [ ] ***IO*** [compile.io](./tools/script/compile.io)
+- [x] ***Groovy*** [compile.groovy](./tools/script/compile.groovy)
+- [x] ***Haxe*** [compile.hx](./tools/script/compile.hx)
+- [x] ***Haskell*** [compile.hs](./tools/script/compile.hs)
+- [x] ***HTML/JavaScript*** [compile.html](./tools/script/compile.html)
+- [x] ***IO*** [compile.io](./tools/script/compile.io)
 - [x] ***Java*** [compile.java](./tools/script/compile.java) (Needs java11 or higher)
 - [x] ***Julia*** [compile.jl](./tools/script/compile.jl)
 - [x] ***JavaScript*** [compile.js](./tools/script/compile.js)
 - [x] ***K Shell*** [compile.ksh](./tools/script/compile.ksh)
-- [ ] ***Kotlin*** [compile.kts](./tools/script/compile.kts)
-- [ ] ***Lisp*** [compile.lisp](./tools/script/compile.lisp)
+- [x] ***Kotlin*** [compile.kts](./tools/script/compile.kts)
+- [x] ***Lisp*** [compile.lisp](./tools/script/compile.lisp)
 - [x] ***Lua*** [compile.lua](./tools/script/compile.lua) (Needs lua5.1 or higher and luafilesystem)
 - [x] ***Makefile*** [compile.mk](./tools/script/compile.mk)
-- [ ] ***Ocaml*** [compile.ml](./tools/script/compile.ml)
+- [x] ***Octave*** [compile.m](./tools/script/compile.m)
+- [x] ***Ocaml*** [compile.ml](./tools/script/compile.ml)
 - [x] ***Nims*** [compile.nims](./tools/script/compile.nims)
-- [ ] ***Ninja*** [compile.ninja](./tools/script/compile.ninja)
-- [ ] ***Odin*** [compile.odin](./tools/script/compile.odin)
+- [x] ***Ninja*** [compile.ninja](./tools/script/compile.ninja)
+- [x] ***Odin*** [compile.odin](./tools/script/compile.odin)
 - [x] ***PHP*** [compile.php](./tools/script/compile.php) (Needs PHP7.0 or higher)
 - [x] ***Perl*** [compile.pl](./tools/script/compile.pl)
+- [x] ***Pike*** [compile.pike](./tools/script/compile.pike)
 - [x] ***Powershell*** [compile.ps1](./tools/script/compile.ps1)
 - [x] ***Python*** [compile.py](./tools/script/compile.py) (Needs Python2.7, Python3.4 or higher and pathlib)
 - [x] ***R*** [compile.r](./tools/script/compile.r)
+- [x] ***Racket*** [compile.rkt](./tools/script/compile.rkt)
 - [x] ***Raku/Perl6*** [compile.raku](./tools/script/compile.raku)
 - [x] ***Ruby*** [compile.rb](./tools/script/compile.rb)
-- [ ] ***Rebol*** [compile.rebol](./tools/script/compile.rebol)
-- [ ] ***Red*** [compile.red](./tools/script/compile.red)
-- [ ] ***Rust*** [compile.rs](./tools/script/compile.rs)
-- [ ] ***Scala*** [compile.scala](./tools/script/compile.scala)
+- [x] ***Rebol*** [compile.rebol](./tools/script/compile.rebol)
+- [x] ***Red*** [compile.red](./tools/script/compile.red)
+- [x] ***Rust*** [compile.rs](./tools/script/compile.rs)
+- [x] ***Scala*** [compile.scala](./tools/script/compile.scala)
+- [x] ***Scilab*** [compile.sci](./tools/script/compile.sci)
 - [x] ***Bourne Shell*** [compile.sh](./tools/script/compile.sh)
-- [ ] ***Swift*** [compile.swift](./tools/script/compile.swift)
+- [x] ***Swift*** [compile.swift](./tools/script/compile.swift)
 - [x] ***Tcl/Tk*** [compile.tcl](./tools/script/compile.tcl)
+- [x] ***Tcsh*** [compile.tcsh](./tools/script/compile.tcsh)
 - [x] ***Typescript*** [compile.ts](./tools/script/compile.ts)
 - [x] ***V Shell*** [compile.vsh](./tools/script/compile.vsh)
-- [ ] ***Zig*** [compile.zig](./tools/script/compile.zig)
+- [x] ***Wa*** [compile.wa](./tools/script/compile.wa)
+- [x] ***Zig*** [compile.zig](./tools/script/compile.zig)
 - [x] ***Z Shell*** [compile.zsh](./tools/script/compile.zsh)
-- [ ] ***Meson*** [meson.build](./tools/script/meson.build)
-- [ ] ***Premake*** [premake.lua](./tools/script/premake.lua)
+- [x] ***Meson*** [meson.build](./tools/script/meson.build)
+- [x] ***Premake*** [premake.lua](./tools/script/premake.lua)
 - [x] ***XMake*** [xmake.lua](./tools/script/xmake.lua)
-- [ ] ***Xonsh*** [compile.xsh](./tools/script/compile.xsh)
+- [x] ***Xonsh*** [compile.xsh](./tools/script/compile.xsh)
 
 ## Overview
 ___________
@@ -226,5 +241,3 @@ __________
 
 ### R
 _____
-
-

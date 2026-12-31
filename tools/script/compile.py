@@ -3,20 +3,26 @@
 # Date : 2022-07-01
 # A script to compile Library cgraph in Unix-like and Windows Platforms
 # gets source files iteratively from Directory src
-# TODO: A multiple definition issue while compiling shared library
 
 import os
-import sys
-import platform
 import shutil
 import subprocess
+import sys
 
-try:
-  import pathlib
-except ImportError:
-  from pip._internal import main
-  main(["install", "pathlib"])
-  import pathlib
+# Locate the repository root from this script's location so the script also
+# works when invoked through tools/script or from another working directory.
+def find_repo_root():
+  path = os.path.dirname(os.path.abspath(__file__))
+  while True:
+    if os.path.isdir(os.path.join(path, "src")) and os.path.isdir(os.path.join(path, "tests")):
+      return path
+    parent = os.path.dirname(path)
+    if parent == path:
+      return os.getcwd()
+    path = parent
+
+
+os.chdir(find_repo_root())
 
 PRO = "cgraph"
 DIR = "."
@@ -26,140 +32,204 @@ SRC_TYPE = os.path.join(SRC, "type")
 TST = os.path.join(DIR, "tests")
 LIB = os.path.join(DIR, "lib")
 
-CC = "cc"
-CFLAGS = "-std=c89 -Wall -pedantic -fPIC"
-CSFLAGS = "-shared"
 
-MODE = "debug"
+def env_or(name, default):
+  value = os.environ.get(name)
+  if value is None or value == "":
+    return default
+  return value
+
+
+def split_command(value):
+  """Split a command string into arguments without shell semantics."""
+  args = []
+  token = ""
+  has_value = False
+  quote = ""
+  i = 0
+  while i < len(value):
+    ch = value[i]
+    if quote:
+      if ch == quote:
+        quote = ""
+      elif ch == "\\" and quote == '"' and i + 1 < len(value) and value[i + 1] in ('"', '\\'):
+        i += 1
+        token += value[i]
+      else:
+        token += ch
+    elif ch in ('"', "'"):
+      quote = ch
+      has_value = True
+    elif ch.isspace():
+      if has_value:
+        args.append(token)
+        token = ""
+        has_value = False
+    else:
+      token += ch
+      has_value = True
+    i += 1
+  if has_value:
+    args.append(token)
+  return args
+
+
+CC = env_or("CC", "cc")
+AR = env_or("AR", "ar")
+MODE = env_or("MODE", "debug")
+CSFLAGS = env_or("CSFLAGS", "-shared")
+ARFLAGS = env_or("ARFLAGS", "-rcs")
+EXTRA_CFLAGS = env_or("CFLAGS", "")
+
+CFLAGS = "-std=c99 -Wall -pedantic -fPIC -fgnu89-inline"
+if EXTRA_CFLAGS:
+  CFLAGS += " " + EXTRA_CFLAGS
+if CC != "tcc":
+  CFLAGS += " -pedantic-errors"
 if MODE == "debug":
   CFLAGS += " -g -DDEBUG -O0"
 elif MODE == "release":
   CFLAGS += " -O2"
 
-# package shared library
-AR = "ar"
-ARFLAGS = "-rcs"
 
 # source files
-# get all subdirectories
-def getsubdirs(path, dirs):
-  for root, subdirs, files in os.walk(path):
-    for dir in subdirs:
-      if not dir.startswith("."):
-        subpath = os.path.join(root, dir)
-        dirs.append(subpath)
-        getsubdirs(subpath, dirs)
-
-SRCS = []
-getsubdirs(SRC, SRCS)
-
-# get all source files from subdirectories
-CFILES = []
-for dir in SRCS:
-  for root, subdirs, files in os.walk(dir):
+def find_cfiles(base):
+  result = []
+  for root, dirs, files in os.walk(base):
+    dirs[:] = sorted(d for d in dirs if not d.startswith("."))
     for file in files:
       if not file.startswith(".") and file.endswith(".c"):
-        CFILES.append(os.path.join(root, file))
+        result.append(os.path.join(root, file))
+  result.sort()
+  return result
 
-LIBSHARED = None
-LIBSTATIC = None
-TSTFILE = None
-TSTTARGET = None
-if platform.system() == "Windows":
-  # target files
-  LIBSHARED = os.path.join(LIB, "lib{PRO}.dll".format(PRO=PRO))
-  LIBSTATIC = os.path.join(LIB, "lib{PRO}.lib".format(PRO=PRO))
-  # test files
+
+CFILES = find_cfiles(SRC)
+TSTFILES = find_cfiles(TST)
+
+# target files
+if os.name == "nt" or sys.platform.startswith("win"):
+  LIBSHARED = os.path.join(LIB, "lib{}.dll".format(PRO))
+  LIBSTATIC = os.path.join(LIB, "lib{}.lib".format(PRO))
   TSTSUFFIX = ".exe"
 else:
-  # target files
-  LIBSHARED = os.path.join(LIB, "lib{PRO}.so".format(PRO=PRO))
-  LIBSTATIC = os.path.join(LIB, "lib{PRO}.a".format(PRO=PRO))
-  # test files
+  LIBSHARED = os.path.join(LIB, "lib{}.so".format(PRO))
+  LIBSTATIC = os.path.join(LIB, "lib{}.a".format(PRO))
   TSTSUFFIX = ""
 
-if __name__ == "__main__":
-  args = sys.argv
-  if len(args) == 1 :
-    if not pathlib.Path(LIB).exists():
-      os.mkdir(LIB)
-    OFILES = []
-    for file in CFILES:
-      obj = file.replace(".c", ".o")
-      dep = file.replace(".c", ".d")
-      print("compile {file} to {obj}".format(file=file, obj=obj))
-      subprocess.run("{CC} {CFLAGS} -I{INC} -I{SRC_TYPE} -c {file} -o {obj} -MD -MF {dep}".format(CC=CC, CFLAGS=CFLAGS, INC=INC, SRC_TYPE=SRC_TYPE, file=file, obj=obj, dep=dep), shell=True)
-      OFILES.append(obj)
-    print("compile {LIBSHARED}".format(LIBSHARED=LIBSHARED))
-    subprocess.run("{CC} {CSFLAGS} -o {LIBSHARED} {OFILES}".format(CC=CC, CSFLAGS=CSFLAGS, LIBSHARED=LIBSHARED, OFILES=" ".join(OFILES)), shell=True)
-    print("compile {LIBSTATIC}".format(LIBSTATIC=LIBSTATIC))
-    subprocess.run("{AR} {ARFLAGS} {LIBSTATIC} {OFILES}".format(AR=AR, ARFLAGS=ARFLAGS, LIBSTATIC=LIBSTATIC, OFILES=" ".join(OFILES)), shell=True)
-  elif args[1] == "test":
-    for file in os.listdir(TST):
-      if not file.startswith(".") and os.path.splitext(file)[1] == ".c":
-        TSTFILE = os.path.join(TST, file)
-        TSTTARGET = TSTFILE.replace(".c", TSTSUFFIX)
-        print("compile {TSTFILE} to {TSTTARGET}".format(TSTFILE=TSTFILE, TSTTARGET=TSTTARGET))
-        subprocess.run("{CC} {CFLAGS} -I{INC} -o {TSTTARGET} {TSTFILE} -L{LIB} -static -l{PRO} -lm".format(CC=CC, CFLAGS=CFLAGS, INC=INC, TSTTARGET=TSTTARGET, TSTFILE=TSTFILE, LIB=LIB, PRO=PRO), shell=True)
-        print("test {TSTTARGET}".format(TSTTARGET=TSTTARGET))
-        subprocess.run(TSTTARGET, shell=True)
-  elif args[1] == "clean":
-    for file in CFILES:
-      obj = file.replace(".c", ".o")
-      print("clean {obj}".format(obj=obj))
-      if pathlib.Path(obj).exists():
-        os.remove(obj)
-      dep = file.replace(".c", ".d")
-      print("clean {dep}".format(dep=dep))
-      if pathlib.Path(dep).exists():
-        os.remove(dep)
-    print("clean {LIBSTATIC}".format(LIBSTATIC=LIBSTATIC))
-    if pathlib.Path(LIBSTATIC).exists():
-      os.remove(LIBSTATIC)
-    print("clean {LIBSHARED}".format(LIBSHARED=LIBSHARED))
-    if pathlib.Path(LIBSHARED).exists():
-      os.remove(LIBSHARED)
-    for file in os.listdir(TST):
-      if not file.startswith(".") and os.path.splitext(file)[1] == ".c":
-        TSTFILE = os.path.join(TST, file)
-        TSTTARGET = TSTFILE.replace(".c", TSTSUFFIX)
-        print("clean {TSTTARGET}".format(TSTTARGET=TSTTARGET))
-        if pathlib.Path(TSTTARGET).exists():
-          os.remove(TSTTARGET)
-  elif args[1] == "distclean":
-    for file in CFILES:
-      obj = file.replace(".c", ".o")
-      print("clean {obj}".format(obj=obj))
-      if pathlib.Path(obj).exists():
-        os.remove(obj)
-      dep = file.replace(".c", ".d")
-      print("clean {dep}".format(dep=dep))
-      if pathlib.Path(dep).exists():
-        os.remove(dep)
-    print("clean {LIBSTATIC}".format(LIBSTATIC=LIBSTATIC))
-    if pathlib.Path(LIBSTATIC).exists():
-      os.remove(LIBSTATIC)
-    print("clean {LIBSHARED}".format(LIBSHARED=LIBSHARED))
-    if pathlib.Path(LIBSHARED).exists():
-      os.remove(LIBSHARED)
-    print("clean {LIB}".format(LIB=LIB))
-    if pathlib.Path(LIB).exists():
-      shutil.rmtree(LIB)
-    for file in os.listdir(TST):
-      if not file.startswith(".") and os.path.splitext(file)[1] == ".c":
-        TSTFILE = os.path.join(TST, file)
-        TSTTARGET = TSTFILE.replace(".c", TSTSUFFIX)
-        print("clean {TSTTARGET}".format(TSTTARGET=TSTTARGET))
-        if pathlib.Path(TSTTARGET).exists():
-          os.remove(TSTTARGET)
-  elif args[1] == "help":
-    print("{script} <target>".format(script=args[0]))
-    print("<target>: ")
-    print("                    compile cgraph")
-    print("          test      test cgraph")
-    print("          clean     clean all the generated files")
-    print("          distclean clean all the generated files and directories")
-    print("          help      commands to this program")
+
+def run_command(command):
+  return subprocess.run(command, check=False).returncode == 0
+
+
+def remove_file(path):
+  try:
+    os.remove(path)
+  except OSError:
+    pass
+
+
+def build_library():
+  os.makedirs(LIB, exist_ok=True)
+  ofiles = []
+  for file in CFILES:
+    obj = file[:-2] + ".o"
+    dep = file[:-2] + ".d"
+    print("compile {} to {}".format(file, obj))
+    command = split_command(CC) + split_command(CFLAGS) + [
+      "-I" + INC, "-I" + SRC_TYPE, "-c", file, "-o", obj, "-MD", "-MF", dep
+    ]
+    if not run_command(command):
+      return False
+    ofiles.append(obj)
+  print("compile {}".format(LIBSHARED))
+  command = split_command(CC) + split_command(CSFLAGS) + ["-o", LIBSHARED] + ofiles + ["-lm"]
+  if not run_command(command):
+    return False
+  print("compile {}".format(LIBSTATIC))
+  remove_file(LIBSTATIC)
+  command = split_command(AR) + split_command(ARFLAGS) + [LIBSTATIC] + ofiles
+  return run_command(command)
+
+
+def build_tests():
+  failed = False
+  built = []
+  for file in TSTFILES:
+    target = file[:-2] + TSTSUFFIX
+    print("compile {} to {}".format(file, target))
+    if "tcc" in CC:
+      link = [LIBSTATIC, "-lm"]
+    else:
+      link = ["-L" + LIB, "-static", "-l" + PRO, "-lm"]
+    command = split_command(CC) + split_command(CFLAGS) + [
+      "-I" + INC, "-I" + SRC_TYPE, "-o", target, file
+    ] + link
+    if run_command(command):
+      built.append(target)
+    else:
+      failed = True
+  for target in built:
+    directory = os.path.dirname(target) or "."
+    executable = os.path.abspath(target)
+    print("test {}".format(target))
+    if subprocess.run([executable], cwd=directory, check=False).returncode != 0:
+      failed = True
+  return not failed
+
+
+def clean_files():
+  for file in CFILES:
+    obj = file[:-2] + ".o"
+    dep = file[:-2] + ".d"
+    print("clean {}".format(obj))
+    remove_file(obj)
+    print("clean {}".format(dep))
+    remove_file(dep)
+  print("clean {}".format(LIBSHARED))
+  remove_file(LIBSHARED)
+  print("clean {}".format(LIBSTATIC))
+  remove_file(LIBSTATIC)
+  for file in TSTFILES:
+    target = file[:-2] + TSTSUFFIX
+    print("clean {}".format(target))
+    remove_file(target)
+
+
+def print_help(program):
+  print("{} <target>".format(program))
+  print("<target>: ")
+  print("                    compile cgraph")
+  print("          all       compile cgraph")
+  print("          test      test cgraph")
+  print("          clean     clean all the generated files")
+  print("          distclean clean all the generated files and directories")
+  print("          help      commands to this program")
+
+
+def main():
+  target = sys.argv[1] if len(sys.argv) > 1 else "all"
+  if target == "all":
+    sys.exit(0 if build_library() else 1)
+  elif target == "test":
+    if not build_library():
+      sys.exit(1)
+    if not build_tests():
+      sys.exit(1)
+    sys.exit(0)
+  elif target == "clean":
+    clean_files()
+  elif target == "distclean":
+    clean_files()
+    print("clean {}".format(LIB))
+    shutil.rmtree(LIB, ignore_errors=True)
+  elif target in ("help", "--help", "-h"):
+    print_help(sys.argv[0])
   else:
-    print("{script} is an unsupported command".format(script=args[0]))
-    print("use \"{script} help\" to know all supported commands".format(script=args[0]))
+    print("{} is an unsupported command".format(target))
+    print("use \"{} help\" to know all supported commands".format(sys.argv[0]))
+    sys.exit(1)
+
+
+if __name__ == "__main__":
+  main()

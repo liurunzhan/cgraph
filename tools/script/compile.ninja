@@ -1,45 +1,34 @@
-ninja_required_version = 1.0
+ninja_required_version = 1.5
 
-builddir = 
+# Python 3 interpreter used to run compile.py. Change this line on systems
+# that expose Python as "python" or "py -3" instead of "python3".
+python = python3
 
-CC = cc
-CFLAGS = "-std=c89 -Wall -pedantic -fPIC"
-CSFLAGS = "-shared"
+# cgraph Ninja wrapper.
+# All source/test discovery and compilation is delegated to compile.py, which
+# uses native Python filesystem/process APIs.  The wrapper contains no POSIX
+# shell loop or ${VAR:-default} syntax: the Python one-liner locates
+# compile.py relative to the current directory (or an ancestor), so it works
+# from the repository root, tools/script, or a subdirectory, on Windows and
+# Unix-like systems.
+rule run_script
+  command = $python -c "import runpy,sys; from pathlib import Path; c=Path.cwd(); candidates=[c/'compile.py', c/'tools'/'script'/'compile.py']+[p/'tools'/'script'/'compile.py' for p in c.parents]; f=next(p for p in candidates if p.is_file()); sys.argv=['compile.py']+sys.argv[1:]; runpy.run_path(str(f), run_name='__main__')" $args
+  description = $desc
 
-MODE = "debug"
-if MODE == "debug":
-  CFLAGS += " -g -DDEBUG -O0"
-elif MODE == "release":
-  CFLAGS += " -O2"
-
-# package shared library
-AR = "ar"
-ARFLAGS = "-rcs"
-
-PRO = "cgraph"
-DIR = "."
-INC = join_path(DIR, "include")
-SRC = join_path(DIR, "src")
-SRC_TYPE = join_path(SRC, "type")
-TST = join_path(DIR, "tests")
-LIB = join_path(DIR, "lib")
-
-rule compile
-  depfile = $out.d
-  command = $CC $CFLAGS -I$INC -I$SRC_TYPE -c $in -o $out -MD -MF $out.d
-  description = compile $in to $out
-
-rule link_static
-  command = $AR $ARFLAGS $LIBSTATIC $SRC/*.o
-  description = compile $LIBSTATIC
-
-rule link_shared
-  command = $CC $CSFLAGS -o $LIBSHARED $SRC/*.o
-  description = compile $LIBSHARED
-
-build cgraph: 
-
-
-build all: build cgraph
+build all: run_script
+  args = all
+  desc = compile cgraph
+build test: run_script
+  args = test
+  desc = test cgraph
+build clean: run_script
+  args = clean
+  desc = clean generated files
+build distclean: run_script
+  args = distclean
+  desc = clean generated files and directories
+build help: run_script
+  args = help
+  desc = show help
 
 default all

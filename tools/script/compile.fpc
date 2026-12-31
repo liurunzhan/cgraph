@@ -1,5 +1,425 @@
-Program main;
+{ Date : 2022-07-01
+  A script to compile Library cgraph in Unix-like Platforms
+  gets source files iteratively from Directory src }
+program compile;
 
-Begin
+{$mode objfpc}{$H+}
 
-End.
+uses
+  SysUtils, Classes, Process;
+
+const
+  PRO = 'cgraph';
+  DIR = '.';
+  INC = './include';
+  SRC = './src';
+  SRC_TYPE = './src/type';
+  TST = './tests';
+  LIB = './lib';
+
+type
+  TBoolArray = array of Boolean;
+
+var
+  CC, AR, MODE: string;
+  CFLAGS, CSFLAGS, ARFLAGS: string;
+  CFlagWords, CSFlagWords, ARFlagWords: TStringList;
+  CFiles, TstFiles: TStringList;
+  LIBSHARED, LIBSTATIC: string;
+  BuiltFlags: TBoolArray;
+
+function EnvOr(const Name, DefaultValue: string): string;
+var
+  V: string;
+begin
+  V := GetEnvironmentVariable(Name);
+  if V = '' then
+    Result := DefaultValue
+  else
+    Result := V;
+end;
+
+procedure SplitWords(const S: string; List: TStrings);
+var
+  I: Integer;
+  Cur: string;
+  Quote, Ch: Char;
+begin
+  List.Clear;
+  Cur := '';
+  Quote := #0;
+  for I := 1 to Length(S) do
+  begin
+    Ch := S[I];
+    if (Ch = ' ') or (Ch = #9) or (Ch = #10) or (Ch = #13) then
+    begin
+      if Quote <> #0 then
+        Cur := Cur + Ch
+      else if Cur <> '' then
+      begin
+        List.Add(Cur);
+        Cur := '';
+      end;
+    end
+    else if (Ch = '"') or (Ch = '''') then
+    begin
+      if Quote = #0 then
+        Quote := Ch
+      else if Quote = Ch then
+        Quote := #0
+      else
+        Cur := Cur + Ch;
+    end
+    else
+      Cur := Cur + Ch;
+  end;
+  if Cur <> '' then
+    List.Add(Cur);
+end;
+
+procedure InitConfig;
+var
+  Extra: string;
+begin
+  CC := EnvOr('CC', 'cc');
+  AR := EnvOr('AR', 'ar');
+  MODE := EnvOr('MODE', 'debug');
+  CSFLAGS := EnvOr('CSFLAGS', '-shared');
+  ARFLAGS := EnvOr('ARFLAGS', '-rcs');
+  Extra := EnvOr('CFLAGS', '');
+  CFLAGS := '-std=c99 -Wall -pedantic -fPIC -fgnu89-inline';
+  if Extra <> '' then
+    CFLAGS := CFLAGS + ' ' + Extra;
+  if Pos('tcc', LowerCase(CC)) = 0 then
+    CFLAGS := CFLAGS + ' -pedantic-errors';
+  if MODE = 'debug' then
+    CFLAGS := CFLAGS + ' -g -DDEBUG -O0'
+  else if MODE = 'release' then
+    CFLAGS := CFLAGS + ' -O2';
+  CFlagWords := TStringList.Create;
+  CSFlagWords := TStringList.Create;
+  ARFlagWords := TStringList.Create;
+  SplitWords(CFLAGS, CFlagWords);
+  SplitWords(CSFLAGS, CSFlagWords);
+  SplitWords(ARFLAGS, ARFlagWords);
+  LIBSHARED := LIB + '/lib' + PRO + '.so';
+  LIBSTATIC := LIB + '/lib' + PRO + '.a';
+end;
+
+procedure Discover(const DirName: string; Files: TStrings);
+var
+  SR: TSearchRec;
+  Name, ItemPath: string;
+begin
+  if FindFirst(DirName + '/*', faAnyFile, SR) <> 0 then
+    Exit;
+  try
+    repeat
+      Name := SR.Name;
+      if (Name <> '.') and (Name <> '..') and (Name[1] <> '.') then
+      begin
+        ItemPath := DirName + '/' + Name;
+        if (SR.Attr and faDirectory) <> 0 then
+          Discover(ItemPath, Files)
+        else if (Length(Name) > 2) and
+                (LowerCase(Copy(Name, Length(Name) - 1, 2)) = '.c') then
+          Files.Add(ItemPath);
+      end;
+    until FindNext(SR) <> 0;
+  finally
+    FindClose(SR);
+  end;
+end;
+
+function RunProcess(const ExeName: string; Params: TStrings;
+                    const WorkDir: string): Integer;
+var
+  P: TProcess;
+  I: Integer;
+begin
+  Result := 1;
+  P := TProcess.Create(nil);
+  try
+    try
+      P.Executable := ExeName;
+      for I := 0 to Params.Count - 1 do
+        P.Parameters.Add(Params[I]);
+      if WorkDir <> '' then
+        P.CurrentDirectory := WorkDir;
+      P.Options := [poWaitOnExit];
+      P.Execute;
+      Result := P.ExitStatus;
+    except
+      on E: Exception do
+      begin
+        WriteLn(StdErr, 'error: ', E.Message);
+        Result := 1;
+      end;
+    end;
+  finally
+    P.Free;
+  end;
+end;
+
+function BuildLibrary: Boolean;
+var
+  I: Integer;
+  FileName, Obj, Dep: string;
+  Args, ObjList: TStringList;
+begin
+  Result := True;
+  if not ForceDirectories(LIB) then
+  begin
+    WriteLn(StdErr, 'error: cannot create ', LIB);
+    Result := False;
+    Exit;
+  end;
+  Args := TStringList.Create;
+  ObjList := TStringList.Create;
+  try
+    for I := 0 to CFiles.Count - 1 do
+    begin
+      FileName := CFiles[I];
+      Obj := Copy(FileName, 1, Length(FileName) - 2) + '.o';
+      Dep := Copy(FileName, 1, Length(FileName) - 2) + '.d';
+      WriteLn('compile ', FileName, ' to ', Obj);
+      Args.Clear;
+      Args.AddStrings(CFlagWords);
+      Args.Add('-I' + INC);
+      Args.Add('-I' + SRC_TYPE);
+      Args.Add('-c');
+      Args.Add(FileName);
+      Args.Add('-o');
+      Args.Add(Obj);
+      Args.Add('-MD');
+      Args.Add('-MF');
+      Args.Add(Dep);
+      if RunProcess(CC, Args, '') <> 0 then
+      begin
+        Result := False;
+        Exit;
+      end;
+      ObjList.Add(Obj);
+    end;
+    WriteLn('compile ', LIBSHARED);
+    Args.Clear;
+    Args.AddStrings(CSFlagWords);
+    Args.Add('-o');
+    Args.Add(LIBSHARED);
+    for I := 0 to ObjList.Count - 1 do
+      Args.Add(ObjList[I]);
+    Args.Add('-lm');
+    if RunProcess(CC, Args, '') <> 0 then
+    begin
+      Result := False;
+      Exit;
+    end;
+    WriteLn('compile ', LIBSTATIC);
+    if FileExists(LIBSTATIC) then
+      DeleteFile(LIBSTATIC);
+    Args.Clear;
+    Args.AddStrings(ARFlagWords);
+    Args.Add(LIBSTATIC);
+    for I := 0 to ObjList.Count - 1 do
+      Args.Add(ObjList[I]);
+    if RunProcess(AR, Args, '') <> 0 then
+    begin
+      Result := False;
+      Exit;
+    end;
+  finally
+    Args.Free;
+    ObjList.Free;
+  end;
+end;
+
+function BuildTests: Boolean;
+var
+  I: Integer;
+  FileName, Target: string;
+  Args: TStringList;
+  Tcc: Boolean;
+begin
+  Result := True;
+  Tcc := Pos('tcc', LowerCase(CC)) > 0;
+  SetLength(BuiltFlags, TstFiles.Count);
+  for I := 0 to TstFiles.Count - 1 do
+    BuiltFlags[I] := False;
+  Args := TStringList.Create;
+  try
+    for I := 0 to TstFiles.Count - 1 do
+    begin
+      FileName := TstFiles[I];
+      Target := Copy(FileName, 1, Length(FileName) - 2);
+      WriteLn('compile ', FileName, ' to ', Target);
+      Args.Clear;
+      Args.AddStrings(CFlagWords);
+      Args.Add('-I' + INC);
+      Args.Add('-I' + SRC_TYPE);
+      Args.Add('-o');
+      Args.Add(Target);
+      Args.Add(FileName);
+      if Tcc then
+        Args.Add(LIBSTATIC)
+      else
+      begin
+        Args.Add('-L' + LIB);
+        Args.Add('-static');
+        Args.Add('-l' + PRO);
+      end;
+      Args.Add('-lm');
+      if RunProcess(CC, Args, '') = 0 then
+        BuiltFlags[I] := True
+      else
+        Result := False;
+    end;
+  finally
+    Args.Free;
+  end;
+end;
+
+function RunTests: Boolean;
+var
+  I: Integer;
+  FileName, Target: string;
+  Args: TStringList;
+begin
+  Result := True;
+  Args := TStringList.Create;
+  try
+    for I := 0 to TstFiles.Count - 1 do
+    begin
+      if not BuiltFlags[I] then
+        Continue;
+      FileName := TstFiles[I];
+      Target := Copy(FileName, 1, Length(FileName) - 2);
+      WriteLn('test ', Target);
+      Args.Clear;
+      if RunProcess(ExpandFileName(Target), Args, TST) <> 0 then
+        Result := False;
+    end;
+  finally
+    Args.Free;
+  end;
+end;
+
+procedure CleanFiles;
+var
+  I: Integer;
+  FileName, Obj, Dep, Target: string;
+begin
+  for I := 0 to CFiles.Count - 1 do
+  begin
+    FileName := CFiles[I];
+    Obj := Copy(FileName, 1, Length(FileName) - 2) + '.o';
+    Dep := Copy(FileName, 1, Length(FileName) - 2) + '.d';
+    WriteLn('clean ', Obj);
+    DeleteFile(Obj);
+    WriteLn('clean ', Dep);
+    DeleteFile(Dep);
+  end;
+  WriteLn('clean ', LIBSHARED);
+  DeleteFile(LIBSHARED);
+  WriteLn('clean ', LIBSTATIC);
+  DeleteFile(LIBSTATIC);
+  for I := 0 to TstFiles.Count - 1 do
+  begin
+    FileName := TstFiles[I];
+    Target := Copy(FileName, 1, Length(FileName) - 2);
+    WriteLn('clean ', Target);
+    DeleteFile(Target);
+  end;
+end;
+
+procedure RemoveTree(const PathName: string);
+var
+  SR: TSearchRec;
+  Name, ChildPath: string;
+begin
+  if not DirectoryExists(PathName) then
+  begin
+    if FileExists(PathName) then
+      DeleteFile(PathName);
+    Exit;
+  end;
+  if FindFirst(PathName + '/*', faAnyFile, SR) = 0 then
+  begin
+    try
+      repeat
+        Name := SR.Name;
+        if (Name <> '.') and (Name <> '..') then
+        begin
+          ChildPath := PathName + '/' + Name;
+          if (SR.Attr and faDirectory) <> 0 then
+            RemoveTree(ChildPath)
+          else
+            DeleteFile(ChildPath);
+        end;
+      until FindNext(SR) <> 0;
+    finally
+      FindClose(SR);
+    end;
+  end;
+  RemoveDir(PathName);
+end;
+
+procedure PrintHelp(const ProgramName: string);
+begin
+  WriteLn(ProgramName, ' <target>');
+  WriteLn('<target>: ');
+  WriteLn('                    compile cgraph');
+  WriteLn('          all       compile cgraph');
+  WriteLn('          test      test cgraph');
+  WriteLn('          clean     clean all the generated files');
+  WriteLn('          distclean clean all the generated files and directories');
+  WriteLn('          help      commands to this program');
+end;
+
+var
+  Target, ProgramName: string;
+  TestsOK, RunOK: Boolean;
+begin
+  ProgramName := ParamStr(0);
+  if ParamCount >= 1 then
+    Target := ParamStr(1)
+  else
+    Target := 'all';
+  InitConfig;
+  CFiles := TStringList.Create;
+  TstFiles := TStringList.Create;
+  Discover(SRC, CFiles);
+  Discover(TST, TstFiles);
+  CFiles.Sort;
+  TstFiles.Sort;
+  if Target = 'all' then
+  begin
+    if not BuildLibrary then
+      Halt(1);
+  end
+  else if Target = 'test' then
+  begin
+    if not BuildLibrary then
+      Halt(1);
+    TestsOK := BuildTests;
+    RunOK := RunTests;
+    if (not TestsOK) or (not RunOK) then
+      Halt(1);
+  end
+  else if Target = 'clean' then
+    CleanFiles
+  else if Target = 'distclean' then
+  begin
+    CleanFiles;
+    WriteLn('clean ', LIB);
+    RemoveTree(LIB);
+  end
+  else if (Target = 'help') or (Target = '--help') or
+          (Target = '-h') then
+    PrintHelp(ProgramName)
+  else
+  begin
+    WriteLn(Target, ' is an unsupported command');
+    WriteLn('use "', ProgramName, ' help" to know all supported commands');
+    Halt(1);
+  end;
+end.

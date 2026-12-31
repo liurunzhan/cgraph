@@ -1,10 +1,271 @@
 <!DOCTYPE html>
-<html>
-	<head>
-		<meta charset="utf-8">
-		<title>compile.html</title>
-	</head>
-	<body>
-		
-	</body>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>compile.html - cgraph build helper</title>
+	<style>
+		body { font-family: system-ui, sans-serif; margin: 1.5rem auto; max-width: 78rem; padding: 0 1rem; line-height: 1.45; }
+		pre { background: #f4f4f4; padding: 0.75rem; overflow-x: auto; }
+		label { display: inline-block; margin: 0.25rem 1rem 0.25rem 0; }
+		input, select, button { font: inherit; }
+		button { margin-right: 0.5rem; }
+		.note { color: #555; }
+	</style>
+</head>
+<body>
+	<!--
+		compile.html - build helper / template for Library cgraph.
+
+		Environment detection:
+		  Open this file directly in a web browser (it has no external
+		  dependencies and needs no web server). The embedded JavaScript detects
+		  the platform from navigator.userAgentData.platform / navigator.platform
+		  (or process.platform if the script is reused under Node.js) and adapts
+		  library and executable names (.so/.a vs .dll/.lib and .exe).
+
+		Usage:
+		  Choose a target (all, test, clean, distclean or help), optionally
+		  adjust CC, AR, CSFLAGS, ARFLAGS, MODE and extra CFLAGS, then copy the
+		  generated platform-specific command into a terminal at the repository
+		  root.  The plan invokes tools/script/compile.py, which performs file
+		  discovery, deletion and process execution with native Python APIs.
+
+		Contract mapping and limitation:
+		  HTML/JavaScript running in a browser cannot execute a native C
+		  compiler, linker or archiver, so compile.html cannot itself compile
+		  cgraph. It is an explicit build-plan template rather than a silent
+		  failure: it detects the platform, prints the compile.sh-compatible
+		  usage, and generates a platform-aware command with the contract's flags and target
+		  layout (lib/libcgraph.so|dll, lib/libcgraph.a|lib, tests/<name>[.exe],
+		  -static -lcgraph for normal compilers and the explicit static archive
+		  for tcc). Source and test files are discovered at build time by
+		  compile.py, so no file list is embedded. For a directly executable
+		  build script use
+		  tools/script/compile.sh (or compile.py, compile.bsh, compile.c, ...).
+	-->
+	<h1>compile.html</h1>
+	<p>HTML build helper and template for Library cgraph. Browser JavaScript cannot run a native C compiler, so this page provides environment detection, the shared usage text, and a platform-aware command plan for every target that delegates to the cross-platform <code>tools/script/compile.py</code> helper.</p>
+	<section>
+		<h2>Usage (compile.sh-compatible)</h2>
+		<pre id="help-text">compile.html &lt;target&gt;
+&lt;target&gt;:&#32;
+                    compile cgraph
+          all       compile cgraph
+          test      test cgraph
+          clean     clean all the generated files
+          distclean clean all the generated files and directories
+          help      commands to this program</pre>
+	</section>
+	<section>
+		<h2>Environment detection</h2>
+		<p id="environment">Enable JavaScript to detect the platform (unix/windows), library file names and defaults.</p>
+		<p class="note">A browser cannot execute a native C compiler. Use the generated command in bash/sh (Unix-like) or PowerShell (Windows), or run tools/script/compile.sh (or compile.py, compile.bsh, compile.c, ... ) to build for real.</p>
+	</section>
+	<section>
+		<h2>Command plan</h2>
+		<form id="plan-form">
+			<label>Target <select id="target">
+				<option value="all" selected>all</option>
+				<option value="test">test</option>
+				<option value="clean">clean</option>
+				<option value="distclean">distclean</option>
+				<option value="help">help</option>
+			</select></label>
+			<label>CC <input id="cc" type="text" value="cc" size="12"></label>
+			<label>AR <input id="ar" type="text" value="ar" size="12"></label>
+			<label>CSFLAGS <input id="csflags" type="text" value="-shared" size="14"></label>
+			<label>ARFLAGS <input id="arflags" type="text" value="-rcs" size="10"></label>
+			<label>MODE <select id="mode">
+				<option value="debug" selected>debug</option>
+				<option value="release">release</option>
+			</select></label>
+			<label>Extra CFLAGS <input id="cflags" type="text" value="" size="24"></label>
+			<button type="button" id="refresh">Regenerate</button>
+			<button type="button" id="copy">Copy commands</button>
+		</form>
+		<p id="copy-status" role="status"></p>
+		<pre id="plan">Enable JavaScript to generate commands, or use tools/script/compile.sh.</pre>
+	</section>
+	<noscript>
+		<p>JavaScript is disabled, so environment detection and command generation are unavailable. The usage text above and tools/script/compile.sh still work; compile.html is an explicit template/build-plan helper, not a compiler interface.</p>
+	</noscript>
+	<script>
+(function () {
+  "use strict";
+
+  function detectPlatform() {
+    var label = "";
+    if (typeof navigator !== "undefined") {
+      if (navigator.userAgentData && navigator.userAgentData.platform) {
+        label = navigator.userAgentData.platform;
+      } else {
+        label = navigator.platform || navigator.userAgent || "";
+      }
+    } else if (typeof process !== "undefined" && process.platform) {
+      label = process.platform;
+    }
+    var nodeWindows = typeof process !== "undefined" && process.platform === "win32";
+    var isWindows = /win/i.test(label) || nodeWindows;
+    return { name: isWindows ? "windows" : "unix", label: label || "unknown" };
+  }
+
+  function helpText(program) {
+    var name = program || "compile.html";
+    return [
+      name + " <target>",
+      "<target>: ",
+      "                    compile cgraph",
+      "          all       compile cgraph",
+      "          test      test cgraph",
+      "          clean     clean all the generated files",
+      "          distclean clean all the generated files and directories",
+      "          help      commands to this program"
+    ].join("\n");
+  }
+
+  function shellQuote(value) {
+    return "'" + String(value).replace(/'/g, "'\\''") + "'";
+  }
+
+  function powershellQuote(value) {
+    return "'" + String(value).replace(/'/g, "''") + "'";
+  }
+
+  function buildPlan(options) {
+    var opts = options || {};
+    var platform = opts.platformInfo || detectPlatform();
+    var isWindows = platform.name === "windows";
+    var cc = opts.cc || "cc";
+    var ar = opts.ar || "ar";
+    var csflags = opts.csflags || "-shared";
+    var arflags = opts.arflags || "-rcs";
+    var mode = opts.mode || "debug";
+    var extraCflags = String(opts.cflags || "").trim();
+    var target = opts.target || "all";
+    var program = opts.program || "compile.html";
+    if (target === "help" || target === "--help" || target === "-h") {
+      return helpText(program);
+    }
+    if (target !== "all" && target !== "test" && target !== "clean" && target !== "distclean") {
+      return target + " is an unsupported command\nuse \"" + program + " help\" to know all supported commands";
+    }
+    var environment = [
+      ["CC", cc],
+      ["AR", ar],
+      ["CSFLAGS", csflags],
+      ["ARFLAGS", arflags],
+      ["MODE", mode],
+      ["CFLAGS", extraCflags]
+    ];
+    var python = isWindows ? "python" : "python3";
+    var script = "tools/script/compile.py";
+    var lines = [];
+    var assignments = [];
+    var i;
+    if (isWindows) {
+      for (i = 0; i < environment.length; i++) {
+        assignments.push("$env:" + environment[i][0] + " = " + powershellQuote(environment[i][1]));
+      }
+      lines.push(assignments.join("; "));
+      lines.push(python + " " + script + " " + target);
+      lines.push("");
+      lines.push("# Windows PowerShell: compile.py performs discovery, deletion and");
+      lines.push("# process execution with native cross-platform Python APIs.");
+    } else {
+      for (i = 0; i < environment.length; i++) {
+        assignments.push(environment[i][0] + "=" + shellQuote(environment[i][1]));
+      }
+      lines.push(assignments.join(" ") + " " + python + " " + script + " " + target);
+      lines.push("");
+      lines.push("# POSIX shell (bash/sh): compile.py performs discovery, deletion and");
+      lines.push("# process execution with native cross-platform Python APIs.");
+    }
+    return lines.join("\n");
+  }
+
+  function printEnvironment() {
+    var env = detectPlatform();
+    var names = env.name === "windows" ? "lib/libcgraph.dll and lib/libcgraph.lib" : "lib/libcgraph.so and lib/libcgraph.a";
+    var text = "Detected platform: " + env.name + " (" + env.label + ").";
+    text += " Library names for this platform: " + names + ".";
+    text += " Defaults: CC=cc, AR=ar, MODE=debug, CFLAGS=\"-std=c99 -Wall -pedantic -fPIC -fgnu89-inline\" plus -pedantic-errors unless CC contains tcc.";
+    if (typeof process !== "undefined" && process.versions && process.versions.node) {
+      text += " Node.js " + process.versions.node + " is available; this page itself has no Node.js requirement.";
+    }
+    return text;
+  }
+
+  function setupPage() {
+    var form = document.getElementById("plan-form");
+    var plan = document.getElementById("plan");
+    var environment = document.getElementById("environment");
+    var help = document.getElementById("help-text");
+    var copyStatus = document.getElementById("copy-status");
+    if (!form || !plan) {
+      return;
+    }
+    help.textContent = helpText("compile.html");
+    environment.textContent = printEnvironment();
+    function refresh() {
+      plan.textContent = buildPlan({
+        target: document.getElementById("target").value,
+        cc: document.getElementById("cc").value,
+        ar: document.getElementById("ar").value,
+        csflags: document.getElementById("csflags").value,
+        arflags: document.getElementById("arflags").value,
+        mode: document.getElementById("mode").value,
+        cflags: document.getElementById("cflags").value,
+        program: "compile.html"
+      });
+      if (copyStatus) {
+        copyStatus.textContent = "";
+      }
+    }
+    var controls = form.querySelectorAll("input, select");
+    for (var i = 0; i < controls.length; i++) {
+      controls[i].addEventListener("input", refresh);
+      controls[i].addEventListener("change", refresh);
+    }
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      refresh();
+    });
+    var copyButton = document.getElementById("copy");
+    if (copyButton) {
+      copyButton.addEventListener("click", function () {
+        var text = plan.textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            copyStatus.textContent = "Commands copied to the clipboard.";
+          }, function () {
+            copyStatus.textContent = "Copy failed; select the command text manually.";
+          });
+        } else {
+          copyStatus.textContent = "Clipboard API unavailable; select the command text manually.";
+        }
+      });
+    }
+    refresh();
+  }
+
+  if (typeof document !== "undefined") {
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", setupPage);
+    } else {
+      setupPage();
+    }
+  }
+
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = {
+      detectPlatform: detectPlatform,
+      helpText: helpText,
+      printEnvironment: printEnvironment,
+      buildPlan: buildPlan
+    };
+  }
+}());
+	</script>
+</body>
 </html>

@@ -2,11 +2,13 @@
 # using make -f Makefile.self ? CMD=? TARGET=?
 
 ROOT = .
-export TOOLS = make cmake xmake premake meson ninja\
-			 sh csh zsh fish ksh vsh cmd powershell \
-			 tcc haskell \
-	     perl raku ruby python lua r go d julia tcl rust nims zig io lisp typescript \
-	     java scala kotlin clojure groovy
+export TOOLS = make cmake xmake premake meson ninja \
+        sh csh tcsh zsh fish ksh vsh xsh cmd powershell \
+        tcc c cpp bkl bsh ceylon clojure crystal d erlang escript elixir \
+        fortran f fpc go groovy haxe haskell hx html io java javascript js \
+        julia kotlin lisp lua m octave ml ocaml nims odin perl php pike \
+        python r raku rebol red racket ruby rust scala scilab swift tcl \
+        typescript v wa zig
 
 MAKE ?= make
 
@@ -25,6 +27,9 @@ help: CMD=help
 gtkdoc: CMD=gtkdoc
 
 doxygen: CMD=doxygen
+
+all test clean distclean help:
+	$(MAKE) -f Makefile.sub make TOOL=make CMD=$(CMD)
 
 $(TOOLS):
 	$(MAKE) -f Makefile.sub $@ TOOL=$@ CMD=$(CMD)

@@ -1,12 +1,75 @@
+// compile.wa
+//
+// A Wa (凹语言, https://wa-lang.org) build-script template for Library cgraph.
+//
+// Intended toolchain / environment detection:
+//   Run from the repository root with the Wa toolchain:
+//       wa run compile.wa [all|test|clean|distclean|help]
+//   or compile it with:
+//       wa build compile.wa
+//   The script reports the detected Wa target OS through runtime.WAOS.
+//
+// Usage and current limitation:
+//   This file is an explicit template, not a silent failure. The Wa standard
+//   library available at the time of writing exposes command-line arguments
+//   (os.Args) and the target OS (runtime.WAOS), but has no process-execution
+//   or recursive filesystem traversal APIs. Therefore the compile/test/clean
+//   targets cannot be implemented natively in Wa without such bindings; they
+//   print the detected environment and fall back instructions, then exit with
+//   a non-zero status through panic. The help and unsupported-command paths
+//   follow the same usage text as compile.sh.
+//
+//   To actually build cgraph use tools/script/compile.sh, or compile.py,
+//   compile.bsh, compile.c, compile.cpp, etc. If Wa later gains os/exec and
+//   filesystem APIs, this template can be extended to mirror the contract:
+//   source files are all *.c under src/ (recursively, including src/version.c
+//   and src/type/data.c), tests are tests/*.c, CFLAGS are
+//   -std=c99 -Wall -pedantic -fPIC -fgnu89-inline [-pedantic-errors] with
+//   MODE=debug/release, CC defaults to cc and AR defaults to ar.
 
 package main
 
 import (
 	"fmt"
+	"os"
+	"runtime"
 )
 
+fn print_help(program: string) {
+	fmt.Println(program + " <target>")
+	fmt.Println("<target>: ")
+	fmt.Println("                    compile cgraph")
+	fmt.Println("          all       compile cgraph")
+	fmt.Println("          test      test cgraph")
+	fmt.Println("          clean     clean all the generated files")
+	fmt.Println("          distclean clean all the generated files and directories")
+	fmt.Println("          help      commands to this program")
+}
 
 fn main() {
+	args := os.Args
+	program := "compile.wa"
+	if len(args) > 0 {
+		program = args[0]
+	}
+	target := "all"
+	if len(args) > 1 {
+		target = args[1]
+	}
 
-
+	if target == "help" || target == "--help" || target == "-h" {
+		print_help(program)
+	} else if target == "all" || target == "test" || target == "clean" || target == "distclean" {
+		fmt.Println("compile.wa: target \"" + target + "\" cannot be executed by this Wa template.")
+		fmt.Println("Detected Wa target OS: " + runtime.WAOS)
+		fmt.Println("The Wa standard library currently provides os.Args and runtime.WAOS but")
+		fmt.Println("no process-execution or recursive filesystem APIs, so compile.wa is an")
+		fmt.Println("explicit template rather than a full build driver.")
+		fmt.Println("Use tools/script/compile.sh (or compile.py, compile.bsh, compile.c, ...) to build cgraph.")
+		panic("compile.wa: " + target + " is not implemented for Wa target " + runtime.WAOS)
+	} else {
+		fmt.Println(target + " is an unsupported command")
+		fmt.Println("use \"" + program + " help\" to know all supported commands")
+		panic("compile.wa: unsupported command: " + target)
+	}
 }

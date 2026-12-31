@@ -297,7 +297,7 @@ cgraph_size_t FUNCTION(NAME, snprint0)(cgraph_char_t *cbuf,
  * @brief Return the current time as a type 0 value for cgraph_time_t
  */
 TYPE FUNCTION(NAME, localtime0)(void) {
-  TYPE res;
+  TYPE res = {0};
   time_t current_time;
   time(&current_time);
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
@@ -311,7 +311,7 @@ TYPE FUNCTION(NAME, localtime0)(void) {
  * @brief Initialize a time value of type 0 from text for cgraph_time_t
  */
 TYPE FUNCTION(NAME, initc0)(cgraph_char_t *cthis, const cgraph_char_t *sep) {
-  TYPE res;
+  TYPE res = {0};
   cgraph_size_t i = 0;
   DATA_TYPE res_tmp[2] = {0};
   if ((NULL != cthis) && (NULL != sep)) {
@@ -331,7 +331,7 @@ TYPE FUNCTION(NAME, initc0)(cgraph_char_t *cthis, const cgraph_char_t *sep) {
  * @brief Initialize a time type 0 value for cgraph_time_t
  */
 TYPE FUNCTION(NAME, init0)(const DATA_TYPE time0, const DATA_TYPE time1) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
   TIME_VALUE0(res) = time0;
   TIME_VALUE1(res) = time1;
@@ -343,7 +343,7 @@ TYPE FUNCTION(NAME, init0)(const DATA_TYPE time0, const DATA_TYPE time1) {
  * @brief Return the unit value for time type 0 for cgraph_time_t
  */
 TYPE FUNCTION(NAME, unit0)(void) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
   TIME_VALUE0(res) = 1;
   TIME_VALUE1(res) = 0;
@@ -355,7 +355,7 @@ TYPE FUNCTION(NAME, unit0)(void) {
  * @brief Return the zero value for time type 0 for cgraph_time_t
  */
 TYPE FUNCTION(NAME, zero0)(void) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
   TIME_VALUE0(res) = 0;
   TIME_VALUE1(res) = 0;
@@ -367,7 +367,7 @@ TYPE FUNCTION(NAME, zero0)(void) {
  * @brief Return the one value for time type 0 for cgraph_time_t
  */
 TYPE FUNCTION(NAME, one0)(void) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
   TIME_VALUE0(res) = 0;
   TIME_VALUE1(res) = 1;
@@ -379,7 +379,7 @@ TYPE FUNCTION(NAME, one0)(void) {
  * @brief Return the ones value for time type 0 for cgraph_time_t
  */
 TYPE FUNCTION(NAME, ones0)(void) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
   TIME_VALUE0(res) = DATA_MIN;
   TIME_VALUE1(res) = DATA_MIN1;
@@ -391,7 +391,7 @@ TYPE FUNCTION(NAME, ones0)(void) {
  * @brief Return the minimum time value of type 0 for cgraph_time_t
  */
 TYPE FUNCTION(NAME, min0)(void) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
   TIME_VALUE0(res) = DATA_MIN;
   TIME_VALUE1(res) = DATA_MIN1;
@@ -403,7 +403,7 @@ TYPE FUNCTION(NAME, min0)(void) {
  * @brief Return the maximum time value of type 0 for cgraph_time_t
  */
 TYPE FUNCTION(NAME, max0)(void) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
   TIME_VALUE0(res) = DATA_MAX;
   TIME_VALUE1(res) = DATA_MAX1;
@@ -415,7 +415,7 @@ TYPE FUNCTION(NAME, max0)(void) {
  * @brief Generate a random time value of type 0 for cgraph_time_t
  */
 TYPE FUNCTION(NAME, rand0)(void) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
   TIME_VALUE0(res) = DATA_MIN & FUNCTION(DATA_NAME, urand)();
   TIME_VALUE1(res) = DATA_MIN1 & FUNCTION(DATA_NAME, urand)();
@@ -519,7 +519,7 @@ cgraph_bool_t FUNCTION(NAME, le0)(const TYPE x, const TYPE y) {
  * @brief Add a scalar to a time type 0 value for cgraph_time_t
  */
 TYPE FUNCTION(NAME, add0i)(const TYPE x, const DATA_TYPE y) {
-  TYPE res;
+  TYPE res = {0};
   cgraph_uint64_t sum = (cgraph_uint64_t)TIME_VALUE0(x) + (cgraph_uint64_t)y;
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
   TIME_VALUE0(res) = (DATA_TYPE)(sum & DATA_MAX);
@@ -541,7 +541,7 @@ TYPE FUNCTION(NAME, sub0i)(const TYPE x, const DATA_TYPE y) {
  * @brief Multiply a time type 0 value by a scalar for cgraph_time_t
  */
 TYPE FUNCTION(NAME, mul0i)(const TYPE x, const DATA_TYPE y) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
   TIME_VALUE0(res) = TIME_VALUE0(x) * y;
   TIME_VALUE1(res) = TIME_VALUE1(x) * y;
@@ -553,7 +553,7 @@ TYPE FUNCTION(NAME, mul0i)(const TYPE x, const DATA_TYPE y) {
  * @brief Divide a time type 0 value by a scalar for cgraph_time_t
  */
 TYPE FUNCTION(NAME, div0i)(const TYPE x, const DATA_TYPE y) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
   TIME_VALUE0(res) = TIME_VALUE0(x) / y;
   TIME_VALUE1(res) = TIME_VALUE1(x) / y;
@@ -565,7 +565,7 @@ TYPE FUNCTION(NAME, div0i)(const TYPE x, const DATA_TYPE y) {
  * @brief Negate a time type 0 value for cgraph_time_t
  */
 TYPE FUNCTION(NAME, opp0)(const TYPE x) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
   TIME_VALUE0(res) = -TIME_VALUE0(x);
   TIME_VALUE1(res) = -TIME_VALUE1(x);
@@ -577,7 +577,7 @@ TYPE FUNCTION(NAME, opp0)(const TYPE x) {
  * @brief Add two time type 0 values for cgraph_time_t
  */
 TYPE FUNCTION(NAME, add0)(const TYPE x, const TYPE y) {
-  TYPE res;
+  TYPE res = {0};
   cgraph_uint64_t sum =
       (cgraph_uint64_t)TIME_VALUE0(x) + (cgraph_uint64_t)TIME_VALUE0(y);
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
@@ -601,7 +601,7 @@ TYPE FUNCTION(NAME, sub0)(const TYPE x, const TYPE y) {
  * @brief Multiply two time type 0 values for cgraph_time_t
  */
 TYPE FUNCTION(NAME, mul0)(const TYPE x, const TYPE y) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
   TIME_VALUE0(res) = TIME_VALUE0(x) * TIME_VALUE0(y);
   TIME_VALUE1(res) = TIME_VALUE1(x) * TIME_VALUE1(y);
@@ -613,7 +613,7 @@ TYPE FUNCTION(NAME, mul0)(const TYPE x, const TYPE y) {
  * @brief Divide two time type 0 values for cgraph_time_t
  */
 TYPE FUNCTION(NAME, div0)(const TYPE x, const TYPE y) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
   TIME_VALUE0(res) = TIME_VALUE0(x) / TIME_VALUE0(y);
   TIME_VALUE1(res) = TIME_VALUE1(x) / TIME_VALUE1(y);
@@ -696,7 +696,7 @@ TYPE FUNCTION(NAME, initc)(cgraph_char_t *cthis, const cgraph_char_t *sep) {
  * @brief Return the current time as a type 1 value for cgraph_time_t
  */
 TYPE FUNCTION(NAME, localtime1)(void) {
-  TYPE res;
+  TYPE res = {0};
   time_t current_time;
   struct tm *pt;
   time(&current_time);
@@ -716,7 +716,7 @@ TYPE FUNCTION(NAME, localtime1)(void) {
  * @brief Initialize a time value of type 1 from text for cgraph_time_t
  */
 TYPE FUNCTION(NAME, initc1)(cgraph_char_t *cthis, const cgraph_char_t *sep) {
-  TYPE res;
+  TYPE res = {0};
   cgraph_size_t i = 0;
   DATA_TYPE res_tmp[6] = {0};
   if ((NULL != cthis) && (NULL != sep)) {
@@ -1152,7 +1152,7 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, ispow2)(const TYPE x) {
  * @brief Initialize a value from a float32 value for cgraph_time_t
  */
 TYPE FUNCTION(NAME, initf32)(const cgraph_float32_t data) {
-  TYPE res;
+  TYPE res = {0};
   cgraph_uint64_t v = (cgraph_uint64_t)(cgraph_int64_t)data;
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
   TIME_VALUE0(res) = (DATA_TYPE)(v & DATA_MAX);
@@ -1165,7 +1165,7 @@ TYPE FUNCTION(NAME, initf32)(const cgraph_float32_t data) {
  * @brief Initialize a value from a float64 value for cgraph_time_t
  */
 TYPE FUNCTION(NAME, initf64)(const cgraph_float64_t data) {
-  TYPE res;
+  TYPE res = {0};
   cgraph_uint64_t v = (cgraph_uint64_t)(cgraph_int64_t)data;
   TIME_TYPE(res) = CGRAPH_TIME_TYPE0;
   TIME_VALUE0(res) = (DATA_TYPE)(v & DATA_MAX);
@@ -1244,7 +1244,7 @@ done:
 TYPE FUNCTION(NAME, init1)(const DATA_TYPE year, const DATA_TYPE month,
                            const DATA_TYPE day, const DATA_TYPE hour,
                            const DATA_TYPE minute, const DATA_TYPE second) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE1;
   TIME_YEAR(res) = year;
   TIME_MONTH(res) = month;
@@ -1260,7 +1260,7 @@ TYPE FUNCTION(NAME, init1)(const DATA_TYPE year, const DATA_TYPE month,
  * @brief Return the unit value for time type 1 for cgraph_time_t
  */
 TYPE FUNCTION(NAME, unit1)(void) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE1;
   TIME_YEAR(res) = 0;
   TIME_MONTH(res) = 0;
@@ -1276,7 +1276,7 @@ TYPE FUNCTION(NAME, unit1)(void) {
  * @brief Return the zero value for time type 1 for cgraph_time_t
  */
 TYPE FUNCTION(NAME, zero1)(void) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE1;
   TIME_YEAR(res) = 0;
   TIME_MONTH(res) = 0;
@@ -1292,7 +1292,7 @@ TYPE FUNCTION(NAME, zero1)(void) {
  * @brief Return the one value for time type 1 for cgraph_time_t
  */
 TYPE FUNCTION(NAME, one1)(void) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE1;
   TIME_YEAR(res) = 0;
   TIME_MONTH(res) = 0;
@@ -1308,7 +1308,7 @@ TYPE FUNCTION(NAME, one1)(void) {
  * @brief Return the ones value for time type 1 for cgraph_time_t
  */
 TYPE FUNCTION(NAME, ones1)(void) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE1;
   TIME_YEAR(res) = DATA_MAX;
   TIME_MONTH(res) = 12;
@@ -1324,7 +1324,7 @@ TYPE FUNCTION(NAME, ones1)(void) {
  * @brief Return the minimum time value of type 1 for cgraph_time_t
  */
 TYPE FUNCTION(NAME, min1)(void) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE1;
   TIME_YEAR(res) = DATA_MIN;
   TIME_MONTH(res) = 1;
@@ -1340,7 +1340,7 @@ TYPE FUNCTION(NAME, min1)(void) {
  * @brief Return the maximum time value of type 1 for cgraph_time_t
  */
 TYPE FUNCTION(NAME, max1)(void) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE1;
   TIME_YEAR(res) = DATA_MAX;
   TIME_MONTH(res) = 12;
@@ -1356,7 +1356,7 @@ TYPE FUNCTION(NAME, max1)(void) {
  * @brief Generate a random time value of type 1 for cgraph_time_t
  */
 TYPE FUNCTION(NAME, rand1)(void) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE1;
   TIME_YEAR(res) = DATA_MAX & FUNCTION(DATA_NAME, rand)();
   TIME_MONTH(res) = cgraph_rand32_uniform(-12, 12);
@@ -1509,7 +1509,7 @@ cgraph_bool_t FUNCTION(NAME, le1)(const TYPE x, const TYPE y) {
  * @brief Add a scalar to a time type 1 value for cgraph_time_t
  */
 TYPE FUNCTION(NAME, add1i)(const TYPE x, const DATA_TYPE y) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE1;
   TIME_SECOND(res) = TIME_SECOND(x) + y;
   TIME_MINUTE(res) = TIME_MINUTE(x);
@@ -1532,7 +1532,7 @@ TYPE FUNCTION(NAME, sub1i)(const TYPE x, const DATA_TYPE y) {
  * @brief Multiply a time type 1 value by a scalar for cgraph_time_t
  */
 TYPE FUNCTION(NAME, mul1i)(const TYPE x, const DATA_TYPE y) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE1;
 
   return res;
@@ -1542,7 +1542,7 @@ TYPE FUNCTION(NAME, mul1i)(const TYPE x, const DATA_TYPE y) {
  * @brief Divide a time type 1 value by a scalar for cgraph_time_t
  */
 TYPE FUNCTION(NAME, div1i)(const TYPE x, const DATA_TYPE y) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE1;
 
   return res;
@@ -1552,7 +1552,7 @@ TYPE FUNCTION(NAME, div1i)(const TYPE x, const DATA_TYPE y) {
  * @brief Negate a time type 1 value for cgraph_time_t
  */
 TYPE FUNCTION(NAME, opp1)(const TYPE x) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE1;
   TIME_SECOND(res) = -TIME_SECOND(x);
   TIME_MINUTE(res) = -TIME_MINUTE(x);
@@ -1568,7 +1568,7 @@ TYPE FUNCTION(NAME, opp1)(const TYPE x) {
  * @brief Add two time type 1 values for cgraph_time_t
  */
 TYPE FUNCTION(NAME, add1)(const TYPE x, const TYPE y) {
-  TYPE res;
+  TYPE res = {0};
   DATA_TYPE tmp = 0;
   TIME_TYPE(res) = CGRAPH_TIME_TYPE1;
   if (59 < (TIME_SECOND(res) = TIME_SECOND(x) + TIME_SECOND(y))) {
@@ -1622,7 +1622,7 @@ TYPE FUNCTION(NAME, sub1)(const TYPE x, const TYPE y) {
  * @brief Multiply two time type 1 values for cgraph_time_t
  */
 TYPE FUNCTION(NAME, mul1)(const TYPE x, const TYPE y) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE1;
   TIME_SECOND(res) = TIME_SECOND(x);
   TIME_MINUTE(res) = TIME_MINUTE(x);
@@ -1638,7 +1638,7 @@ TYPE FUNCTION(NAME, mul1)(const TYPE x, const TYPE y) {
  * @brief Divide two time type 1 values for cgraph_time_t
  */
 TYPE FUNCTION(NAME, div1)(const TYPE x, const TYPE y) {
-  TYPE res;
+  TYPE res = {0};
   TIME_TYPE(res) = CGRAPH_TIME_TYPE1;
   TIME_SECOND(res) = TIME_SECOND(x);
   TIME_MINUTE(res) = TIME_MINUTE(x);

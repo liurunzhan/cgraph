@@ -1,0 +1,346 @@
+#!/usr/bin/env bsh
+
+// Date : 2022-07-01
+// A BeanShell script to compile Library cgraph in Unix-like and Windows
+// platforms. Run it from the repository root:
+//   bsh compile.bsh [all|test|clean|distclean|help]
+// or:
+//   java -cp bsh.jar bsh.Interpreter compile.bsh [target]
+// It discovers every C source under src recursively and mirrors compile.sh.
+
+import java.io.*;
+import java.util.*;
+
+String PRO = "cgraph";
+String INC = "include";
+String SRC = "src";
+String SRC_TYPE = SRC + File.separator + "type";
+String TST = "tests";
+String LIB = "lib";
+String OS_NAME = System.getProperty("os.name");
+boolean IS_WINDOWS = OS_NAME != null && OS_NAME.toLowerCase().indexOf("windows") >= 0;
+String LIBSHARED = LIB + File.separator + "lib" + PRO + (IS_WINDOWS ? ".dll" : ".so");
+String LIBSTATIC = LIB + File.separator + "lib" + PRO + (IS_WINDOWS ? ".lib" : ".a");
+String TSTSUFFIX = IS_WINDOWS ? ".exe" : "";
+
+String CC;
+String AR;
+String MODE;
+String[] CFLAGS = new String[0];
+String[] CSFLAGS = new String[0];
+String[] ARFLAGS = new String[0];
+boolean CC_IS_TCC;
+
+String[] splitFlags(String text) {
+  List tokens = new ArrayList();
+  if (text != null) {
+    StringTokenizer tokenizer = new StringTokenizer(text);
+    while (tokenizer.hasMoreTokens()) {
+      tokens.add(tokenizer.nextToken());
+    }
+  }
+  return toArray(tokens);
+}
+
+String[] toArray(List list) {
+  String[] result = new String[list.size()];
+  for (int i = 0; i < result.length; i++) {
+    result[i] = (String)list.get(i);
+  }
+  return result;
+}
+
+void appendStrings(List list, String[] values) {
+  for (int i = 0; i < values.length; i++) {
+    list.add(values[i]);
+  }
+}
+
+String envOrDefault(String name, String fallback) {
+  String value = System.getenv(name);
+  if (value == null || value.length() == 0) {
+    return fallback;
+  }
+  return value;
+}
+
+boolean executeCommand(String[] command, File directory) {
+  try {
+    ProcessBuilder builder = new ProcessBuilder(command);
+    if (directory != null) {
+      builder.directory(directory);
+    }
+    builder.inheritIO();
+    Process process = builder.start();
+    int status = process.waitFor();
+    return status == 0;
+  } catch (Exception e) {
+    System.err.println("execute command failed: " + e);
+    return false;
+  }
+}
+
+void collectCfiles(File directory, List out, boolean recursive) {
+  File[] entries = directory.listFiles();
+  if (entries == null) {
+    return;
+  }
+  for (int i = 0; i < entries.length; i++) {
+    File entry = entries[i];
+    String name = entry.getName();
+    if (name.startsWith(".")) {
+      continue;
+    }
+    if (entry.isDirectory()) {
+      if (recursive) {
+        collectCfiles(entry, out, recursive);
+      }
+    } else if (entry.isFile() && name.endsWith(".c")) {
+      out.add(entry.getPath());
+    }
+  }
+}
+
+String[] findCfiles(String directory, boolean recursive) {
+  List found = new ArrayList();
+  collectCfiles(new File(directory), found, recursive);
+  Collections.sort(found);
+  return toArray(found);
+}
+
+boolean ensureDirectory(String path) {
+  File directory = new File(path);
+  if (directory.exists()) {
+    return directory.isDirectory();
+  }
+  return directory.mkdirs();
+}
+
+boolean buildLibrary() {
+  String[] sources = findCfiles(SRC, true);
+  if (sources.length == 0) {
+    System.err.println("no C source files found under " + SRC);
+    return false;
+  }
+  if (!ensureDirectory(LIB)) {
+    System.err.println("create directory " + LIB + " error");
+    return false;
+  }
+  List objects = new ArrayList();
+  for (int i = 0; i < sources.length; i++) {
+    String source = sources[i];
+    String stem = source.substring(0, source.length() - 2);
+    String object = stem + ".o";
+    String dependency = stem + ".d";
+    System.out.println("compile " + source + " to " + object);
+    List command = new ArrayList();
+    command.add(CC);
+    appendStrings(command, CFLAGS);
+    command.add("-I" + INC);
+    command.add("-I" + SRC_TYPE);
+    command.add("-c");
+    command.add(source);
+    command.add("-o");
+    command.add(object);
+    command.add("-MD");
+    command.add("-MF");
+    command.add(dependency);
+    if (!executeCommand(toArray(command), null)) {
+      return false;
+    }
+    objects.add(object);
+  }
+  System.out.println("compile " + LIBSHARED);
+  List sharedCommand = new ArrayList();
+  sharedCommand.add(CC);
+  appendStrings(sharedCommand, CSFLAGS);
+  sharedCommand.add("-o");
+  sharedCommand.add(LIBSHARED);
+  for (int i = 0; i < objects.size(); i++) {
+    sharedCommand.add(objects.get(i));
+  }
+  sharedCommand.add("-lm");
+  if (!executeCommand(toArray(sharedCommand), null)) {
+    return false;
+  }
+  System.out.println("compile " + LIBSTATIC);
+  new File(LIBSTATIC).delete();
+  List archiveCommand = new ArrayList();
+  archiveCommand.add(AR);
+  appendStrings(archiveCommand, ARFLAGS);
+  archiveCommand.add(LIBSTATIC);
+  for (int i = 0; i < objects.size(); i++) {
+    archiveCommand.add(objects.get(i));
+  }
+  return executeCommand(toArray(archiveCommand), null);
+}
+
+List buildTests(boolean[] failedFlag) {
+  String[] tests = findCfiles(TST, false);
+  List built = new ArrayList();
+  for (int i = 0; i < tests.length; i++) {
+    String source = tests[i];
+    String target = source.substring(0, source.length() - 2) + TSTSUFFIX;
+    System.out.println("compile " + source + " to " + target);
+    List command = new ArrayList();
+    command.add(CC);
+    appendStrings(command, CFLAGS);
+    command.add("-I" + INC);
+    command.add("-I" + SRC_TYPE);
+    command.add("-o");
+    command.add(target);
+    command.add(source);
+    if (CC_IS_TCC) {
+      command.add(LIBSTATIC);
+      command.add("-lm");
+    } else {
+      command.add("-L" + LIB);
+      command.add("-static");
+      command.add("-l" + PRO);
+      command.add("-lm");
+    }
+    if (executeCommand(toArray(command), null)) {
+      built.add(target);
+    } else {
+      failedFlag[0] = true;
+    }
+  }
+  return built;
+}
+
+boolean runTests(List built) {
+  boolean ok = true;
+  File testDirectory = new File(TST);
+  for (int i = 0; i < built.size(); i++) {
+    String target = (String)built.get(i);
+    System.out.println("test " + target);
+    String[] command = new String[] { new File(target).getAbsolutePath() };
+    if (!executeCommand(command, testDirectory)) {
+      ok = false;
+    }
+  }
+  return ok;
+}
+
+boolean buildAndTest() {
+  if (!buildLibrary()) {
+    return false;
+  }
+  boolean[] failedFlag = new boolean[1];
+  failedFlag[0] = false;
+  List built = buildTests(failedFlag);
+  boolean runOk = runTests(built);
+  return !failedFlag[0] && runOk;
+}
+
+void cleanFiles() {
+  String[] sources = findCfiles(SRC, true);
+  for (int i = 0; i < sources.length; i++) {
+    String stem = sources[i].substring(0, sources[i].length() - 2);
+    String object = stem + ".o";
+    String dependency = stem + ".d";
+    System.out.println("clean " + object);
+    new File(object).delete();
+    System.out.println("clean " + dependency);
+    new File(dependency).delete();
+  }
+  System.out.println("clean " + LIBSHARED);
+  new File(LIBSHARED).delete();
+  System.out.println("clean " + LIBSTATIC);
+  new File(LIBSTATIC).delete();
+  String[] tests = findCfiles(TST, false);
+  for (int i = 0; i < tests.length; i++) {
+    String target = tests[i].substring(0, tests[i].length() - 2) + TSTSUFFIX;
+    System.out.println("clean " + target);
+    new File(target).delete();
+  }
+}
+
+void deleteTree(File path) {
+  if (!path.exists()) {
+    return;
+  }
+  if (path.isDirectory()) {
+    File[] children = path.listFiles();
+    if (children != null) {
+      for (int i = 0; i < children.length; i++) {
+        deleteTree(children[i]);
+      }
+    }
+  }
+  path.delete();
+}
+
+String scriptName() {
+  String fallback = "compile.bsh";
+  String javaCommand = System.getProperty("sun.java.command");
+  if (javaCommand != null) {
+    String[] parts = splitFlags(javaCommand);
+    if (parts.length > 1 && parts[1].endsWith(".bsh")) {
+      return parts[1];
+    }
+    if (parts.length > 0 && parts[0].endsWith(".bsh")) {
+      return parts[0];
+    }
+  }
+  return fallback;
+}
+
+void printHelp(String program) {
+  System.out.println(program + " <target>");
+  System.out.println("<target>: ");
+  System.out.println("                    compile cgraph");
+  System.out.println("          all       compile cgraph");
+  System.out.println("          test      test cgraph");
+  System.out.println("          clean     clean all the generated files");
+  System.out.println("          distclean clean all the generated files and directories");
+  System.out.println("          help      commands to this program");
+}
+
+CC = envOrDefault("CC", "cc");
+AR = envOrDefault("AR", "ar");
+MODE = envOrDefault("MODE", "debug");
+CC_IS_TCC = CC.toLowerCase().indexOf("tcc") >= 0;
+CSFLAGS = splitFlags(envOrDefault("CSFLAGS", "-shared"));
+ARFLAGS = splitFlags(envOrDefault("ARFLAGS", "-rcs"));
+
+List cflagsBuffer = new ArrayList();
+appendStrings(cflagsBuffer, splitFlags("-std=c99 -Wall -pedantic -fPIC -fgnu89-inline"));
+appendStrings(cflagsBuffer, splitFlags(envOrDefault("CFLAGS", "")));
+if (!CC_IS_TCC) {
+  cflagsBuffer.add("-pedantic-errors");
+}
+if (MODE.equals("debug")) {
+  cflagsBuffer.add("-g");
+  cflagsBuffer.add("-DDEBUG");
+  cflagsBuffer.add("-O0");
+} else if (MODE.equals("release")) {
+  cflagsBuffer.add("-O2");
+}
+CFLAGS = toArray(cflagsBuffer);
+
+String[] cliArgs = (bsh.args == null) ? new String[0] : bsh.args;
+String target = (cliArgs.length > 0) ? cliArgs[0] : "all";
+String program = scriptName();
+
+if (target.equals("all")) {
+  if (!buildLibrary()) {
+    System.exit(1);
+  }
+} else if (target.equals("test")) {
+  if (!buildAndTest()) {
+    System.exit(1);
+  }
+} else if (target.equals("clean")) {
+  cleanFiles();
+} else if (target.equals("distclean")) {
+  cleanFiles();
+  System.out.println("clean " + LIB);
+  deleteTree(new File(LIB));
+} else if (target.equals("help") || target.equals("--help") || target.equals("-h")) {
+  printHelp(program);
+} else {
+  System.out.println(target + " is an unsupported command");
+  System.out.println("use \"" + program + " help\" to know all supported commands");
+  System.exit(1);
+}

@@ -30,6 +30,24 @@ int main(int argc, char *argv[]) {
   CGRAPH_ASSERT(FUNCTION(NAME, eq)(ONE, ONE), "eq");
   CGRAPH_ASSERT(!FUNCTION(NAME, eq)(ONE, ZERO), "eq false");
   CGRAPH_ASSERT(FUNCTION(NAME, gt)(ONE, ZERO), "gt");
+  CGRAPH_ASSERT(FUNCTION(NAME, and)(ZERO, ONE) == (UTYPE)ZERO,
+                "and false left");
+  CGRAPH_ASSERT(FUNCTION(NAME, and)(ZERO, ZERO) == (UTYPE)ZERO,
+                "and both false");
+  CGRAPH_ASSERT(FUNCTION(NAME, or)(ONE, ONE) == (UTYPE)ONE, "or both true");
+  CGRAPH_ASSERT(FUNCTION(NAME, xor)(ZERO, ZERO) == (UTYPE)ZERO,
+                "xor both false");
+  CGRAPH_ASSERT(FUNCTION(NAME, xnor)(ZERO, ZERO) == (UTYPE)ONE,
+                "xnor both false");
+  CGRAPH_ASSERT(FUNCTION(NAME, xnor)(ONE, ZERO) == (UTYPE)ZERO,
+                "xnor false");
+  CGRAPH_ASSERT(!FUNCTION(NAME, gt)(ONE, ONE), "gt equal");
+  CGRAPH_ASSERT(!FUNCTION(NAME, gt)(ZERO, ONE), "gt false");
+  CGRAPH_ASSERT(FUNCTION(NAME, ge)(ONE, ONE), "ge equal");
+  CGRAPH_ASSERT(FUNCTION(NAME, le)(ZERO, ZERO), "le equal");
+  CGRAPH_ASSERT(FUNCTION(NAME, lt)(ZERO, ONE), "lt");
+  CGRAPH_ASSERT(FUNCTION(NAME, ne)(ONE, ZERO), "ne");
+  CGRAPH_ASSERT(!FUNCTION(NAME, ne)(ONE, ONE), "ne false");
 #endif
 #if !(defined(TYPE_BOOL) || defined(TYPE_LOGIC))
   CGRAPH_ASSERT(FUNCTION(NAME, min)() == MIN, "min");
@@ -63,12 +81,133 @@ int main(int argc, char *argv[]) {
                 "udiv_s");
   CGRAPH_ASSERT(FUNCTION(NAME, div_s)((TYPE)-127, (TYPE)3) == (TYPE)-42,
                 "div_s");
+  CGRAPH_ASSERT(FUNCTION(NAME, lcm)((TYPE)4, (TYPE)6) == (TYPE)12, "lcm");
+  CGRAPH_ASSERT(FUNCTION(NAME, lcm)((TYPE)12, (TYPE)18) == (TYPE)36,
+                "lcm 12 18");
+  CGRAPH_ASSERT(0 == FUNCTION(NAME, gcd)((TYPE)0, (TYPE)5), "gcd zero");
+  CGRAPH_ASSERT(0 == FUNCTION(NAME, lcm)((TYPE)0, (TYPE)5), "lcm zero");
+  CGRAPH_ASSERT(FUNCTION(NAME, mod2)((TYPE)13, (TYPE)3) == (TYPE)5,
+                "mod2 low bits");
+  CGRAPH_ASSERT(0 == FUNCTION(NAME, mod2)((TYPE)13, (TYPE)0),
+                "mod2 zero width");
+  CGRAPH_ASSERT(FUNCTION(NAME, mod2)((TYPE)13, (TYPE)(BITS + 1)) ==
+                    (TYPE)13,
+                "mod2 invalid width");
+  CGRAPH_ASSERT(FUNCTION(NAME, ceil2x)((TYPE)7, (TYPE)3) == (TYPE)3,
+                "ceil2x");
+  CGRAPH_ASSERT(FUNCTION(NAME, floor2x)((TYPE)7, (TYPE)3) == (TYPE)2,
+                "floor2x");
+  CGRAPH_ASSERT(FUNCTION(NAME, mean)((TYPE)4, (TYPE)6) == (TYPE)5, "mean");
+  CGRAPH_ASSERT(FUNCTION(NAME, hmean)((TYPE)4, (TYPE)4) == (TYPE)2,
+                "hmean");
+  CGRAPH_ASSERT(FUNCTION(NAME, pow2)((TYPE)4) == (TYPE)16, "pow2");
+  CGRAPH_ASSERT(FUNCTION(NAME, pow3)((TYPE)2) == (TYPE)8, "pow3");
+  CGRAPH_ASSERT(FUNCTION(NAME, abs)((TYPE)-5) == (TYPE)5, "abs");
+  CGRAPH_ASSERT(FUNCTION(NAME, abssub)((TYPE)-5, (TYPE)3) == (TYPE)8,
+                "abssub");
+  CGRAPH_ASSERT(FUNCTION(NAME, sqrt)((TYPE)16) == (TYPE)4, "sqrt");
+  CGRAPH_ASSERT(FUNCTION(NAME, cube)((TYPE)27) == (TYPE)3, "cube");
+  CGRAPH_ASSERT(FUNCTION(NAME, cube_s)((TYPE)-27) == (TYPE)-3,
+                "cube_s negative");
+  CGRAPH_ASSERT(FUNCTION(NAME, inrange)((TYPE)1, (TYPE)5, (TYPE)3),
+                "inrange");
+  CGRAPH_ASSERT(!FUNCTION(NAME, inrange)((TYPE)1, (TYPE)5, (TYPE)5),
+                "inrange end exclusive");
+  CGRAPH_ASSERT(FUNCTION(NAME, inrange)((TYPE)5, (TYPE)1, (TYPE)3),
+                "inrange reversed");
+  CGRAPH_ASSERT(FUNCTION(NAME, in2ranges)((TYPE)1, (TYPE)5, (TYPE)3,
+                                          (TYPE)7, (TYPE)4),
+                "in2ranges");
+  CGRAPH_ASSERT(!FUNCTION(NAME, in2ranges)((TYPE)1, (TYPE)5, (TYPE)6,
+                                           (TYPE)7, (TYPE)4),
+                "in2ranges false");
+  CGRAPH_ASSERT(FUNCTION(NAME, ne)((TYPE)5, (TYPE)6), "ne");
+  CGRAPH_ASSERT(!FUNCTION(NAME, ne)((TYPE)5, (TYPE)5), "ne false");
+  CGRAPH_ASSERT(FUNCTION(NAME, ge)((TYPE)5, (TYPE)5), "ge");
+  CGRAPH_ASSERT(FUNCTION(NAME, le)((TYPE)5, (TYPE)5), "le");
+  CGRAPH_ASSERT(FUNCTION(NAME, lt)((TYPE)4, (TYPE)5), "lt");
+  CGRAPH_ASSERT(FUNCTION(NAME, addovlf)(MAX, ONE), "add overflow");
+  CGRAPH_ASSERT(!FUNCTION(NAME, addovlf)(ONE, ONE), "add no overflow");
+  CGRAPH_ASSERT(FUNCTION(NAME, subovlf)(MIN, ONE), "sub overflow");
+  CGRAPH_ASSERT(!FUNCTION(NAME, subovlf)(ONE, ONE), "sub no overflow");
+  CGRAPH_ASSERT(FUNCTION(NAME, mulovlf)(MAX, (TYPE)2), "mul overflow");
+  CGRAPH_ASSERT(!FUNCTION(NAME, mulovlf)(ONE, (TYPE)2), "mul no overflow");
+  CGRAPH_ASSERT(FUNCTION(NAME, addudf)(MIN, (TYPE)-1), "add underflow");
+  CGRAPH_ASSERT(!FUNCTION(NAME, addudf)(ONE, ONE), "add no underflow");
+  CGRAPH_ASSERT(FUNCTION(NAME, subudf)(MAX, (TYPE)-2), "sub underflow");
+  CGRAPH_ASSERT(!FUNCTION(NAME, subudf)(ONE, ONE), "sub no underflow");
+  CGRAPH_ASSERT(FUNCTION(NAME, muludf)(MAX, (TYPE)-2), "mul underflow");
+  CGRAPH_ASSERT(!FUNCTION(NAME, muludf)(ONE, (TYPE)2), "mul no underflow");
 #if !defined(TYPE_INT128)
   CGRAPH_ASSERT(FUNCTION(NAME, bitswap)((TYPE)1, 0, 1) == (TYPE)2, "bitswap");
   CGRAPH_ASSERT(FUNCTION(NAME, cntones)((UTYPE)7) == 3, "cntones");
   value = FUNCTION(NAME, shl)((TYPE)1, 3);
   CGRAPH_ASSERT(value == (TYPE)8, "shl");
   CGRAPH_ASSERT(FUNCTION(NAME, shr)(value, 2) == (TYPE)2, "shr");
+  CGRAPH_ASSERT(FUNCTION(NAME, bitlen)((cgraph_size_t)0) == 0,
+                "bitlen zero");
+  CGRAPH_ASSERT(FUNCTION(NAME, bitlen)((cgraph_size_t)(BITS + 1)) == 2,
+                "bitlen over unit");
+  CGRAPH_ASSERT(FUNCTION(NAME, bitceil)((cgraph_size_t)1) == BITS,
+                "bitceil");
+  CGRAPH_ASSERT(0 == FUNCTION(NAME, bitceil)((cgraph_size_t)0),
+                "bitceil zero");
+  CGRAPH_ASSERT(FUNCTION(NAME, bitfloor)((cgraph_size_t)BITS) == 1,
+                "bitfloor");
+  CGRAPH_ASSERT(FUNCTION(NAME, bitmod)((cgraph_size_t)(BITS + 2)) == 2,
+                "bitmod");
+  CGRAPH_ASSERT(FUNCTION(NAME, ubitceil)((cgraph_size_t)1) == BITS,
+                "ubitceil");
+  CGRAPH_ASSERT(FUNCTION(NAME, ubitfloor)((cgraph_size_t)(BITS + 1)) == 1,
+                "ubitfloor");
+  CGRAPH_ASSERT(FUNCTION(NAME, ubitmod)((cgraph_size_t)(BITS + 2)) == 2,
+                "ubitmod");
+  CGRAPH_ASSERT(FUNCTION(NAME, startswith0)((TYPE)5) ==
+                    (cgraph_size_t)(BITS - 3),
+                "startswith0");
+  CGRAPH_ASSERT(FUNCTION(NAME, startswith1)((TYPE)-1) ==
+                    (cgraph_size_t)BITS,
+                "startswith1");
+  CGRAPH_ASSERT(FUNCTION(NAME, endswith0)((TYPE)4) == 2, "endswith0");
+  CGRAPH_ASSERT(FUNCTION(NAME, endswith1)((TYPE)7) == 3, "endswith1");
+  CGRAPH_ASSERT(FUNCTION(NAME, max0)((TYPE)5) ==
+                    (cgraph_size_t)(BITS - 3),
+                "max0");
+  CGRAPH_ASSERT(FUNCTION(NAME, max1)((TYPE)7) == 3, "max1");
+  CGRAPH_ASSERT(FUNCTION(NAME, min0)((TYPE)5) == 1, "min0");
+  CGRAPH_ASSERT(FUNCTION(NAME, min1)((TYPE)5) == 1, "min1");
+  CGRAPH_ASSERT(FUNCTION(NAME, abitlen)((UTYPE)0) == 1, "abitlen zero");
+  CGRAPH_ASSERT(FUNCTION(NAME, abitlen)((UTYPE)5) == 3, "abitlen");
+  CGRAPH_ASSERT(0 == FUNCTION(NAME, cntones)((UTYPE)0), "cntones zero");
+  CGRAPH_ASSERT(FUNCTION(NAME, and)((UTYPE)6, (UTYPE)3) == (UTYPE)2,
+                "and bits");
+  CGRAPH_ASSERT(FUNCTION(NAME, or)((UTYPE)6, (UTYPE)3) == (UTYPE)7,
+                "or bits");
+  CGRAPH_ASSERT(FUNCTION(NAME, xor)((UTYPE)6, (UTYPE)3) == (UTYPE)5,
+                "xor bits");
+  CGRAPH_ASSERT(FUNCTION(NAME, xnor)((UTYPE)6, (UTYPE)3) ==
+                    FUNCTION(NAME, not)((UTYPE)5),
+                "xnor bits");
+  CGRAPH_ASSERT(FUNCTION(NAME, not)(FUNCTION(NAME, not)((UTYPE)1)) ==
+                    (UTYPE)1,
+                "not bits");
+  CGRAPH_ASSERT(FUNCTION(NAME, rotl)((UTYPE)5, 1) == (UTYPE)10, "rotl");
+  CGRAPH_ASSERT(FUNCTION(NAME, rotr)((UTYPE)10, 1) == (UTYPE)5, "rotr");
+  CGRAPH_ASSERT(FUNCTION(NAME, rotl)(FUNCTION(NAME, rotr)((UTYPE)5, 3), 3) ==
+                    (UTYPE)5,
+                "rotl/rotr inverse");
+  CGRAPH_ASSERT(FUNCTION(NAME, swapbit1)(
+                    FUNCTION(NAME, swapbit1)((UTYPE)0x35)) == (UTYPE)0x35,
+                "swapbit1 twice");
+  CGRAPH_ASSERT(FUNCTION(NAME, swapbit8)(
+                    FUNCTION(NAME, swapbit8)((UTYPE)0x35)) == (UTYPE)0x35,
+                "swapbit8 twice");
+  CGRAPH_ASSERT(FUNCTION(NAME, swapbit16)(
+                    FUNCTION(NAME, swapbit16)((UTYPE)0x35)) == (UTYPE)0x35,
+                "swapbit16 twice");
+  CGRAPH_ASSERT(FUNCTION(NAME, swapbit32)(
+                    FUNCTION(NAME, swapbit32)((UTYPE)0x35)) == (UTYPE)0x35,
+                "swapbit32 twice");
 #endif
 #endif
 

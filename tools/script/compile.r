@@ -12,116 +12,182 @@ SRC_TYPE <- file.path(SRC, "type")
 TST <- file.path(DIR, "tests")
 LIB <- file.path(DIR, "lib")
 
-CC <- "cc"
-CFLAGS <- "-std=c89 -Wall -pedantic -fPIC"
-CSFLAGS <- "-shared"
-
-MODE <- "debug"
-if (MODE == "debug") {
-  CFLAGS <- paste(CFLAGS, "-g -DDEBUG", sep=" ")
-} else if (MODE == "release") {
-  CFLAGS <- paste(CFLAGS, "-O2", sep=" ")
+env_or <- function(name, default) {
+  value <- Sys.getenv(name, unset = "")
+  if (nzchar(value)) value else default
 }
 
-# package shared library
-AR <- "ar"
-ARFLAGS <- "-rcs"
+split_args <- function(value) {
+  value <- trimws(value)
+  if (!nzchar(value)) {
+    return(character())
+  }
+  scan(text = value, what = character(), quiet = TRUE, comment.char = "")
+}
 
-# get all source files from subdirectories
-CFILES <- lapply(list.files(SRC, pattern="^[^\\.].*?\\.c$", recursive=TRUE, no..=TRUE), function(x) { file.path(SRC, x) })
+CC <- env_or("CC", "cc")
+AR <- env_or("AR", "ar")
+MODE <- env_or("MODE", "debug")
+CSFLAGS <- env_or("CSFLAGS", "-shared")
+ARFLAGS <- env_or("ARFLAGS", "-rcs")
+EXTRA_CFLAGS <- env_or("CFLAGS", "")
 
-TEST_FILES <- lapply(list.files(TST, pattern="*\\.c$", no..=TRUE), function(x) { file.path(TST, x) })
+CFLAGS <- "-std=c99 -Wall -pedantic -fPIC -fgnu89-inline"
+if (nzchar(EXTRA_CFLAGS)) {
+  CFLAGS <- paste(CFLAGS, EXTRA_CFLAGS)
+}
+if (CC != "tcc") {
+  CFLAGS <- paste(CFLAGS, "-pedantic-errors")
+}
+if (MODE == "debug") {
+  CFLAGS <- paste(CFLAGS, "-g -DDEBUG -O0")
+} else if (MODE == "release") {
+  CFLAGS <- paste(CFLAGS, "-O2")
+}
+
+CC_ARGS <- split_args(CC)
+AR_ARGS <- split_args(AR)
+CFLAG_ARGS <- split_args(CFLAGS)
+CSFLAG_ARGS <- split_args(CSFLAGS)
+ARFLAG_ARGS <- split_args(ARFLAGS)
+
+# get all source files recursively, including the root of src
+find_cfiles <- function(base) {
+  files <- list.files(base, pattern = "\\.c$", recursive = TRUE, full.names = TRUE, all.files = FALSE)
+  files <- files[!grepl("/\\.", files)]
+  sort(files)
+}
+
+CFILES <- find_cfiles(SRC)
+TSTFILES <- find_cfiles(TST)
 
 if (.Platform$OS.type == "windows") {
   # target files
-  LIBSHARED <- file.path(LIB, paste("lib", PRO, ".dll", sep=""))
-  LIBSTATIC <- file.path(LIB, paste("lib", PRO, ".lib", sep=""))
+  LIBSHARED <- file.path(LIB, paste("lib", PRO, ".dll", sep = ""))
+  LIBSTATIC <- file.path(LIB, paste("lib", PRO, ".lib", sep = ""))
   # test files
   TSTSUFFIX <- ".exe"
 } else {
   # target files
-  LIBSHARED <- file.path(LIB, paste("lib", PRO, ".so", sep=""))
-  LIBSTATIC <- file.path(LIB, paste("lib", PRO, ".a", sep=""))
+  LIBSHARED <- file.path(LIB, paste("lib", PRO, ".so", sep = ""))
+  LIBSTATIC <- file.path(LIB, paste("lib", PRO, ".a", sep = ""))
   # test files
   TSTSUFFIX <- ""
 }
 
-args <- commandArgs(trailingOnly = TRUE)
-script_name <- unlist(strsplit(commandArgs()[4], split="="))[2]
-if (length(args) == 0) {
-  if (!file.exists(LIB)) {
+run_command <- function(program, args = character()) {
+  status <- system2(program, args)
+  status == 0
+}
+
+remove_file <- function(path) {
+  suppressWarnings(unlink(path, force = TRUE))
+}
+
+build_library <- function() {
+  if (!dir.exists(LIB)) {
     dir.create(LIB)
   }
   OFILES <- character()
   for (file in CFILES) {
-    obj <- gsub("\\.c$", ".o", file)
-		dep <- gsub("\\.c$", ".d", file)
-    print(sprintf("compile %s to %s", file, obj))
-    system(sprintf("%s %s -I%s -I%s -c %s -o %s -MD -MF %s", CC, CFLAGS, INC, SRC_TYPE, file, obj, dep))
-    OFILES <- append(OFILES, obj, after=length(OFILES))
+    obj <- sub("\\.c$", ".o", file)
+    dep <- sub("\\.c$", ".d", file)
+    cat(sprintf("compile %s to %s\n", file, obj))
+    args <- c(CC_ARGS[-1], CFLAG_ARGS, paste0("-I", INC), paste0("-I", SRC_TYPE),
+      "-c", file, "-o", obj, "-MD", "-MF", dep)
+    if (!run_command(CC_ARGS[1], args)) return(FALSE)
+    OFILES <- c(OFILES, obj)
   }
-  print(sprintf("compile %s", LIBSHARED))
-  system(sprintf("%s %s -o %s %s", CC, CSFLAGS, LIBSHARED, paste(OFILES, collapse=" ")))
-  print(sprintf("compile %s", LIBSTATIC))
-  system(sprintf("%s %s %s %s", AR, ARFLAGS, LIBSTATIC, paste(OFILES, collapse=" ")))
-} else if (args[1] == "test") {
-	for (file in TEST_FILES) {
-		TSTFILE <- file
-		TSTTARGET <- gsub("\\.c$", TSTSUFFIX, TSTFILE)
-  	print(sprintf("compile %s to %s", TSTFILE, TSTTARGET))
-  	system(sprintf("%s %s -I%s -o %s %s -L%s -static -l%s -lm", CC, CFLAGS, INC, TSTTARGET, TSTFILE, LIB, PRO))
-  	print(sprintf("test %s", TSTTARGET))
-	  system(TSTTARGET)
-	}
-} else if (args[1] == "clean") {
+  cat(sprintf("compile %s\n", LIBSHARED))
+  args <- c(CC_ARGS[-1], CSFLAG_ARGS, "-o", LIBSHARED, OFILES, "-lm")
+  if (!run_command(CC_ARGS[1], args)) return(FALSE)
+  cat(sprintf("compile %s\n", LIBSTATIC))
+  remove_file(LIBSTATIC)
+  args <- c(AR_ARGS[-1], ARFLAG_ARGS, LIBSTATIC, OFILES)
+  if (!run_command(AR_ARGS[1], args)) return(FALSE)
+  TRUE
+}
+
+build_tests <- function() {
+  failed <- FALSE
+  BUILT <- character()
+  for (file in TSTFILES) {
+    target <- sub("\\.c$", TSTSUFFIX, file)
+    cat(sprintf("compile %s to %s\n", file, target))
+    if (grepl("tcc", CC, fixed = TRUE)) {
+      link <- c(LIBSTATIC, "-lm")
+    } else {
+      link <- c(paste0("-L", LIB), "-static", paste0("-l", PRO), "-lm")
+    }
+    args <- c(CC_ARGS[-1], CFLAG_ARGS, paste0("-I", INC), paste0("-I", SRC_TYPE),
+      "-o", target, file, link)
+    if (run_command(CC_ARGS[1], args)) {
+      BUILT <- c(BUILT, target)
+    } else {
+      failed <- TRUE
+    }
+  }
+  old <- getwd()
+  for (target in BUILT) {
+    name <- basename(target)
+    cat(sprintf("test %s\n", target))
+    setwd(dirname(target))
+    exe <- normalizePath(name)
+    ok <- run_command(exe, character())
+    setwd(old)
+    if (!ok) failed <- TRUE
+  }
+  !failed
+}
+
+clean_files <- function() {
   for (file in CFILES) {
-    obj <- gsub("\\.c$", ".o", file)
-    print(sprintf("clean %s", obj))
-    unlink(file.path(SRC, obj), force=TRUE)
-    dep <- gsub("\\.c$", ".d", file)
-    print(sprintf("clean %s", dep))
-    unlink(file.path(SRC, dep), force=TRUE)
+    obj <- sub("\\.c$", ".o", file)
+    dep <- sub("\\.c$", ".d", file)
+    cat(sprintf("clean %s\n", obj))
+    remove_file(obj)
+    cat(sprintf("clean %s\n", dep))
+    remove_file(dep)
   }
-  print(sprintf("clean %s", LIBSTATIC))
-  unlink(LIBSTATIC, force=TRUE)
-  print(sprintf("clean %s", LIBSHARED))
-  unlink(LIBSHARED, force=TRUE)
-	for (file in TEST_FILES) {
-		TSTFILE <- file
-		TSTTARGET <- gsub("\\.c$", TSTSUFFIX, TSTFILE)
-  	print(sprintf("clean %s", TSTTARGET))
-  	unlink(TSTTARGET, force=TRUE)
-	}
-} else if (args[1] == "distclean") {
-  for (file in CFILES) {
-    obj <- gsub("\\.c$", ".o", file)
-    print(sprintf("clean %s", obj))
-    unlink(file.path(SRC, obj), force=TRUE)
-    dep <- gsub("\\.c$", ".d", file)
-    print(sprintf("clean %s", dep))
-    unlink(file.path(SRC, dep), force=TRUE)
+  cat(sprintf("clean %s\n", LIBSHARED))
+  remove_file(LIBSHARED)
+  cat(sprintf("clean %s\n", LIBSTATIC))
+  remove_file(LIBSTATIC)
+  for (file in TSTFILES) {
+    target <- sub("\\.c$", TSTSUFFIX, file)
+    cat(sprintf("clean %s\n", target))
+    remove_file(target)
   }
-  print(sprintf("clean %s", LIBSTATIC))
-  unlink(LIBSTATIC, force=TRUE)
-  print(sprintf("clean %s", LIBSHARED))
-  unlink(LIBSHARED, force=TRUE)
-  print(sprintf("clean %s", LIB))
-  unlink(LIB, force=TRUE)
-	for (file in TEST_FILES) {
-		TSTFILE <- file
-		TSTTARGET <- gsub("\\.c$", TSTSUFFIX, TSTFILE)
-  	print(sprintf("clean %s", TSTTARGET))
-  	unlink(TSTTARGET, force=TRUE)
-	}
-} else if (args[1] == "help") {
-  print(sprintf("%s <target>", script_name))
-  print("<target>: ")
-  print("                    compile cgraph")
-  print("          test      test cgraph")
-  print("          clean     clean all the generated files")
-  print("          distclean clean all the generated files and directories")
-  print("          help      commands to this program")
+}
+
+argv_all <- commandArgs()
+file_arg <- grep("^--file=", argv_all, value = TRUE)
+script_name <- if (length(file_arg) > 0) sub("^--file=", "", file_arg[1]) else "compile.r"
+
+args <- commandArgs(trailingOnly = TRUE)
+target <- if (length(args) == 0) "all" else args[1]
+if (target == "all") {
+  if (!build_library()) quit(status = 1, save = "no")
+} else if (target == "test") {
+  if (!build_library()) quit(status = 1, save = "no")
+  if (!build_tests()) quit(status = 1, save = "no")
+} else if (target == "clean") {
+  clean_files()
+} else if (target == "distclean") {
+  clean_files()
+  cat(sprintf("clean %s\n", LIB))
+  suppressWarnings(unlink(LIB, recursive = TRUE, force = TRUE))
+} else if (target == "help" || target == "--help" || target == "-h") {
+  cat(sprintf("%s <target>\n", script_name))
+  cat("<target>: \n")
+  cat("                    compile cgraph\n")
+  cat("          all       compile cgraph\n")
+  cat("          test      test cgraph\n")
+  cat("          clean     clean all the generated files\n")
+  cat("          distclean clean all the generated files and directories\n")
+  cat("          help      commands to this program\n")
 } else {
-  print(sprintf("%s is an unsupported command", args[1]))
-  print(sprintf("use \"%s help\" to know all supported commands", script_name))
+  cat(sprintf("%s is an unsupported command\n", target))
+  cat(sprintf("use \"%s help\" to know all supported commands\n", script_name))
+  quit(status = 1, save = "no")
 }

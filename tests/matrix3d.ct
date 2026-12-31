@@ -2,23 +2,252 @@
 #include "cgraph_assert.h"
 
 /**
+ * @brief Verify 3-D matrix shape predicates and accessors
+ */
+static void test_matrix3d_shape(void) {
+  TYPE *matrix;
+  CGRAPH_ASSERT(FUNCTION(NAME, isempty)(NULL), "empty null");
+  CGRAPH_ASSERT(!FUNCTION(NAME, isnumber)(NULL), "number null");
+  CGRAPH_ASSERT(!FUNCTION(NAME, issquare)(NULL), "square null");
+  CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix3d)(NULL), "matrix3d null");
+
+  matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 2, 3, 4);
+  CGRAPH_ASSERT(NULL != matrix, "shape create");
+  if (NULL != matrix) {
+    CGRAPH_ASSERT((2 == FUNCTION(NAME, index_i)(matrix)) &&
+                  (3 == FUNCTION(NAME, index_j)(matrix)) &&
+                  (4 == FUNCTION(NAME, index_k)(matrix)),
+                  "shape indices");
+    CGRAPH_ASSERT((6 == FUNCTION(NAME, size_ij)(matrix)) &&
+                  (8 == FUNCTION(NAME, size_ik)(matrix)) &&
+                  (12 == FUNCTION(NAME, size_jk)(matrix)) &&
+                  (24 == FUNCTION(NAME, size_ijk)(matrix)) &&
+                  (24 == matrix->len) && (24 <= matrix->size),
+                  "shape sizes");
+    CGRAPH_ASSERT(FUNCTION(NAME, ismatrix3d)(matrix), "ismatrix3d");
+    CGRAPH_ASSERT(!FUNCTION(NAME, issquare)(matrix), "square false");
+    CGRAPH_ASSERT(!FUNCTION(NAME, isnumber)(matrix), "number false");
+    CGRAPH_ASSERT(!FUNCTION(NAME, isempty)(matrix), "empty false");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix3d_i)(matrix), "i false");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix3d_j)(matrix), "j false");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix3d_k)(matrix), "k false");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix3d_ij)(matrix), "ij false");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix3d_ik)(matrix), "ik false");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix3d_jk)(matrix), "jk false");
+    CGRAPH_ASSERT(NULL != matrix->data, "shape data");
+    FUNCTION(NAME, free)(matrix);
+  }
+
+  matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 1, 1, 1);
+  CGRAPH_ASSERT(NULL != matrix, "number create");
+  if (NULL != matrix) {
+    CGRAPH_ASSERT(FUNCTION(NAME, isnumber)(matrix), "isnumber");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix3d)(matrix),
+                  "number not matrix3d");
+    CGRAPH_ASSERT(!FUNCTION(NAME, issquare)(matrix), "number not square");
+    FUNCTION(NAME, free)(matrix);
+  }
+
+  matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 3, 1, 1);
+  CGRAPH_ASSERT(NULL != matrix, "i create");
+  if (NULL != matrix) {
+    CGRAPH_ASSERT(FUNCTION(NAME, ismatrix3d_i)(matrix), "ismatrix3d_i");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix3d)(matrix), "i not matrix3d");
+    FUNCTION(NAME, free)(matrix);
+  }
+
+  matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 1, 3, 1);
+  CGRAPH_ASSERT(NULL != matrix, "j create");
+  if (NULL != matrix) {
+    CGRAPH_ASSERT(FUNCTION(NAME, ismatrix3d_j)(matrix), "ismatrix3d_j");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix3d)(matrix), "j not matrix3d");
+    FUNCTION(NAME, free)(matrix);
+  }
+
+  matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 1, 1, 3);
+  CGRAPH_ASSERT(NULL != matrix, "k create");
+  if (NULL != matrix) {
+    CGRAPH_ASSERT(FUNCTION(NAME, ismatrix3d_k)(matrix), "ismatrix3d_k");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix3d)(matrix), "k not matrix3d");
+    FUNCTION(NAME, free)(matrix);
+  }
+
+  matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 2, 2, 1);
+  CGRAPH_ASSERT(NULL != matrix, "ij create");
+  if (NULL != matrix) {
+    CGRAPH_ASSERT(FUNCTION(NAME, ismatrix3d_ij)(matrix), "ismatrix3d_ij");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix3d)(matrix), "ij not matrix3d");
+    FUNCTION(NAME, free)(matrix);
+  }
+
+  matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 2, 1, 2);
+  CGRAPH_ASSERT(NULL != matrix, "ik create");
+  if (NULL != matrix) {
+    CGRAPH_ASSERT(FUNCTION(NAME, ismatrix3d_ik)(matrix), "ismatrix3d_ik");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix3d)(matrix), "ik not matrix3d");
+    FUNCTION(NAME, free)(matrix);
+  }
+
+  matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 1, 2, 2);
+  CGRAPH_ASSERT(NULL != matrix, "jk create");
+  if (NULL != matrix) {
+    CGRAPH_ASSERT(FUNCTION(NAME, ismatrix3d_jk)(matrix), "ismatrix3d_jk");
+    CGRAPH_ASSERT(!FUNCTION(NAME, ismatrix3d)(matrix), "jk not matrix3d");
+    FUNCTION(NAME, free)(matrix);
+  }
+
+  matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 2, 2, 2);
+  CGRAPH_ASSERT(NULL != matrix, "matrix3d create");
+  if (NULL != matrix) {
+    CGRAPH_ASSERT(FUNCTION(NAME, ismatrix3d)(matrix), "cube is matrix3d");
+    CGRAPH_ASSERT(FUNCTION(NAME, issquare)(matrix), "cube is square");
+    CGRAPH_ASSERT(!FUNCTION(NAME, isempty)(matrix), "cube is not empty");
+    FUNCTION(NAME, free)(matrix);
+  }
+}
+
+/**
+ * @brief Verify resize, copy, and retype behavior for 3-D matrices
+ */
+static void test_matrix3d_memory(void) {
+  TYPE *matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 2, 3, 4);
+  TYPE *copy;
+  cgraph_int8_t *data;
+  cgraph_int8_t *copy_data;
+  cgraph_size_t i;
+  CGRAPH_ASSERT(NULL != matrix, "memory create");
+  if (NULL == matrix) {
+    return;
+  }
+  data = (cgraph_int8_t *)matrix->data;
+  for (i = 0; i < 24; i++) {
+    data[i] = (cgraph_int8_t)(i + 1);
+  }
+  CGRAPH_ASSERT((2 == matrix->index_i) && (3 == matrix->index_j) &&
+                (4 == matrix->index_k) && (24 == matrix->len) &&
+                (24 <= matrix->size),
+                "memory metadata");
+  CGRAPH_ASSERT(NULL != matrix->data, "memory data");
+
+  copy = FUNCTION(NAME, copy)(matrix, 0);
+  CGRAPH_ASSERT(NULL != copy, "copy");
+  if (NULL != copy) {
+    copy_data = (cgraph_int8_t *)copy->data;
+    CGRAPH_ASSERT((2 == copy->index_i) && (3 == copy->index_j) &&
+                  (4 == copy->index_k) && (24 == copy->len),
+                  "copy metadata");
+    for (i = 0; i < 24; i++) {
+      CGRAPH_ASSERT(copy_data[i] == data[i], "copy data");
+    }
+    copy_data[0] = (cgraph_int8_t)127;
+    CGRAPH_ASSERT(data[0] == 1, "copy independent");
+    FUNCTION(NAME, free)(copy);
+  }
+
+  matrix = FUNCTION(NAME, resize)(matrix, CGRAPH_INT8_T, 4, 3, 4);
+  CGRAPH_ASSERT(NULL != matrix, "resize");
+  if (NULL != matrix) {
+    data = (cgraph_int8_t *)matrix->data;
+    CGRAPH_ASSERT((4 == matrix->index_i) && (3 == matrix->index_j) &&
+                  (4 == matrix->index_k) && (48 == matrix->len) &&
+                  (48 <= matrix->size),
+                  "resize metadata");
+    for (i = 0; i < 24; i++) {
+      CGRAPH_ASSERT(data[i] == (cgraph_int8_t)(i + 1), "resize keeps data");
+    }
+    for (i = 24; i < 48; i++) {
+      CGRAPH_ASSERT(0 == data[i], "resize zero");
+    }
+    matrix = FUNCTION(NAME, retype)(matrix, CGRAPH_INT_T);
+    CGRAPH_ASSERT(NULL != matrix, "retype");
+    if (NULL != matrix) {
+      CGRAPH_ASSERT(CGRAPH_DTYPE_TYPE(matrix) == CGRAPH_INT_T,
+                    "retype type");
+      CGRAPH_ASSERT((4 == matrix->index_i) && (3 == matrix->index_j) &&
+                    (4 == matrix->index_k) && (48 == matrix->len),
+                    "retype metadata");
+    }
+  }
+  FUNCTION(NAME, free)(matrix);
+}
+
+/**
+ * @brief Verify a 2x2x2 int8 matrix result
+ */
+static void test_matrix3d_data(const TYPE *matrix,
+                               const cgraph_int8_t *expected,
+                               const char *name) {
+  cgraph_int8_t *data;
+  cgraph_size_t i;
+  CGRAPH_ASSERT(NULL != matrix, name);
+  if (NULL == matrix) {
+    return;
+  }
+  CGRAPH_ASSERT((2 == FUNCTION(NAME, index_i)(matrix)) &&
+                (2 == FUNCTION(NAME, index_j)(matrix)) &&
+                (2 == FUNCTION(NAME, index_k)(matrix)) &&
+                (8 == matrix->len),
+                name);
+  data = (cgraph_int8_t *)matrix->data;
+  for (i = 0; i < 8; i++) {
+    CGRAPH_ASSERT(data[i] == expected[i], name);
+  }
+}
+
+/**
+ * @brief Verify element-wise 3-D matrix arithmetic
+ */
+static void test_matrix3d_arith(void) {
+  TYPE *x = FUNCTION(NAME, create)(CGRAPH_INT8_T, 2, 2, 2);
+  TYPE *y = FUNCTION(NAME, create)(CGRAPH_INT8_T, 2, 2, 2);
+  TYPE *z;
+  cgraph_int8_t *xd, *yd;
+  const cgraph_int8_t xv[8] = {2, 4, 6, 8, 10, 12, 14, 16};
+  const cgraph_int8_t yv[8] = {1, 2, 1, 2, 1, 2, 1, 2};
+  const cgraph_int8_t addv[8] = {3, 6, 7, 10, 11, 14, 15, 18};
+  const cgraph_int8_t subv[8] = {1, 2, 5, 6, 9, 10, 13, 14};
+  const cgraph_int8_t mulv[8] = {2, 8, 6, 16, 10, 24, 14, 32};
+  const cgraph_int8_t divv[8] = {2, 2, 6, 4, 10, 6, 14, 8};
+  cgraph_size_t i;
+  CGRAPH_ASSERT((NULL != x) && (NULL != y), "arith create");
+  if ((NULL == x) || (NULL == y)) {
+    FUNCTION(NAME, free)(x);
+    FUNCTION(NAME, free)(y);
+    return;
+  }
+  xd = (cgraph_int8_t *)x->data;
+  yd = (cgraph_int8_t *)y->data;
+  for (i = 0; i < 8; i++) {
+    xd[i] = xv[i];
+    yd[i] = yv[i];
+  }
+  z = FUNCTION(NAME, add)(x, y, NULL);
+  test_matrix3d_data(z, addv, "matrix3d add");
+  FUNCTION(NAME, free)(z);
+  z = FUNCTION(NAME, sub)(x, y, NULL);
+  test_matrix3d_data(z, subv, "matrix3d sub");
+  FUNCTION(NAME, free)(z);
+  z = FUNCTION(NAME, mul)(x, y, NULL);
+  test_matrix3d_data(z, mulv, "matrix3d mul");
+  FUNCTION(NAME, free)(z);
+  z = FUNCTION(NAME, div)(x, y, NULL);
+  test_matrix3d_data(z, divv, "matrix3d div");
+  FUNCTION(NAME, free)(z);
+  FUNCTION(NAME, free)(x);
+  FUNCTION(NAME, free)(y);
+}
+
+/**
  * @brief Test program entry point
  */
 int main(int argc, char *argv[]) {
   CGRAPH_ASSERT_BEGIN(STRING(NAME));
-  TYPE *matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 2, 3, 4);
   (void)argc;
   (void)argv;
 
-  CGRAPH_ASSERT(NULL != matrix, "create");
-  if (NULL != matrix) {
-    CGRAPH_ASSERT((2 == matrix->index_i) && (3 == matrix->index_j) &&
-                  (4 == matrix->index_k) && (24 == matrix->len) &&
-                  (24 <= matrix->size),
-                  "3d-matrix metadata");
-    CGRAPH_ASSERT(NULL != matrix->data, "3d-matrix data");
-    FUNCTION(NAME, free)(matrix);
-  }
+  test_matrix3d_shape();
+  test_matrix3d_memory();
+  test_matrix3d_arith();
   FUNCTION(NAME, details)();
 
   return CGRAPH_ASSERT_SUMMARY();

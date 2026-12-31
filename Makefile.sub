@@ -87,31 +87,56 @@ endif
 
 $(TOOL): $(ALL)
 
-make: SCRIPT = compile.mk
-make: COMPILE = $(MAKE) -f
-make: TOOL = make
-
+# meta build systems
 cmake: SCRIPT = CMakeLists.txt
-cmake: COMPILE = $(RMDIR) $(RMDIRFLAGS) build $(SPLIT) $(MKDIR) $(MKDIRFLAGS) build $(SPLIT) cd build $(SPLIT) cmake .. -G $(CMAKE_FLAGS) $(SPLIT) $(MAKE) $(SPLIT) cd ..
-cmake: TOOL = cmake
-
-xmake: SCRIPT = xmake.lua
-xmake: COMPILE = xmake -F
-
-premake: SCRIPT = premake.lua
-premake: COMPILE = premake
+cmake: COMPILE = :
+cmake:
+	@case "$(CMD)" in ""|all) $(RMDIR) $(RMDIRFLAGS) build; $(MKDIR) $(MKDIRFLAGS) build; cd build && cmake .. -G $(CMAKE_FLAGS) && $(MAKE) ;; test) $(RMDIR) $(RMDIRFLAGS) build; $(MKDIR) $(MKDIRFLAGS) build; cd build && cmake .. -G $(CMAKE_FLAGS) && $(MAKE) && ctest --output-on-failure ;; clean) if [ -d build ]; then cmake --build build --target clean; fi ;; distclean) if [ -d build ]; then cmake --build build --target distclean; fi; $(RMDIR) $(RMDIRFLAGS) build ;; help) echo "make -f Makefile.mk cmake CMD=all|test|clean|distclean|help" ;; *) echo "$(CMD) is an unsupported command" >&2; exit 1 ;; esac
 
 meson: SCRIPT = meson.build
-meson: COMPILE = meson build $(SPLIT) python3
+meson: COMPILE = :
+meson:
+	@case "$(CMD)" in ""|all) $(RMDIR) $(RMDIRFLAGS) build; meson setup build --buildtype=$(if $(filter release,$(MODE)),release,debug) && meson compile -C build ;; test) $(RMDIR) $(RMDIRFLAGS) build; meson setup build --buildtype=$(if $(filter release,$(MODE)),release,debug) && meson compile -C build && meson test -C build --print-errorlogs ;; clean) $(RMDIR) $(RMDIRFLAGS) build ;; distclean) $(RMDIR) $(RMDIRFLAGS) build lib ;; help) echo "make -f Makefile.mk meson CMD=all|test|clean|distclean|help" ;; *) echo "$(CMD) is an unsupported command" >&2; exit 1 ;; esac
 
 ninja: SCRIPT = compile.ninja
-ninja: COMPILE = ninja
+ninja: COMPILE = :
+ninja:
+	@ninja -f compile.ninja $(CMD)
+
+xmake: SCRIPT = xmake.lua
+xmake: COMPILE = :
+xmake:
+	@case "$(CMD)" in ""|all) XMAKE_ROOT=y xmake ;; test) XMAKE_ROOT=y xmake && for src in tests/*.c; do name=$$(basename "$$src" .c); XMAKE_ROOT=y xmake run test_$$name || exit 1; done ;; clean) XMAKE_ROOT=y xmake clean ;; distclean) XMAKE_ROOT=y xmake clean; $(RMDIR) $(RMDIRFLAGS) build .xmake lib ;; help) echo "make -f Makefile.mk xmake CMD=all|test|clean|distclean|help" ;; *) echo "$(CMD) is an unsupported command" >&2; exit 1 ;; esac
+
+premake: SCRIPT = premake.lua
+premake: COMPILE = :
+premake:
+	@case "$(CMD)" in ""|all) premake5 --file=premake.lua gmake --cc=gcc && $(MAKE) config=debug ;; test) premake5 --file=premake.lua gmake --cc=gcc && $(MAKE) config=debug && for src in tests/*.c; do name=$$(basename "$$src" .c); (cd tests && "./$$name") || exit 1; done ;; clean) if grep -q "cgraph_static" Makefile 2>/dev/null; then $(MAKE) clean; fi ;; distclean) if grep -q "cgraph_static" Makefile 2>/dev/null; then $(MAKE) clean; $(RM) $(RMFLAGS) Makefile *.make; fi ;; help) echo "make -f Makefile.mk premake CMD=all|test|clean|distclean|help" ;; *) echo "$(CMD) is an unsupported command" >&2; exit 1 ;; esac
+
+# compiled-language script runners
+RUN_CPP = sh -c 'g++ -std=c++11 -O2 -o /tmp/cgraph_compile_cpp "$$1" || exit 1; shift; exec /tmp/cgraph_compile_cpp "$$@"' _
+RUN_F = sh -c 'gfortran -O2 -o /tmp/cgraph_compile_f "$$1" || exit 1; shift; exec /tmp/cgraph_compile_f "$$@"' _
+RUN_FPC = sh -c 'fpc -O2 -o/tmp/cgraph_compile_fpc "$$1" >/dev/null || exit 1; shift; exec /tmp/cgraph_compile_fpc "$$@"' _
+RUN_RUST = sh -c 'rustc --edition=2021 -O -o /tmp/cgraph_compile_rs "$$1" || exit 1; shift; exec /tmp/cgraph_compile_rs "$$@"' _
+RUN_SWIFT = sh -c 'swiftc -o /tmp/cgraph_compile_swift "$$1" || exit 1; shift; exec /tmp/cgraph_compile_swift "$$@"' _
+RUN_ZIG = sh -c 'script="$$1"; shift; exec zig run "$$script" -- "$$@"' _
+RUN_ODIN = sh -c 'script="$$1"; shift; exec odin run "$$script" -file -- "$$@"' _
+RUN_SCILAB = sh -c 'script="$$1"; shift; if [ -n "$$1" ]; then exec scilab-cli -quit -f "$$script" -args "$$@"; else exec scilab-cli -quit -f "$$script"; fi' _
+RUN_BSH = sh -c 'if [ -f /usr/share/java/bsh.jar ]; then exec java -cp /usr/share/java/bsh.jar bsh.Interpreter "$$@"; else exec bsh "$$@"; fi' _
+RUN_RED = sh -c 'if red --version 2>&1 | grep -qi "GNU ed"; then echo "red is GNU ed; Red language runtime is not installed" >&2; exit 1; fi; exec red "$$@"' _
+
+# language and shell scripts
+make: SCRIPT = compile.mk
+make: COMPILE = $(MAKE) -f
 
 sh: SCRIPT = compile.sh
 sh: COMPILE = sh
 
 csh: SCRIPT = compile.csh
 csh: COMPILE = csh
+
+tcsh: SCRIPT = compile.tcsh
+tcsh: COMPILE = tcsh
 
 zsh: SCRIPT = compile.zsh
 zsh: COMPILE = zsh
@@ -123,7 +148,13 @@ ksh: SCRIPT = compile.ksh
 ksh: COMPILE = ksh
 
 vsh: SCRIPT = compile.vsh
-vsh: COMPILE = vsh
+vsh: COMPILE = v run
+
+v: SCRIPT = compile.vsh
+v: COMPILE = v run
+
+xsh: SCRIPT = compile.xsh
+xsh: COMPILE = xonsh
 
 cmd: SCRIPT = compile.bat
 cmd: COMPILE = cmd
@@ -131,44 +162,68 @@ cmd: COMPILE = cmd
 powershell: SCRIPT = compile.ps1
 powershell: COMPILE = powershell
 
-perl: SCRIPT = compile.pl
-perl: COMPILE = perl
+tcc: SCRIPT = compile.c
+tcc: COMPILE = tcc -run
 
-raku: SCRIPT = compile.raku
-raku: COMPILE = raku
+c: SCRIPT = compile.c
+c: COMPILE = tcc -run
 
-ruby: SCRIPT = compile.rb
-ruby: COMPILE = ruby
+cpp: SCRIPT = compile.cpp
+cpp: COMPILE = $(RUN_CPP)
 
-python: SCRIPT = compile.py
-python: COMPILE = python
+bkl: SCRIPT = compile.bkl
+bkl: COMPILE = bkl
 
-lua: SCRIPT = compile.lua
-lua: COMPILE = lua
+bsh: SCRIPT = compile.bsh
+bsh: COMPILE = $(RUN_BSH)
 
-r: SCRIPT = compile.r
-r: COMPILE = Rscript
+ceylon: SCRIPT = compile.ceylon
+ceylon: COMPILE = ceylon run
 
-go: SCRIPT = compile.go
-go: COMPILE = gorun
+clojure: SCRIPT = compile.clj
+clojure: COMPILE = clojure
+
+crystal: SCRIPT = compile.cr
+crystal: COMPILE = crystal run
 
 d: SCRIPT = compile.d
 d: COMPILE = rdmd
 
-julia: SCRIPT = compile.jl
-julia: COMPILE = julia
+escript: SCRIPT = compile.escript
+escript: COMPILE = escript
 
-tcl: SCRIPT = compile.tcl
-tcl: COMPILE = tclsh
+erlang: SCRIPT = compile.escript
+erlang: COMPILE = escript
 
-rust: SCRIPT = compile.rs
-rust: COMPILE = rust
+elixir: SCRIPT = compile.exs
+elixir: COMPILE = elixir
 
-nims: SCRIPT = compile.nims
-nims: COMPILE = nims
+f: SCRIPT = compile.f
+f: COMPILE = $(RUN_F)
 
-zig: SCRIPT = compile.zig
-zig: COMPILE = zig
+fortran: SCRIPT = compile.f
+fortran: COMPILE = $(RUN_F)
+
+fpc: SCRIPT = compile.fpc
+fpc: COMPILE = $(RUN_FPC)
+
+go: SCRIPT = compile.go
+go: COMPILE = go run
+
+groovy: SCRIPT = compile.groovy
+groovy: COMPILE = groovy
+
+haskell: SCRIPT = compile.hs
+haskell: COMPILE = runghc
+
+hx: SCRIPT = compile.hx
+hx: COMPILE = haxe
+
+haxe: SCRIPT = compile.hx
+haxe: COMPILE = haxe
+
+html: SCRIPT = compile.html
+html: COMPILE = sh -c 'echo "compile.html is a browser build helper, not a command-line script" >&2; exit 1' _
 
 io: SCRIPT = compile.io
 io: COMPILE = io
@@ -176,14 +231,92 @@ io: COMPILE = io
 java: SCRIPT = compile.java
 java: COMPILE = java --source 11
 
-scala: SCRIPT = compile.scala
-scala: COMPILE = scala
+javascript: SCRIPT = compile.js
+javascript: COMPILE = node
+
+js: SCRIPT = compile.js
+js: COMPILE = node
+
+julia: SCRIPT = compile.jl
+julia: COMPILE = julia
 
 kotlin: SCRIPT = compile.kts
 kotlin: COMPILE = kotlin
 
-clojure: SCRIPT = compile.clj
-clojure: COMPILE = lein-exec
+lisp: SCRIPT = compile.lisp
+lisp: COMPILE = clisp
 
-groovy: SCRIPT = compile.groovy
-groovy: COMPILE = groovy
+lua: SCRIPT = compile.lua
+lua: COMPILE = lua
+
+m: SCRIPT = compile.m
+m: COMPILE = octave -qf
+
+octave: SCRIPT = compile.m
+octave: COMPILE = octave -qf
+
+ml: SCRIPT = compile.ml
+ml: COMPILE = ocaml
+
+ocaml: SCRIPT = compile.ml
+ocaml: COMPILE = ocaml
+
+nims: SCRIPT = compile.nims
+nims: COMPILE = nim e --hints:off
+
+odin: SCRIPT = compile.odin
+odin: COMPILE = $(RUN_ODIN)
+
+perl: SCRIPT = compile.pl
+perl: COMPILE = perl
+
+php: SCRIPT = compile.php
+php: COMPILE = php
+
+pike: SCRIPT = compile.pike
+pike: COMPILE = pike
+
+python: SCRIPT = compile.py
+python: COMPILE = python
+
+r: SCRIPT = compile.r
+r: COMPILE = Rscript
+
+raku: SCRIPT = compile.raku
+raku: COMPILE = raku
+
+rebol: SCRIPT = compile.rebol
+rebol: COMPILE = rebol
+
+red: SCRIPT = compile.red
+red: COMPILE = $(RUN_RED)
+
+racket: SCRIPT = compile.rkt
+racket: COMPILE = racket
+
+ruby: SCRIPT = compile.rb
+ruby: COMPILE = ruby
+
+rust: SCRIPT = compile.rs
+rust: COMPILE = $(RUN_RUST)
+
+scala: SCRIPT = compile.scala
+scala: COMPILE = scala
+
+scilab: SCRIPT = compile.sci
+scilab: COMPILE = $(RUN_SCILAB)
+
+swift: SCRIPT = compile.swift
+swift: COMPILE = $(RUN_SWIFT)
+
+tcl: SCRIPT = compile.tcl
+tcl: COMPILE = tclsh
+
+typescript: SCRIPT = compile.ts
+typescript: COMPILE = node
+
+wa: SCRIPT = compile.wa
+wa: COMPILE = wa run
+
+zig: SCRIPT = compile.zig
+zig: COMPILE = $(RUN_ZIG)

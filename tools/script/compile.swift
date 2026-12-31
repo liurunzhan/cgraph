@@ -1,136 +1,283 @@
 #!/usr/bin/env swift
 
+// Date : 2022-07-01
+// A script to compile Library cgraph in Unix-like and Windows Platforms
+// gets source files iteratively from Directory src
+
 import Foundation
+#if canImport(Glibc)
+import Glibc
+#elseif canImport(Darwin)
+import Darwin
+#endif
 
 let fileManager = FileManager.default
 
-let PRO : String = "cgraph"
-let DIR : String = "."
-let INC : String = DIR + "/include"
-let SRC : String = DIR + "/src"
-let SRC_TYPE : String = SRC + "/type"
-let TST : String = DIR + "/tests"
-let LIB : String = DIR + "/lib"
+let PRO = "cgraph"
+let INC = "include"
+let SRC = "src"
+let SRC_TYPE = "src/type"
+let TST = "tests"
+let LIB = "lib"
 
-let CC : String = "cc"
-var CFLAGS : String = "-std=c89 -Wall -pedantic -fPIC"
-let CSFLAGS : String = "-shared"
+func envOr(_ name: String, _ defaultValue: String) -> String {
+  if let value = ProcessInfo.processInfo.environment[name], !value.isEmpty {
+    return value
+  }
+  return defaultValue
+}
 
-let MODE : String = "debug"
+func splitFlags(_ flags: String) -> [String] {
+  return flags.split(whereSeparator: { $0 == " " || $0 == "\t" || $0 == "\n" }).map(String.init)
+}
+
+let CC = envOr("CC", "cc")
+let AR = envOr("AR", "ar")
+let MODE = envOr("MODE", "debug")
+let CSFLAGS = splitFlags(envOr("CSFLAGS", "-shared"))
+let ARFLAGS = splitFlags(envOr("ARFLAGS", "-rcs"))
+let isTcc = (CC as NSString).lastPathComponent.lowercased().contains("tcc")
+
+var CFLAGS = splitFlags("-std=c99 -Wall -pedantic -fPIC -fgnu89-inline")
+let extraFlags = envOr("CFLAGS", "")
+if !extraFlags.isEmpty {
+  CFLAGS += splitFlags(extraFlags)
+}
+if !isTcc {
+  CFLAGS.append("-pedantic-errors")
+}
 if MODE == "debug" {
-  CFLAGS += " -g -DDEBUG -O0"
+  CFLAGS += ["-g", "-DDEBUG", "-O0"]
 } else if MODE == "release" {
-  CFLAGS += " -O2"
+  CFLAGS.append("-O2")
 }
 
-//  package shared library
-let AR : String = "ar"
-let ARFLAGS : String = "-rcs"
+#if os(Windows)
+let LIBSHARED = "\(LIB)/lib\(PRO).dll"
+let LIBSTATIC = "\(LIB)/lib\(PRO).lib"
+let TEST_EXT = ".exe"
+#else
+let LIBSHARED = "\(LIB)/lib\(PRO).so"
+let LIBSTATIC = "\(LIB)/lib\(PRO).a"
+let TEST_EXT = ""
+#endif
 
-// source files
-var CFILES = [String]()
-for file in fileManager.subpaths(atPath: SRC)!{
-  if(file.hasSuffix(".c")) {
-    CFILES.append("\(SRC)/\(file)")
+func resolveProgram(_ program: String) -> String {
+  if program.contains("/") || program.contains("\\") {
+    return program
   }
+  let environment = ProcessInfo.processInfo.environment
+#if os(Windows)
+  let pathSeparator: Character = ";"
+  var extensions = [""]
+  if let pathExt = environment["PATHEXT"] {
+    extensions += pathExt.split(separator: ";").map(String.init)
+  } else {
+    extensions += [".COM", ".EXE", ".BAT", ".CMD"]
+  }
+#else
+  let pathSeparator: Character = ":"
+  let extensions = [""]
+#endif
+  if let searchPath = environment["PATH"] {
+    for directory in searchPath.split(separator: pathSeparator) {
+      for ext in extensions {
+#if os(Windows)
+        let candidate = String(directory) + "\\" + program + ext
+#else
+        let candidate = String(directory) + "/" + program + ext
+#endif
+        if fileManager.isExecutableFile(atPath: candidate) {
+          return candidate
+        }
+      }
+    }
+  }
+  return program
 }
 
-// target files
-let LIBSHARED : String = "\(LIB)/lib\(PRO).so"
-let LIBSTATIC : String = "\(LIB)/lib\(PRO).a"
-// test files
-let TSTFILE : String = "\(TST)/\(PRO).c"
-let TSTTARGET : String = "\(TST)/\(PRO)"
-
-func runCommand(command: String, args: [String]) -> Void {
+func run(_ program: String, _ args: [String], chdir: String? = nil) -> Bool {
   let task = Process()
-  task.executableURL = URL(fileURLWithPath: command)
+  task.executableURL = URL(fileURLWithPath: resolveProgram(program))
   task.arguments = args
-  print(args)
-  try! task.run()
-  task.waitUntilExit()
+  if let dir = chdir {
+    task.currentDirectoryURL = URL(fileURLWithPath: dir)
+  }
+  do {
+    #if canImport(Glibc) || canImport(Darwin)
+    fflush(stdout)
+    fflush(stderr)
+    #endif
+    try task.run()
+    task.waitUntilExit()
+    return task.terminationReason == .exit && task.terminationStatus == 0
+  } catch {
+    FileHandle.standardError.write(Data("failed to run \(program): \(error)\n".utf8))
+    return false
+  }
 }
 
-var args : [String] = CommandLine.arguments
-if CommandLine.argc == 1 {
-  if !fileManager.fileExists(atPath: LIB) {
-    try! fileManager.createDirectory(atPath: LIB, withIntermediateDirectories: true, attributes: nil)
+func collectCSources(in dir: String, into files: inout [String]) throws {
+  let entries = try fileManager.contentsOfDirectory(atPath: dir)
+  for entry in entries {
+    if entry.hasPrefix(".") {
+      continue
+    }
+    let path = dir + "/" + entry
+    var isDirectory: ObjCBool = false
+    if fileManager.fileExists(atPath: path, isDirectory: &isDirectory) {
+      if isDirectory.boolValue {
+        try collectCSources(in: path, into: &files)
+      } else if entry.hasSuffix(".c") {
+        files.append(path)
+      }
+    }
   }
-  for file in CFILES {
-    let obj : String = file.replacingOccurrences(of: ".c", with: ".o")
-    let dep : String = file.replacingOccurrences(of: ".c", with: ".d")
+}
+
+func findCSources(_ root: String) -> [String] {
+  var files = [String]()
+  do {
+    try collectCSources(in: root, into: &files)
+  } catch {
+    FileHandle.standardError.write(Data("failed to read \(root): \(error)\n".utf8))
+    exit(1)
+  }
+  return files.sorted()
+}
+
+func removeIfExists(_ path: String) {
+  if fileManager.fileExists(atPath: path) {
+    do {
+      try fileManager.removeItem(atPath: path)
+    } catch {
+      FileHandle.standardError.write(Data("failed to remove \(path): \(error)\n".utf8))
+    }
+  }
+}
+
+func testTarget(_ file: String) -> String {
+  return String(file.dropLast(2)) + TEST_EXT
+}
+
+func buildLibrary() -> Bool {
+  do {
+    try fileManager.createDirectory(atPath: LIB, withIntermediateDirectories: true, attributes: nil)
+  } catch {
+    FileHandle.standardError.write(Data("failed to create \(LIB): \(error)\n".utf8))
+    return false
+  }
+  var objects = [String]()
+  for file in findCSources(SRC) {
+    let base = String(file.dropLast(2))
+    let obj = base + ".o"
+    let dep = base + ".d"
     print("compile \(file) to \(obj)")
-    runCommand(command: CC, args: [CFLAGS.components(separatedBy: " "), ["-I\(INC)", "-I\(SRC_TYPE)", "-c", file, "-o", obj, "-MD", "-MF", dep]].reduce([], +))
+    let args = CFLAGS + ["-I\(INC)", "-I\(SRC_TYPE)", "-c", file, "-o", obj, "-MD", "-MF", dep]
+    if !run(CC, args) {
+      return false
+    }
+    objects.append(obj)
   }
   print("compile \(LIBSHARED)")
-
+  if !run(CC, CSFLAGS + ["-o", LIBSHARED] + objects + ["-lm"]) {
+    return false
+  }
   print("compile \(LIBSTATIC)")
+  removeIfExists(LIBSTATIC)
+  return run(AR, ARFLAGS + [LIBSTATIC] + objects)
+}
 
-} else if args[1] == "test" {
+func runTests() -> Bool {
+  var failed = false
+  var compiled = [String]()
+  for file in findCSources(TST) {
+    let target = testTarget(file)
+    print("compile \(file) to \(target)")
+    var args = CFLAGS + ["-I\(INC)", "-I\(SRC_TYPE)", "-o", target, file]
+    if isTcc {
+      args.append(LIBSTATIC)
+    } else {
+      args += ["-L\(LIB)", "-static", "-l\(PRO)"]
+    }
+    args.append("-lm")
+    if run(CC, args) {
+      compiled.append(target)
+    } else {
+      failed = true
+    }
+  }
+  for target in compiled {
+    print("test \(target)")
+    let directory = (target as NSString).deletingLastPathComponent
+    let runDir = directory.isEmpty ? "." : directory
+    let absolute = (fileManager.currentDirectoryPath as NSString).appendingPathComponent(target)
+    if !run(absolute, [], chdir: runDir) {
+      failed = true
+    }
+  }
+  return !failed
+}
 
-} else if args[1] == "clean" {
-  for file in CFILES {
-    let OBJ : String = file.replacingOccurrences(of: ".c", with: ".o")
-    print("clean \(OBJ)")
-    if fileManager.fileExists(atPath: OBJ) {
-      try! fileManager.removeItem(atPath: OBJ)
-    }
-    let DEP : String = file.replacingOccurrences(of: ".c", with: ".d")
-    print("clean \(DEP)")
-    if fileManager.fileExists(atPath: DEP) {
-      try! fileManager.removeItem(atPath: DEP)
-    }
+func cleanFiles() {
+  for file in findCSources(SRC) {
+    let base = String(file.dropLast(2))
+    print("clean \(base).o")
+    removeIfExists(base + ".o")
+    print("clean \(base).d")
+    removeIfExists(base + ".d")
   }
   print("clean \(LIBSHARED)")
-  if fileManager.fileExists(atPath: LIBSHARED) {
-    try! fileManager.removeItem(atPath: LIBSHARED)
-  }
+  removeIfExists(LIBSHARED)
   print("clean \(LIBSTATIC)")
-  if fileManager.fileExists(atPath: LIBSTATIC) {
-    try! fileManager.removeItem(atPath: LIBSTATIC)
+  removeIfExists(LIBSTATIC)
+  for file in findCSources(TST) {
+    let target = testTarget(file)
+    print("clean \(target)")
+    removeIfExists(target)
   }
-  print("clean \(TSTTARGET)")
-  if fileManager.fileExists(atPath: TSTTARGET) {
-    try! fileManager.removeItem(atPath: TSTTARGET)
-  }
-} else if args[1] == "distclean" {
-  for file in CFILES {
-    let OBJ : String = file.replacingOccurrences(of: ".c", with: ".o")
-    print("clean \(OBJ)")
-    if fileManager.fileExists(atPath: OBJ) {
-      try! fileManager.removeItem(atPath: OBJ)
-    }
-    let DEP : String = file.replacingOccurrences(of: ".c", with: ".d")
-    print("clean \(DEP)")
-    if fileManager.fileExists(atPath: DEP) {
-      try! fileManager.removeItem(atPath: DEP)
-    }
-  }
-  print("clean \(LIBSHARED)")
-  if fileManager.fileExists(atPath: LIBSHARED) {
-    try! fileManager.removeItem(atPath: LIBSHARED)
-  }
-  print("clean \(LIBSTATIC)")
-  if fileManager.fileExists(atPath: LIBSTATIC) {
-    try! fileManager.removeItem(atPath: LIBSTATIC)
-  }
+}
+
+func distclean() {
+  cleanFiles()
   print("clean \(LIB)")
   if fileManager.fileExists(atPath: LIB) {
-    try! fileManager.removeItem(atPath: LIB)
+    do {
+      try fileManager.removeItem(atPath: LIB)
+    } catch {
+      FileHandle.standardError.write(Data("failed to remove \(LIB): \(error)\n".utf8))
+    }
   }
-  print("clean \(TSTTARGET)")
-  if fileManager.fileExists(atPath: TSTTARGET) {
-    try! fileManager.removeItem(atPath: TSTTARGET)
-  }
-} else if args[1] == "help" {
-  print("\(args[0]) <target>")
+}
+
+func printHelp(_ program: String) {
+  print("\(program) <target>")
   print("<target>: ")
   print("                    compile cgraph")
+  print("          all       compile cgraph")
   print("          test      test cgraph")
   print("          clean     clean all the generated files")
   print("          distclean clean all the generated files and directories")
   print("          help      commands to this program")
-} else {
-  print("\(args[1]) is an unsupported command");
-  print("use \"\(args[0]) help\" to know all supported commands");
+}
+
+let arguments = CommandLine.arguments
+let program = arguments.count > 0 ? arguments[0] : "compile.swift"
+let target = arguments.count > 1 ? arguments[1] : "all"
+switch target {
+case "all":
+  if !buildLibrary() { exit(1) }
+case "test":
+  if !buildLibrary() { exit(1) }
+  if !runTests() { exit(1) }
+case "clean":
+  cleanFiles()
+case "distclean":
+  distclean()
+case "help", "--help", "-h":
+  printHelp(program)
+default:
+  print("\(target) is an unsupported command")
+  print("use \"\(program) help\" to know all supported commands")
+  exit(1)
 }

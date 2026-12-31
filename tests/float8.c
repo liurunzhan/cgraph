@@ -137,5 +137,25 @@ int main(int argc, char *argv[]) {
     CGRAPH_ASSERT(FUNCTION(NAME, tof64)(ninf) < -1.0e300, "tof64(-inf)");
   }
 
+  {
+    /* special-value classification, absolute value, and rounding */
+    TYPE inf = (TYPE)0x70;
+    TYPE ninf = (TYPE)0xF0;
+    TYPE nan = (TYPE)0x7F;
+    CGRAPH_ASSERT(FUNCTION(NAME, isnan)(nan), "isnan special");
+    CGRAPH_ASSERT(!FUNCTION(NAME, isnan)(inf), "isnan inf false");
+    CGRAPH_ASSERT(FUNCTION(NAME, isinf)(inf) && FUNCTION(NAME, isinf)(ninf),
+                  "isinf special");
+    CGRAPH_ASSERT(!FUNCTION(NAME, isinf)(nan), "isinf nan false");
+    CGRAPH_ASSERT(FUNCTION(NAME, ispinf)(inf) &&
+                      FUNCTION(NAME, isninf)(ninf),
+                  "signed infinity predicates");
+    CGRAPH_ASSERT(FUNCTION(NAME, abs)(FUNCTION(NAME, opp)(one)) == one,
+                  "abs negative");
+    CGRAPH_ASSERT(FUNCTION(NAME, floor)((TYPE)0x58) == one, "floor 1.5");
+    CGRAPH_ASSERT(FUNCTION(NAME, ceil)((TYPE)0x58) == (TYPE)0x60,
+                  "ceil 1.5");
+  }
+
   return CGRAPH_ASSERT_SUMMARY();
 }

@@ -37,6 +37,7 @@ int main(int argc, char *argv[]) {
   TYPE *b = from_text("0.2");
   TYPE *c = NULL;
   TYPE *out = FUNCTION(NAME, calloc)(DATA_ID, 128);
+  cgraph_char_t buf[128];
   /** the leak baseline excludes the fixtures a/b/out kept for the whole test */
   CGRAPH_ASSERT_MEMBASE();
   (void)argc;
@@ -48,6 +49,16 @@ int main(int argc, char *argv[]) {
 
   TEST_BIGNUM(a, "0.1");
   TEST_BIGNUM(b, "0.2");
+  {
+    TYPE *t = from_text("1.5");
+    CGRAPH_ASSERT((0 < FUNCTION(NAME, snprinte)(buf, sizeof(buf), t)) &&
+                  0 == strcmp(buf, "1.5"),
+                  "snprinte");
+    CGRAPH_ASSERT(FUNCTION(NAME, check)(t), "check");
+    CGRAPH_ASSERT(FUNCTION(NAME, hash)(t) == FUNCTION(NAME, hash)(t),
+                  "hash deterministic");
+    FUNCTION(NAME, free)(t);
+  }
   out = FUNCTION(NAME, add)(a, b, out);
   TEST_BIGNUM(out, "0.3");
   out = FUNCTION(NAME, sub)(a, b, out);

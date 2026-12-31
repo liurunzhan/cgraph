@@ -1,0 +1,308 @@
+/*
+ * compile.bkl - Bakefile 1.x build description for Library cgraph.
+ *
+ * Toolchain / environment detection:
+ *   This file is for Bakefile (https://bakefile.org), whose command-line
+ *   tool is "bkl" (Bakefile >= 1.1). Check availability with:
+ *       command -v bkl
+ *   If bkl is not installed, this template cannot be executed; use the
+ *   directly runnable tools/script/compile.sh (or another compile.* script,
+ *   e.g. compile.py, compile.bsh, compile.c) instead.
+ *
+ * Usage (from the repository root):
+ *   bkl tools/script/compile.bkl      # generates GNUmakefile
+ *   make -f GNUmakefile               # build library and test programs
+ *   make -f GNUmakefile config=Release
+ *   make -f GNUmakefile clean
+ *
+ * Contract mapping and limitations:
+ *   Bakefile is a meta-build system: it generates GNUmakefile (or IDE
+ *   projects) instead of being directly executable, so the exact CLI
+ *   contract of compile.sh (all/test/clean/distclean/help arguments,
+ *   CC/AR/CFLAGS/MODE environment variables, automatic execution of each
+ *   test from tests/, and output directly in lib/) cannot be implemented
+ *   by a .bkl file alone. This template describes the same sources,
+ *   include paths and compiler flags declaratively; the generated makefile
+ *   then provides the build and clean rules. For the exact contract use
+ *   tools/script/compile.sh.
+ *
+ * The source list below includes every C source under src/ (including
+ * src/version.c and src/type/data.c), and every program under tests/.
+ * Bakefile 1.x has no recursive wildcard/loop facility for sources, so this
+ * template keeps explicit lists; regenerate them when files are added or
+ * removed, or use the dynamic command-line scripts (compile.sh, compile.py,
+ * etc.) instead.
+ */
+
+requires 1.1;
+
+/* The bakefile lives in tools/script; sources are at the repository root. */
+srcdir ../..;
+
+toolsets = gnu;
+
+cgraph_sources =
+  src/func/error.c
+  src/func/file.c
+  src/func/hash.c
+  src/func/math.c
+  src/func/memory.c
+  src/func/rand.c
+  src/game/cmdarg.c
+  src/game/sir.c
+  src/game/sudoku.c
+  src/game/verilog.c
+  src/graph/dy_graph.c
+  src/graph/st_graph.c
+  src/type/basic/bool.c
+  src/type/basic/complex.c
+  src/type/basic/float128.c
+  src/type/basic/float16.c
+  src/type/basic/float32.c
+  src/type/basic/float64.c
+  src/type/basic/float8.c
+  src/type/basic/fraction.c
+  src/type/basic/int128.c
+  src/type/basic/int16.c
+  src/type/basic/int32.c
+  src/type/basic/int64.c
+  src/type/basic/int8.c
+  src/type/basic/int.c
+  src/type/basic/logic.c
+  src/type/basic/long.c
+  src/type/basic/point2d.c
+  src/type/basic/point3d.c
+  src/type/basic/quat.c
+  src/type/basic/time.c
+  src/type/data/bigint.c
+  src/type/data/bignum.c
+  src/type/data/bitset.c
+  src/type/data.c
+  src/type/data/string.c
+  src/type/object/gobject.c
+  src/type/object/hobject.c
+  src/type/object/m3object.c
+  src/type/object/mobject.c
+  src/type/object/object.c
+  src/type/object/snode.c
+  src/type/structure/bigmat3d.c
+  src/type/structure/bigmat.c
+  src/type/structure/dframe.c
+  src/type/structure/dict.c
+  src/type/structure/list.c
+  src/type/structure/matrix3d.c
+  src/type/structure/matrix.c
+  src/type/structure/queue.c
+  src/type/structure/set.c
+  src/type/structure/spamat3d.c
+  src/type/structure/spamat.c
+  src/type/structure/stack.c
+  src/type/structure/tree.c
+  src/type/structure/vector.c
+  src/version.c
+  ;
+
+cgraph_cflags = "-std=c99" "-Wall" "-pedantic" "-fPIC" "-fgnu89-inline" "-pedantic-errors";
+
+template cgraph_common {
+  includedirs = include src/type;
+  warnings = all;
+  c-compiler-options = $(cgraph_cflags);
+  if ( $(config) == Debug ) {
+    defines += DEBUG;
+    c-compiler-options += "-g" "-O0";
+  }
+  if ( $(config) == Release ) {
+    c-compiler-options += "-O2";
+  }
+}
+
+/* Static library lib/libcgraph.a (built as libcgraph.a by the gnu toolset). */
+library cgraph : cgraph_common {
+  basename = cgraph;
+  sources { $(cgraph_sources) }
+  libs = m;
+}
+
+/* Shared library lib/libcgraph.so. */
+shared-library cgraph_shared : cgraph_common {
+  basename = cgraph;
+  sources { $(cgraph_sources) }
+  libs = m;
+}
+
+/* Test programs (one per tests/*.c, linking the static library). */
+template cgraph_test : cgraph_common {
+  deps = cgraph;
+  libs = m;
+}
+
+program test_bigint : cgraph_test {
+  basename = bigint;
+  sources { tests/bigint.c }
+}
+
+program test_bigmat3d : cgraph_test {
+  basename = bigmat3d;
+  sources { tests/bigmat3d.c }
+}
+
+program test_bigmat : cgraph_test {
+  basename = bigmat;
+  sources { tests/bigmat.c }
+}
+
+program test_bignum : cgraph_test {
+  basename = bignum;
+  sources { tests/bignum.c }
+}
+
+program test_bitset : cgraph_test {
+  basename = bitset;
+  sources { tests/bitset.c }
+}
+
+program test_bool : cgraph_test {
+  basename = bool;
+  sources { tests/bool.c }
+}
+
+program test_cgraph : cgraph_test {
+  basename = cgraph;
+  sources { tests/cgraph.c }
+}
+
+program test_complex : cgraph_test {
+  basename = complex;
+  sources { tests/complex.c }
+}
+
+program test_float128 : cgraph_test {
+  basename = float128;
+  sources { tests/float128.c }
+}
+
+program test_float16 : cgraph_test {
+  basename = float16;
+  sources { tests/float16.c }
+}
+
+program test_float32 : cgraph_test {
+  basename = float32;
+  sources { tests/float32.c }
+}
+
+program test_float64 : cgraph_test {
+  basename = float64;
+  sources { tests/float64.c }
+}
+
+program test_float8 : cgraph_test {
+  basename = float8;
+  sources { tests/float8.c }
+}
+
+program test_fraction : cgraph_test {
+  basename = fraction;
+  sources { tests/fraction.c }
+}
+
+program test_game : cgraph_test {
+  basename = game;
+  sources { tests/game.c }
+}
+
+program test_int128 : cgraph_test {
+  basename = int128;
+  sources { tests/int128.c }
+}
+
+program test_int16 : cgraph_test {
+  basename = int16;
+  sources { tests/int16.c }
+}
+
+program test_int32 : cgraph_test {
+  basename = int32;
+  sources { tests/int32.c }
+}
+
+program test_int64 : cgraph_test {
+  basename = int64;
+  sources { tests/int64.c }
+}
+
+program test_int8 : cgraph_test {
+  basename = int8;
+  sources { tests/int8.c }
+}
+
+program test_int : cgraph_test {
+  basename = int;
+  sources { tests/int.c }
+}
+
+program test_logic : cgraph_test {
+  basename = logic;
+  sources { tests/logic.c }
+}
+
+program test_long : cgraph_test {
+  basename = long;
+  sources { tests/long.c }
+}
+
+program test_matrix3d : cgraph_test {
+  basename = matrix3d;
+  sources { tests/matrix3d.c }
+}
+
+program test_matrix : cgraph_test {
+  basename = matrix;
+  sources { tests/matrix.c }
+}
+
+program test_point2d : cgraph_test {
+  basename = point2d;
+  sources { tests/point2d.c }
+}
+
+program test_point3d : cgraph_test {
+  basename = point3d;
+  sources { tests/point3d.c }
+}
+
+program test_spamat3d : cgraph_test {
+  basename = spamat3d;
+  sources { tests/spamat3d.c }
+}
+
+program test_spamat : cgraph_test {
+  basename = spamat;
+  sources { tests/spamat.c }
+}
+
+program test_string : cgraph_test {
+  basename = string;
+  sources { tests/string.c }
+}
+
+program test_time : cgraph_test {
+  basename = time;
+  sources { tests/time.c }
+}
+
+program test_vector : cgraph_test {
+  basename = vector;
+  sources { tests/vector.c }
+}
+
+program test_verilog : cgraph_test {
+  basename = verilog;
+  sources { tests/verilog.c }
+}
+
+program test_version : cgraph_test {
+  basename = version;
+  sources { tests/version.c }
+}

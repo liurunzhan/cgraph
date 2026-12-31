@@ -1,62 +1,76 @@
 set_project("cgraph")
 set_version("0.0.0")
 
-add_includedirs("include", "src/type")
-add_files("src/**.c")
-add_cflags("-std=c89", "-Wall", "-pedantic", "-fPIC",  {force = true})
+add_rules("mode.debug", "mode.release")
 
-if is_mode("debug") then
-	set_symbols("debug")
-	set_optimize("none")
-	add_cflags("-g", "-DDEBUG", {force = true})
+local cc = os.getenv("CC")
+if (not cc or cc == "") and type(get_config) == "function" then
+  cc = get_config("cc")
+end
+cc = cc or "cc"
+local is_tcc = cc:find("tcc", 1, true) ~= nil
+
+local common_flags = {
+  "-std=c99",
+  "-Wall",
+  "-pedantic",
+  "-fPIC",
+  "-fgnu89-inline",
+}
+if not is_tcc then
+  table.insert(common_flags, "-pedantic-errors")
 end
 
-if is_mode("release") then
-	set_symbols("hidden")
-	set_strip("all")
-	add_cflags("-static", "-O2", {force = true})
+local function configure_common()
+  add_includedirs("include", "src/type")
+  add_cflags(common_flags, {force = true})
+  if is_mode("debug") then
+    add_cflags("-g", "-DDEBUG", "-O0", {force = true})
+  elseif is_mode("release") then
+    add_cflags("-O2", {force = true})
+  end
 end
 
--- if is_mode("profile") then
--- 	set_symbols("debug")
--- end
+-- Discover C sources and tests at script evaluation time so adding or removing
+-- files does not require editing this script.
+local sources = os.files("src/**.c")
+table.sort(sources)
 
-if is_plat("linux", "macosx") then
-	add_links("m")
+local tests = {}
+for _, file in ipairs(os.files("tests/**.c")) do
+  tests[#tests + 1] = { name = path.basename(file), file = file }
 end
+table.sort(tests, function(a, b) return a.name < b.name end)
 
-target("static")
-	set_kind("static")
-	set_basename("cgraph")
-	on_clean(function (target)
-		if os.exists(target:targetfile()) then
-			os.rm(target:targetfile())
-		end
-	end)
+target("cgraph_static")
+  set_kind("static")
+  set_basename("cgraph")
+  add_files(sources)
+  configure_common()
 target_end()
 
-target("shared")
-	set_kind("shared")
-	set_basename("cgraph")
-	on_clean(function (target)
-		if os.exists(target:targetfile()) then
-			os.rm(target:targetfile())
-		end
-	end)
+target("cgraph_shared")
+  set_kind("shared")
+  set_basename("cgraph")
+  add_files(sources)
+  configure_common()
+  if not is_plat("windows") then
+    add_links("m")
+  end
 target_end()
 
-target("cgraph")
-	set_kind("binary")
-	set_basename("cgraph")
-	add_files("tests/cgraph.c")
-	add_deps("shared")
-	on_run(function (target)
-		os.exec("%s $(scriptdir)/tests/elements.csv", target:targetfile())
-	end)
-	on_clean(function (target)
-		if os.exists(target:targetfile()) then
-			os.rm(target:targetfile())
-			-- os.rmdir("$(buildir)/$(plat)/$(arch)/$(mode)")
-		end
-	end)
-target_end()
+for _, test in ipairs(tests) do
+  target("test_" .. test.name)
+    set_kind("binary")
+    set_basename(test.name)
+    add_files(test.file)
+    add_deps("cgraph_static")
+    configure_common()
+    if not is_plat("windows") then
+      add_links("m")
+    end
+    if not is_tcc and not is_plat("windows") then
+      add_ldflags("-static", {force = true})
+    end
+  target_end()
+end

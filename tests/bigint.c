@@ -283,6 +283,45 @@ int main(int argc, char *argv[]) {
     FUNCTION(NAME, free)(p);
   }
 
+  /* doubling, halving, factorial, and sign predicates */
+  c = FUNCTION(NAME, atoi)("4");
+  c = FUNCTION(NAME, mul2)(c);
+  TEST_BIGINT(c, "8");
+  c = FUNCTION(NAME, div2)(c);
+  TEST_BIGINT(c, "4");
+  FUNCTION(NAME, free)(c);
+  c = FUNCTION(NAME, atoi)("-5");
+  c = FUNCTION(NAME, mul2)(c);
+  TEST_BIGINT(c, "-10");
+  FUNCTION(NAME, free)(c);
+  {
+    TYPE *five = FUNCTION(NAME, atoi)("5");
+    TYPE *neutral = FUNCTION(NAME, atoi)("-5");
+    TYPE *acc = FUNCTION(NAME, calloc)(DATA_ID, 16);
+    TYPE *fact5, *fact0;
+    CGRAPH_ASSERT(FUNCTION(NAME, ispos)(five), "ispos");
+    CGRAPH_ASSERT(FUNCTION(NAME, isneg)(neutral), "isneg");
+    fact5 = FUNCTION(NAME, fact)(five, acc);
+    CGRAPH_ASSERT(NULL != fact5, "fact 5 result");
+    if (NULL != fact5) {
+      TEST_BIGINT(fact5, "120");
+      FUNCTION(NAME, free)(fact5);
+    } else {
+      FUNCTION(NAME, free)(acc);
+    }
+    acc = FUNCTION(NAME, calloc)(DATA_ID, 16);
+    fact0 = FUNCTION(NAME, fact)(zero, acc);
+    CGRAPH_ASSERT(NULL != fact0, "fact 0 result");
+    if (NULL != fact0) {
+      TEST_BIGINT(fact0, "1");
+      FUNCTION(NAME, free)(fact0);
+    } else {
+      FUNCTION(NAME, free)(acc);
+    }
+    FUNCTION(NAME, free)(neutral);
+    FUNCTION(NAME, free)(five);
+  }
+
   CGRAPH_ASSERT_MEMORY();
   FUNCTION(NAME, free)(zero);
   FUNCTION(NAME, free)(a);
