@@ -22,10 +22,11 @@ cgraph_string_t *cgraph_bool_to_string(const cgraph_bool_t x) {
   cgraph_char_t *data = cgraph_bool_encode(x);
   cgraph_size_t len = cgraph_strlen(data);
   cgraph_string_t *cthis = cgraph_string_calloc(CGRAPH_CHAR_T, len);
-  if (NULL != cthis) {
-    cgraph_string_initdt(cthis, data, len);
-    cthis->len = len;
+  if (NULL == cthis) {
+    return cthis;
   }
+  cgraph_string_initdt(cthis, data, len);
+  cthis->len = len;
 
   return cthis;
 }
@@ -35,9 +36,10 @@ cgraph_string_t *cgraph_bool_to_string(const cgraph_bool_t x) {
  */
 cgraph_bool_t cgraph_string_to_bool(const cgraph_string_t *cthis) {
   cgraph_bool_t res = CGRAPH_FALSE;
-  if (NULL != cthis) {
-    res = cgraph_bool_decode(cthis->data, cthis->len, NULL);
+  if (NULL == cthis) {
+    return res;
   }
+  res = cgraph_bool_decode(cthis->data, cthis->len, NULL);
 
   return res;
 }
@@ -47,11 +49,12 @@ cgraph_bool_t cgraph_string_to_bool(const cgraph_string_t *cthis) {
  */
 cgraph_string_t *cgraph_bigint_to_string(const cgraph_bigint_t *cthis) {
   cgraph_string_t *string = NULL;
-  if ((NULL != cthis) &&
-      (NULL !=
+  if ((NULL == cthis) ||
+      (NULL ==
        (string = cgraph_string_calloc(CGRAPH_CHAR_T, cthis->len * 3 + 2)))) {
-    string->len = cgraph_bigint_snprint(string->data, string->size, cthis);
+    return string;
   }
+  string->len = cgraph_bigint_snprint(string->data, string->size, cthis);
 
   return string;
 }
@@ -100,12 +103,13 @@ cgraph_string_t *cgraph_bitset_to_string_base64_encode(const cgraph_bitset_t *x,
  */
 cgraph_bignum_t *cgraph_bigint_to_bignum(const cgraph_bigint_t *cthis) {
   cgraph_bignum_t *bignum = NULL;
-  if ((NULL != cthis) &&
-      (NULL !=
+  if ((NULL == cthis) ||
+      (NULL ==
        (bignum = cgraph_bignum_calloc(CGRAPH_UINT8_T, cthis->len / 3 + 2)))) {
-    bignum->postive = cthis->postive;
-    bignum->point = 0;
+    return bignum;
   }
+  bignum->postive = cthis->postive;
+  bignum->point = 0;
 
   return bignum;
 }
@@ -115,11 +119,12 @@ cgraph_bignum_t *cgraph_bigint_to_bignum(const cgraph_bigint_t *cthis) {
  */
 cgraph_bigint_t *cgraph_bignum_to_bigint(const cgraph_bignum_t *cthis) {
   cgraph_bigint_t *bigint = NULL;
-  if ((NULL != cthis) &&
-      (NULL !=
+  if ((NULL == cthis) ||
+      (NULL ==
        (bigint = cgraph_bigint_calloc(CGRAPH_UINT8_T, cthis->len * 3 + 1)))) {
-    bigint->postive = cthis->postive;
+    return bigint;
   }
+  bigint->postive = cthis->postive;
 
   return bigint;
 }
@@ -129,11 +134,12 @@ cgraph_bigint_t *cgraph_bignum_to_bigint(const cgraph_bignum_t *cthis) {
  */
 cgraph_bitset_t *cgraph_bigint_to_bitset(const cgraph_bigint_t *cthis) {
   cgraph_bitset_t *bitset = NULL;
-  if ((NULL != cthis) &&
-      (NULL != (bitset = cgraph_bitset_calloc(CGRAPH_UINT8_T, cthis->len)))) {
-    cgraph_memcpy(bitset->data, cthis->data, cthis->len);
-    bitset->len = cthis->len;
+  if ((NULL == cthis) ||
+      (NULL == (bitset = cgraph_bitset_calloc(CGRAPH_UINT8_T, cthis->len)))) {
+    return bitset;
   }
+  cgraph_memcpy(bitset->data, cthis->data, cthis->len);
+  bitset->len = cthis->len;
 
   return bitset;
 }
@@ -143,11 +149,12 @@ cgraph_bitset_t *cgraph_bigint_to_bitset(const cgraph_bigint_t *cthis) {
  */
 cgraph_bigint_t *cgraph_bitset_to_bigint(const cgraph_bitset_t *cthis) {
   cgraph_bigint_t *bigint = NULL;
-  if ((NULL != cthis) &&
-      (NULL != (bigint = cgraph_bigint_calloc(CGRAPH_UINT8_T, cthis->len)))) {
-    cgraph_memcpy(bigint->data, cthis->data, cthis->len);
-    bigint->len = cthis->len;
+  if ((NULL == cthis) ||
+      (NULL == (bigint = cgraph_bigint_calloc(CGRAPH_UINT8_T, cthis->len)))) {
+    return bigint;
   }
+  cgraph_memcpy(bigint->data, cthis->data, cthis->len);
+  bigint->len = cthis->len;
 
   return bigint;
 }
@@ -435,9 +442,10 @@ cgraph_point2d_t cgraph_point3d_to_point2d_sc(const cgraph_point3d_t x,
   cgraph_point2d_t res;
   POINT2D_X(res) = asin(POINT3D_Z(x) / mag);
   POINT2D_Y(res) = atan(POINT3D_X(x) / POINT3D_Y(x));
-  if (NULL != r) {
-    *r = mag;
+  if (NULL == r) {
+    return res;
   }
+  *r = mag;
 
   return res;
 }

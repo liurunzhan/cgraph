@@ -716,9 +716,10 @@ TYPE FUNCTION(NAME, fmod)(const TYPE x, const TYPE y) {
 TYPE FUNCTION(NAME, modf)(const TYPE x, TYPE *y) {
   cgraph_float64_t ip = 0.0;
   cgraph_float64_t frac = modf(FUNCTION(NAME, _tod)(x), &ip);
-  if (NULL != y) {
-    *y = FUNCTION(NAME, _fromd)(ip);
+  if (NULL == y) {
+    return FUNCTION(NAME, _fromd)(frac);
   }
+  *y = FUNCTION(NAME, _fromd)(ip);
 
   return FUNCTION(NAME, _fromd)(frac);
 }
@@ -1475,9 +1476,10 @@ TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
   cgraph_free(cbuf);
   _error = CGRAPH_FALSE;
 done:
-  if (NULL != error) {
-    *error = _error;
+  if (NULL == error) {
+    return res;
   }
+  *error = _error;
 
   return res;
 }

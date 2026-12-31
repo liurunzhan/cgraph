@@ -197,6 +197,7 @@ cgraph_size_t cgraph_error_printfln(const cgraph_char_t *file,
   cgraph_size_t len = 0;
   FILE *fp = (NULL == cgraph_error_ptr ? stderr : cgraph_error_ptr);
   const cgraph_char_t *level_name = cgraph_error_level(level);
+  va_list args;
   if (CGRAPH_ISNFILE(fp) || (NULL == level_name)) {
     goto CERROR;
   }
@@ -208,14 +209,14 @@ cgraph_size_t cgraph_error_printfln(const cgraph_char_t *file,
     len = cgraph_file_fprintf(fp, CGRAPH_ERROR_TIME_STYLE, cgraph_error_time(),
                               file, line, level_name);
   }
-  if (NULL != format) {
-    va_list args;
-    va_start(args, format);
-    cgraph_file_vsnprintf(__cgraph_log_cbuf__, CGRAPH_LOG_CBUF_SIZE, format,
-                          args);
-    va_end(args);
-    len += cgraph_file_fprintfln(fp, "%s", __cgraph_log_cbuf__);
+  if (NULL == format) {
+    return len;
   }
+  va_start(args, format);
+  cgraph_file_vsnprintf(__cgraph_log_cbuf__, CGRAPH_LOG_CBUF_SIZE, format,
+                        args);
+  va_end(args);
+  len += cgraph_file_fprintfln(fp, "%s", __cgraph_log_cbuf__);
 
   return len;
 CERROR:
@@ -241,6 +242,7 @@ cgraph_size_t cgraph_error_fprintfln(FILE *fp, const cgraph_char_t *file,
                                      const cgraph_char_t *format, ...) {
   cgraph_size_t len = 0;
   const cgraph_char_t *level_name = cgraph_error_level(level);
+  va_list args;
   if (CGRAPH_ISNFILE(fp) || (NULL == level_name)) {
     goto CERROR;
   }
@@ -252,14 +254,14 @@ cgraph_size_t cgraph_error_fprintfln(FILE *fp, const cgraph_char_t *file,
     len = cgraph_file_fprintf(fp, CGRAPH_ERROR_TIME_STYLE, cgraph_error_time(),
                               file, line, level_name);
   }
-  if (NULL != format) {
-    va_list args;
-    va_start(args, format);
-    cgraph_file_vsnprintf(__cgraph_log_cbuf__, CGRAPH_LOG_CBUF_SIZE, format,
-                          args);
-    va_end(args);
-    len += cgraph_file_fprintfln(fp, "%s", __cgraph_log_cbuf__);
+  if (NULL == format) {
+    return len;
   }
+  va_start(args, format);
+  cgraph_file_vsnprintf(__cgraph_log_cbuf__, CGRAPH_LOG_CBUF_SIZE, format,
+                        args);
+  va_end(args);
+  len += cgraph_file_fprintfln(fp, "%s", __cgraph_log_cbuf__);
 
   return len;
 CERROR:

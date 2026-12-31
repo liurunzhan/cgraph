@@ -129,10 +129,11 @@ TYPE FUNCTION(NAME, rand)(void) {
   TYPE res;
   cgraph_uint64_t lo64 = cgraph_rand64_rand(), hi64 = cgraph_rand64_rand();
   cgraph_memcpy(&res, &lo64, CGRAPH_MIN(sizeof(res), sizeof(lo64)));
-  if (sizeof(res) > sizeof(lo64)) {
-    cgraph_memcpy((unsigned char *)&res + sizeof(lo64), &hi64,
-                  sizeof(res) - sizeof(lo64));
+  if (sizeof(res) <= sizeof(lo64)) {
+    return res;
   }
+  cgraph_memcpy((unsigned char *)&res + sizeof(lo64), &hi64,
+                sizeof(res) - sizeof(lo64));
 
   return res;
 #elif defined(TYPE_INT64) || defined(TYPE_LONG_SIZE64)
@@ -1415,9 +1416,10 @@ TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
   cgraph_free(cbuf);
   _error = CGRAPH_FALSE;
 done:
-  if (NULL != error) {
-    *error = _error;
+  if (NULL == error) {
+    return res;
   }
+  *error = _error;
 
   return res;
 }

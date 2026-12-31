@@ -1892,9 +1892,10 @@ TYPE FUNCTION(NAME, glvolume)(const TYPE x, const TYPE min, const TYPE max) {
  */
 TYPE FUNCTION(NAME, line)(const TYPE x, const TYPE y, TYPE *p) {
   TYPE res = FUNCTION(NAME, sub)(y, x);
-  if (NULL != p) {
-    *p = x;
+  if (NULL == p) {
+    return res;
   }
+  *p = x;
 
   return res;
 }
@@ -1949,9 +1950,10 @@ TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
   }
   cgraph_free(cbuf);
 done:
-  if (NULL != error) {
-    *error = _error;
+  if (NULL == error) {
+    return res;
   }
+  *error = _error;
 
   return res;
 }

@@ -803,9 +803,10 @@ TYPE FUNCTION(NAME, rint_trapezoidal)(const TYPE start, const TYPE end,
     _res += _step_2 * (func(_start) + func(_next));
     _start = _next;
   } while (LT(_start, _end));
-  if (GT(start, end)) {
-    _res = -1.0 * _res;
+  if (!GT(start, end)) {
+    return _res;
   }
+  _res = -1.0 * _res;
 
   return _res;
 }
@@ -838,9 +839,10 @@ TYPE FUNCTION(NAME, rint_simpson)(const TYPE start, const TYPE end,
                        func(_next));
     _start = _next;
   } while (LT(_start, _end));
-  if (GT(start, end)) {
-    _res = -1.0 * _res;
+  if (!GT(start, end)) {
+    return _res;
   }
+  _res = -1.0 * _res;
 
   return _res;
 }
@@ -875,9 +877,10 @@ TYPE FUNCTION(NAME, rint_simpson38)(const TYPE start, const TYPE end,
                    func(_next));
     _start = _next;
   } while (LT(_start, _end));
-  if (GT(start, end)) {
-    _res = -1.0 * _res;
+  if (!GT(start, end)) {
+    return _res;
   }
+  _res = -1.0 * _res;
 
   return _res;
 }
@@ -911,9 +914,10 @@ TYPE FUNCTION(NAME, rint_cotes)(const TYPE start, const TYPE end,
              32.0 * (func(_start + _step_4) + func(_start + _step3_4)) +
              12.0 * func(_start + _step_2));
   }
-  if (GT(start, end)) {
-    _res = -1.0 * _res;
+  if (!GT(start, end)) {
+    return _res;
   }
+  _res = -1.0 * _res;
 
   return _res;
 }
@@ -1216,9 +1220,10 @@ TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
   cgraph_free(cbuf);
   _error = CGRAPH_FALSE;
 done:
-  if (NULL != error) {
-    *error = _error;
+  if (NULL == error) {
+    return res;
   }
+  *error = _error;
 
   return res;
 }

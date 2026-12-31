@@ -54,9 +54,10 @@ TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
   /** strtol is 64-bit on the LP64 targets where uint64_t is unsigned long */
   res = (TYPE)strtol(cbuf, NULL, 10);
   cgraph_free(cbuf);
-  if (NULL != error) {
-    *error = CGRAPH_FALSE;
+  if (NULL == error) {
+    return res;
   }
+  *error = CGRAPH_FALSE;
 
   return res;
 }

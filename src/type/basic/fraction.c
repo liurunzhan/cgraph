@@ -38,9 +38,10 @@ TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
         sscanf(cstr, IN_FMT, &(FRACTION_NUM(res)), &(FRACTION_DEN(res)));
     _error = CGRAPH_TEST((0 == hit) || (EOF == hit));
   }
-  if (NULL != error) {
-    *error = _error;
+  if (NULL == error) {
+    return res;
   }
+  *error = _error;
 
   return res;
 }
@@ -112,10 +113,11 @@ TYPE FUNCTION(NAME, fmt)(const TYPE cthis) {
     FRACTION_NUM(res) /= gcd;
     FRACTION_DEN(res) /= gcd;
   }
-  if (0 > FRACTION_DEN(res)) {
-    FRACTION_NUM(res) = -FRACTION_NUM(res);
-    FRACTION_DEN(res) = -FRACTION_DEN(res);
+  if (!(0 > FRACTION_DEN(res))) {
+    return res;
   }
+  FRACTION_NUM(res) = -FRACTION_NUM(res);
+  FRACTION_DEN(res) = -FRACTION_DEN(res);
 
   return res;
 }
@@ -507,10 +509,11 @@ TYPE FUNCTION(NAME, modf)(const TYPE x, TYPE *y) {
   frac_mod = FRACTION_NUM(x) % FRACTION_DEN(x);
   FRACTION_NUM(res) = frac_mod;
   FRACTION_DEN(res) = FRACTION_DEN(x);
-  if (NULL != y) {
-    FRACTION_NUM(*y) = frac_div;
-    FRACTION_DEN(*y) = DATA_ONE;
+  if (NULL == y) {
+    return res;
   }
+  FRACTION_NUM(*y) = frac_div;
+  FRACTION_DEN(*y) = DATA_ONE;
 
   return res;
 }
@@ -520,9 +523,10 @@ TYPE FUNCTION(NAME, modf)(const TYPE x, TYPE *y) {
  */
 TYPE FUNCTION(NAME, frexp)(const TYPE x, DATA_TYPE *y) {
   TYPE exp, res = FUNCTION(NAME, modf)(x, &exp);
-  if (NULL != y) {
-    *y = FRACTION_NUM(exp);
+  if (NULL == y) {
+    return res;
   }
+  *y = FRACTION_NUM(exp);
 
   return res;
 }

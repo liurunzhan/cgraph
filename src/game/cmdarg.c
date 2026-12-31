@@ -48,10 +48,11 @@ cgraph_cmdarg_t *cgraph_cmdarg_calloc(int argc, char *argv[]) {
 
   return cmdarg;
 fail:
-  if (NULL != cmdarg) {
-    cgraph_free(cmdarg->argv);
-    cgraph_free(cmdarg);
+  if (NULL == cmdarg) {
+    return cmdarg;
   }
+  cgraph_free(cmdarg->argv);
+  cgraph_free(cmdarg);
 
   return cmdarg;
 }
@@ -60,11 +61,12 @@ fail:
  * @brief Release the command-line argument structure
  */
 void cgraph_cmdarg_free(cgraph_cmdarg_t *cthis) {
-  if (NULL != cthis) {
-    cgraph_free(cthis->argv);
-    cgraph_free(cthis->data);
-    cgraph_free(cthis);
+  if (NULL == cthis) {
+    return;
   }
+  cgraph_free(cthis->argv);
+  cgraph_free(cthis->data);
+  cgraph_free(cthis);
 }
 
 /**
@@ -144,12 +146,13 @@ cgraph_size_t cgraph_cmdarg_arglen(const cgraph_cmdarg_t *cthis,
  */
 cgraph_size_t cgraph_cmdarg_fprintln(FILE *fp, const cgraph_cmdarg_t *cthis) {
   cgraph_size_t len = 0;
-  if (NULL != cthis) {
-    len += cgraph_file_fprintfln(fp, "program : %s", cthis->name);
-    CGRAPH_LOOP(i, 0, cthis->argc)
-    len += cgraph_file_fprintfln(fp, "command %ld : %s", i, cthis->argv[i]);
-    CGRAPH_LOOP_END
+  if (NULL == cthis) {
+    return len;
   }
+  len += cgraph_file_fprintfln(fp, "program : %s", cthis->name);
+  CGRAPH_LOOP(i, 0, cthis->argc)
+  len += cgraph_file_fprintfln(fp, "command %ld : %s", i, cthis->argv[i]);
+  CGRAPH_LOOP_END
 
   return len;
 }

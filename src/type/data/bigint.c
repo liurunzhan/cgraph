@@ -278,14 +278,16 @@ static cgraph_bool_t FUNCTION(NAME, _magdiv)(const TYPE *x, const TYPE *y,
  */
 cgraph_size_t FUNCTION(NAME, fprint)(FILE *fp, const TYPE *cthis) {
   cgraph_size_t len = 0;
-  if (CGRAPH_HASDATA(cthis)) {
-    cgraph_size_t size = (cthis->len << 2) + cthis->len +
-                         ((CGRAPH_FALSE == cthis->postive) ? 2 : 1);
-    FUNCTION(NAME, bufmem)(size);
-    len = FUNCTION(NAME, snprint)(CGRAPH_CBUF_PTR, size, cthis);
-    cgraph_file_fputs(CGRAPH_CBUF_PTR, len, fp);
-    FUNCTION(NAME, bufdel)();
+  cgraph_size_t size;
+  if (!CGRAPH_HASDATA(cthis)) {
+    return len;
   }
+  size = (cthis->len << 2) + cthis->len +
+         ((CGRAPH_FALSE == cthis->postive) ? 2 : 1);
+  FUNCTION(NAME, bufmem)(size);
+  len = FUNCTION(NAME, snprint)(CGRAPH_CBUF_PTR, size, cthis);
+  cgraph_file_fputs(CGRAPH_CBUF_PTR, len, fp);
+  FUNCTION(NAME, bufdel)();
 
   return len;
 }
@@ -295,17 +297,19 @@ cgraph_size_t FUNCTION(NAME, fprint)(FILE *fp, const TYPE *cthis) {
  */
 cgraph_size_t FUNCTION(NAME, fprintb)(FILE *fp, const TYPE *cthis) {
   cgraph_size_t len = 0;
-  if (CGRAPH_HASDATA(cthis)) {
-    DATA_TYPE *data = CGRAPH_DATA_TADDR(cthis);
-    fputs("0b", fp);
-    CGRAPH_LOOP(i, 0, cthis->len)
-    CGRAPH_RLOOP(j, DATA_BITS - 1, -1)
-    fputc(cgraph_math_dec2hex(0x1U & (*data >> j)), fp);
-    CGRAPH_LOOP_END
-    data--;
-    CGRAPH_LOOP_END
-    len = 2 + (cthis->len << DATA_L2BITS);
+  DATA_TYPE *data;
+  if (!CGRAPH_HASDATA(cthis)) {
+    return len;
   }
+  data = CGRAPH_DATA_TADDR(cthis);
+  fputs("0b", fp);
+  CGRAPH_LOOP(i, 0, cthis->len)
+  CGRAPH_RLOOP(j, DATA_BITS - 1, -1)
+  fputc(cgraph_math_dec2hex(0x1U & (*data >> j)), fp);
+  CGRAPH_LOOP_END
+  data--;
+  CGRAPH_LOOP_END
+  len = 2 + (cthis->len << DATA_L2BITS);
 
   return len;
 }
@@ -315,16 +319,18 @@ cgraph_size_t FUNCTION(NAME, fprintb)(FILE *fp, const TYPE *cthis) {
  */
 cgraph_size_t FUNCTION(NAME, fprinth)(FILE *fp, const TYPE *cthis) {
   cgraph_size_t len = 0;
-  if (CGRAPH_HASDATA(cthis)) {
-    DATA_TYPE *data = CGRAPH_DATA_TADDR(cthis);
-    fputs("0x", fp);
-    CGRAPH_LOOP(i, 1, cthis->len)
-    fputc(cgraph_math_dec2hex(0xFU & (*data >> 4)), fp);
-    fputc(cgraph_math_dec2hex(0xFU & *data), fp);
-    data--;
-    CGRAPH_LOOP_END
-    len = 2 + (cthis->len << 1);
+  DATA_TYPE *data;
+  if (!CGRAPH_HASDATA(cthis)) {
+    return len;
   }
+  data = CGRAPH_DATA_TADDR(cthis);
+  fputs("0x", fp);
+  CGRAPH_LOOP(i, 1, cthis->len)
+  fputc(cgraph_math_dec2hex(0xFU & (*data >> 4)), fp);
+  fputc(cgraph_math_dec2hex(0xFU & *data), fp);
+  data--;
+  CGRAPH_LOOP_END
+  len = 2 + (cthis->len << 1);
 
   return len;
 }
@@ -531,9 +537,10 @@ __INLINE__ cgraph_int_t FUNCTION(NAME, signbit)(const TYPE *cthis) {
  * @brief Compute the absolute value for cgraph_bigint_t
  */
 TYPE *FUNCTION(NAME, abs)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cthis->postive = CGRAPH_TRUE;
+  if (NULL == cthis) {
+    return cthis;
   }
+  cthis->postive = CGRAPH_TRUE;
 
   return cthis;
 }
@@ -542,9 +549,10 @@ TYPE *FUNCTION(NAME, abs)(TYPE *cthis) {
  * @brief Return the additive inverse or opposite value for cgraph_bigint_t
  */
 TYPE *FUNCTION(NAME, opp)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cthis->postive = CGRAPH_NTEST(cthis->postive);
+  if (NULL == cthis) {
+    return cthis;
   }
+  cthis->postive = CGRAPH_NTEST(cthis->postive);
 
   return cthis;
 }
@@ -653,12 +661,13 @@ TYPE *FUNCTION(NAME, add1)(TYPE *cthis) {
 TYPE *FUNCTION(NAME, sub)(const TYPE *x, const TYPE *y, TYPE *z) {
   TYPE ny;
   TYPE *res = z;
-  if ((NULL != x) && (NULL != y)) {
-    ny = *y;
-    ny.postive =
-        (CGRAPH_TRUE == y->postive) ? CGRAPH_FALSE : CGRAPH_TRUE;
-    res = FUNCTION(NAME, add)(x, &ny, z);
+  if (!((NULL != x) && (NULL != y))) {
+    return res;
   }
+  ny = *y;
+  ny.postive =
+      (CGRAPH_TRUE == y->postive) ? CGRAPH_FALSE : CGRAPH_TRUE;
+  res = FUNCTION(NAME, add)(x, &ny, z);
 
   return res;
 }
@@ -756,10 +765,11 @@ TYPE *FUNCTION(NAME, div)(const TYPE *x, const TYPE *y, TYPE *z) {
   if ((NULL == z) || (CGRAPH_FALSE != error)) {
     return z;
   }
-  if (CGRAPH_TRUE == FUNCTION(NAME, _magdiv)(x, y, z, NULL)) {
-    z->postive = CGRAPH_TEST(x->postive == y->postive);
-    FUNCTION(NAME, fmt)(z);
+  if (CGRAPH_FALSE == FUNCTION(NAME, _magdiv)(x, y, z, NULL)) {
+    return z;
   }
+  z->postive = CGRAPH_TEST(x->postive == y->postive);
+  FUNCTION(NAME, fmt)(z);
 
   return z;
 }
@@ -786,10 +796,11 @@ TYPE *FUNCTION(NAME, mod)(const TYPE *x, const TYPE *y, TYPE *z) {
   if ((NULL == z) || (CGRAPH_FALSE != error)) {
     return z;
   }
-  if (CGRAPH_TRUE == FUNCTION(NAME, _magdiv)(x, y, NULL, z)) {
-    z->postive = x->postive;
-    FUNCTION(NAME, fmt)(z);
+  if (CGRAPH_FALSE == FUNCTION(NAME, _magdiv)(x, y, NULL, z)) {
+    return z;
   }
+  z->postive = x->postive;
+  FUNCTION(NAME, fmt)(z);
 
   return z;
 }
@@ -855,9 +866,10 @@ TYPE *FUNCTION(NAME, fmt)(TYPE *cthis) {
   data = CGRAPH_DATA_TADDR(cthis);
   for (; (DATA_ZERO == *data) && (1 < cthis->len); data--, cthis->len--) {
   }
-  if (DATA_ZERO == *data) {
-    cthis->postive = CGRAPH_TRUE;
+  if (!(DATA_ZERO == *data)) {
+    return cthis;
   }
+  cthis->postive = CGRAPH_TRUE;
 
   return cthis;
 }
@@ -866,10 +878,11 @@ TYPE *FUNCTION(NAME, fmt)(TYPE *cthis) {
  * @brief
  */
 TYPE *FUNCTION(NAME, unit)(TYPE *cthis) {
-  if (NULL != cthis) {
-    CGRAPH_DATA(cthis, 0) = DATA_ONE;
-    cthis->len = 1;
+  if (NULL == cthis) {
+    return cthis;
   }
+  CGRAPH_DATA(cthis, 0) = DATA_ONE;
+  cthis->len = 1;
 
   return cthis;
 }
@@ -941,11 +954,12 @@ TYPE *FUNCTION(NAME, shr)(TYPE *cthis, const cgraph_size_t len) {
     cthis->len -= 1;
   }
   cthis->len -= bytes;
-  if (0 >= cthis->len) {
-    cthis->len = 1;
-    CGRAPH_DATA(cthis, 0) = 0;
-    cthis->postive = CGRAPH_TRUE;
+  if (!(0 >= cthis->len)) {
+    return cthis;
   }
+  cthis->len = 1;
+  CGRAPH_DATA(cthis, 0) = 0;
+  cthis->postive = CGRAPH_TRUE;
 
   return cthis;
 }
@@ -954,18 +968,20 @@ TYPE *FUNCTION(NAME, shr)(TYPE *cthis, const cgraph_size_t len) {
  * @brief Reverse the order of all bits for cgraph_bigint_t
  */
 TYPE *FUNCTION(NAME, swapbit1)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cgraph_size_t i, j;
-    DATA_TYPE byte;
-    for (i = 0, j = cthis->len - 1; i < j; i++, j--) {
-      byte = cthis->data[i];
-      cthis->data[i] = cgraph_int8_swapbit1(cthis->data[j]);
-      cthis->data[j] = cgraph_int8_swapbit1(byte);
-    }
-    if (i == j) {
-      cthis->data[i] = cgraph_int8_swapbit1(cthis->data[i]);
-    }
+  cgraph_size_t i, j;
+  DATA_TYPE byte;
+  if (NULL == cthis) {
+    return cthis;
   }
+  for (i = 0, j = cthis->len - 1; i < j; i++, j--) {
+    byte = cthis->data[i];
+    cthis->data[i] = cgraph_int8_swapbit1(cthis->data[j]);
+    cthis->data[j] = cgraph_int8_swapbit1(byte);
+  }
+  if (i != j) {
+    return cthis;
+  }
+  cthis->data[i] = cgraph_int8_swapbit1(cthis->data[i]);
 
   return cthis;
 }
@@ -974,11 +990,12 @@ TYPE *FUNCTION(NAME, swapbit1)(TYPE *cthis) {
  * @brief Reverse the order of bytes for cgraph_bigint_t
  */
 TYPE *FUNCTION(NAME, swapbit8)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cgraph_size_t i, j;
-    for (i = 0, j = cthis->len - 1; i < j; i++, j--) {
-      DATA_SWAP(cthis->data[i], cthis->data[j]);
-    }
+  cgraph_size_t i, j;
+  if (NULL == cthis) {
+    return cthis;
+  }
+  for (i = 0, j = cthis->len - 1; i < j; i++, j--) {
+    DATA_SWAP(cthis->data[i], cthis->data[j]);
   }
 
   return cthis;
@@ -988,12 +1005,13 @@ TYPE *FUNCTION(NAME, swapbit8)(TYPE *cthis) {
  * @brief Reverse the order of 16-bit units for cgraph_bigint_t
  */
 TYPE *FUNCTION(NAME, swapbit16)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cgraph_size_t i, j;
-    for (i = 0, j = cthis->len - 1; i < j; i += 2, j -= 2) {
-      DATA_SWAP(cthis->data[i], cthis->data[j - 1]);
-      DATA_SWAP(cthis->data[i + 1], cthis->data[j]);
-    }
+  cgraph_size_t i, j;
+  if (NULL == cthis) {
+    return cthis;
+  }
+  for (i = 0, j = cthis->len - 1; i < j; i += 2, j -= 2) {
+    DATA_SWAP(cthis->data[i], cthis->data[j - 1]);
+    DATA_SWAP(cthis->data[i + 1], cthis->data[j]);
   }
 
   return cthis;
@@ -1003,14 +1021,15 @@ TYPE *FUNCTION(NAME, swapbit16)(TYPE *cthis) {
  * @brief Reverse the order of 32-bit units for cgraph_bigint_t
  */
 TYPE *FUNCTION(NAME, swapbit32)(TYPE *cthis) {
-  if (NULL != cthis) {
-    cgraph_size_t i, j;
-    for (i = 0, j = cthis->len - 1; i < j; i += 4, j -= 4) {
-      DATA_SWAP(cthis->data[i], cthis->data[j - 3]);
-      DATA_SWAP(cthis->data[i + 1], cthis->data[j - 2]);
-      DATA_SWAP(cthis->data[i + 2], cthis->data[j - 1]);
-      DATA_SWAP(cthis->data[i + 3], cthis->data[j]);
-    }
+  cgraph_size_t i, j;
+  if (NULL == cthis) {
+    return cthis;
+  }
+  for (i = 0, j = cthis->len - 1; i < j; i += 4, j -= 4) {
+    DATA_SWAP(cthis->data[i], cthis->data[j - 3]);
+    DATA_SWAP(cthis->data[i + 1], cthis->data[j - 2]);
+    DATA_SWAP(cthis->data[i + 2], cthis->data[j - 1]);
+    DATA_SWAP(cthis->data[i + 3], cthis->data[j]);
   }
 
   return cthis;
@@ -1021,13 +1040,14 @@ TYPE *FUNCTION(NAME, swapbit32)(TYPE *cthis) {
  */
 cgraph_size_t FUNCTION(NAME, abitlen)(const TYPE *cthis) {
   cgraph_size_t len = 0;
-  if (NULL != cthis) {
-    len = (2 < cthis->len)
-              ? (((cthis->len - 1) * DATA_BITS) +
-                 cgraph_math_abitlen(CGRAPH_DATA(cthis, cthis->len - 1)))
-              : ((1 == cthis->len) ? cgraph_math_abitlen(CGRAPH_DATA(cthis, 0))
-                                   : 0);
+  if (NULL == cthis) {
+    return len;
   }
+  len = (2 < cthis->len)
+            ? (((cthis->len - 1) * DATA_BITS) +
+               cgraph_math_abitlen(CGRAPH_DATA(cthis, cthis->len - 1)))
+            : ((1 == cthis->len) ? cgraph_math_abitlen(CGRAPH_DATA(cthis, 0))
+                                 : 0);
 
   return len;
 }
@@ -1037,11 +1057,12 @@ cgraph_size_t FUNCTION(NAME, abitlen)(const TYPE *cthis) {
  */
 cgraph_size_t FUNCTION(NAME, cntones)(const TYPE *cthis) {
   cgraph_size_t cnt = 0;
-  if (NULL != cthis) {
-    CGRAPH_LOOP(i, 0, cthis->len)
-    cnt += FUNCTION(DATA_NAME, cntones)(cthis->data[i]);
-    CGRAPH_LOOP_END
+  if (NULL == cthis) {
+    return cnt;
   }
+  CGRAPH_LOOP(i, 0, cthis->len)
+  cnt += FUNCTION(DATA_NAME, cntones)(cthis->data[i]);
+  CGRAPH_LOOP_END
 
   return cnt;
 }
@@ -1051,14 +1072,16 @@ cgraph_size_t FUNCTION(NAME, cntones)(const TYPE *cthis) {
  */
 cgraph_size_t FUNCTION(NAME, cntzeros)(const TYPE *cthis) {
   cgraph_size_t cnt = 0;
-  if (NULL != cthis) {
-    cgraph_size_t i, len = cthis->len - 1;
-    cnt = len * DATA_BITS;
-    for (i = 0; i < len; i++) {
-      cnt -= FUNCTION(DATA_NAME, cntones)(cthis->data[i]);
-    }
-    cnt += FUNCTION(DATA_NAME, cntzeros)(cthis->data[i]);
+  cgraph_size_t i, len;
+  if (NULL == cthis) {
+    return cnt;
   }
+  len = cthis->len - 1;
+  cnt = len * DATA_BITS;
+  for (i = 0; i < len; i++) {
+    cnt -= FUNCTION(DATA_NAME, cntones)(cthis->data[i]);
+  }
+  cnt += FUNCTION(DATA_NAME, cntzeros)(cthis->data[i]);
 
   return cnt;
 }
@@ -1414,10 +1437,11 @@ TYPE *FUNCTION(NAME, ipv4)(TYPE *cthis, const cgraph_char_t *ipv4) {
     byte = byte * 10 + (*_ipv4 - '0');
   }
   cthis->data[split_cnt--] = (byte & DATA_MASK);
-  if (0 != split_cnt) {
-    cthis->len = 1;
-    CGRAPH_DATA(cthis, 0) = DATA_ZERO;
+  if (!(0 != split_cnt)) {
+    return res;
   }
+  cthis->len = 1;
+  CGRAPH_DATA(cthis, 0) = DATA_ZERO;
 
   return res;
 }
@@ -1480,10 +1504,11 @@ TYPE *FUNCTION(NAME, ipv6)(TYPE *cthis, const cgraph_char_t *ipv6) {
       split_cnt = 0;
     }
   }
-  if ((split_cnt < 2) && (split_cnt > 7)) {
-    cthis->len = 1;
-    CGRAPH_DATA(cthis, 0) = 0;
+  if (!((split_cnt < 2) && (split_cnt > 7))) {
+    return res;
   }
+  cthis->len = 1;
+  CGRAPH_DATA(cthis, 0) = 0;
 
   return res;
 }
@@ -1491,11 +1516,12 @@ TYPE *FUNCTION(NAME, ipv6)(TYPE *cthis, const cgraph_char_t *ipv6) {
 /** supplementary pointer-API functions declared by cgraph_template_data.ht */
 TYPE *FUNCTION(NAME, abssub)(const TYPE *x, const TYPE *y, TYPE *z) {
   TYPE *d = FUNCTION(NAME, sub)(x, y, NULL);
-  if (NULL != d) {
-    FUNCTION(NAME, abs)(d);
-    z = FUNCTION(NAME, init)(z, d, CGRAPH_MIN(CGRAPH_LEN(d), CGRAPH_SIZE(z)));
-    FUNCTION(NAME, free)(d);
+  if (NULL == d) {
+    return z;
   }
+  FUNCTION(NAME, abs)(d);
+  z = FUNCTION(NAME, init)(z, d, CGRAPH_MIN(CGRAPH_LEN(d), CGRAPH_SIZE(z)));
+  FUNCTION(NAME, free)(d);
 
   return z;
 }
@@ -1591,9 +1617,10 @@ TYPE *FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
     FUNCTION(NAME, fmt)(res);
     _error = CGRAPH_FALSE;
   }
-  if (NULL != error) {
-    *error = _error;
+  if (NULL == error) {
+    return res;
   }
+  *error = _error;
 
   return res;
 }
@@ -1743,11 +1770,12 @@ TYPE *FUNCTION(NAME, pow2)(TYPE *cthis) {
     return cthis;
   }
   t = FUNCTION(NAME, mul)(cthis, cthis, NULL);
-  if (NULL != t) {
-    cthis = FUNCTION(NAME, init)(
-        cthis, t, CGRAPH_MIN(CGRAPH_LEN(t), CGRAPH_SIZE(cthis)));
-    FUNCTION(NAME, free)(t);
+  if (NULL == t) {
+    return cthis;
   }
+  cthis = FUNCTION(NAME, init)(
+      cthis, t, CGRAPH_MIN(CGRAPH_LEN(t), CGRAPH_SIZE(cthis)));
+  FUNCTION(NAME, free)(t);
 
   return cthis;
 }
@@ -1766,11 +1794,12 @@ TYPE *FUNCTION(NAME, pow3)(TYPE *cthis) {
   }
   t2 = FUNCTION(NAME, mul)(t, cthis, NULL);
   FUNCTION(NAME, free)(t);
-  if (NULL != t2) {
-    cthis = FUNCTION(NAME, init)(
-        cthis, t2, CGRAPH_MIN(CGRAPH_LEN(t2), CGRAPH_SIZE(cthis)));
-    FUNCTION(NAME, free)(t2);
+  if (NULL == t2) {
+    return cthis;
   }
+  cthis = FUNCTION(NAME, init)(
+      cthis, t2, CGRAPH_MIN(CGRAPH_LEN(t2), CGRAPH_SIZE(cthis)));
+  FUNCTION(NAME, free)(t2);
 
   return cthis;
 }
@@ -1888,10 +1917,11 @@ TYPE *FUNCTION(NAME, varsub)(const TYPE *x, const TYPE *y, TYPE *z) {
  */
 TYPE *FUNCTION(NAME, stdsub)(const TYPE *x, const TYPE *y, TYPE *z) {
   TYPE *v = FUNCTION(NAME, varsub)(x, y, NULL);
-  if (NULL != v) {
-    z = FUNCTION(NAME, sqrt)(v, z);
-    FUNCTION(NAME, free)(v);
+  if (NULL == v) {
+    return z;
   }
+  z = FUNCTION(NAME, sqrt)(v, z);
+  FUNCTION(NAME, free)(v);
 
   return z;
 }

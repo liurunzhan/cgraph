@@ -1128,12 +1128,12 @@ __INLINE__ cgraph_int_t cgraph_math_rmod2i(const cgraph_int_t x,
                                            const cgraph_int_t n) {
   if (0 >= n) {
     return 0;
-  } else if (n >= (cgraph_int_t)(8 * sizeof(cgraph_int_t))) {
-    return x;
-  } else {
-    return (cgraph_int_t)((cgraph_uint_t)x &
-                          ((((cgraph_uint_t)1) << n) - 1));
   }
+  if (n >= (cgraph_int_t)(8 * sizeof(cgraph_int_t))) {
+    return x;
+  }
+  return (cgraph_int_t)((cgraph_uint_t)x &
+                        ((((cgraph_uint_t)1) << n) - 1));
 }
 
 /**
@@ -2085,9 +2085,10 @@ cgraph_color_t cgraph_math_dec2col(const cgraph_ctype_t ctype,
     }
     res = (res * 10) + cgraph_math_dec2dec(c[i]);
   }
-  if ((RGB_MAX < res) || ('\0' != c[i])) {
-    res = RGB_MIN;
+  if (!((RGB_MAX < res) || ('\0' != c[i]))) {
+    return res;
   }
+  res = RGB_MIN;
 
   return res;
 }
@@ -2112,9 +2113,10 @@ cgraph_color_t cgraph_math_hex2col(const cgraph_ctype_t ctype,
     }
     res = (res << 4) + cgraph_math_hex2dec(c[i]);
   }
-  if ((RGB_HEXLEN < i) || ('\0' != c[i])) {
-    res = RGB_MIN;
+  if (!((RGB_HEXLEN < i) || ('\0' != c[i]))) {
+    return res;
   }
+  res = RGB_MIN;
 
   return res;
 }

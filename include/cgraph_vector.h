@@ -44,6 +44,23 @@ typedef struct {
 #include "cgraph_template_struct.ht"
 
 /**
+ * @brief Create a vector with the requested length
+ */
+extern cgraph_vector_t *FUNCTION(NAME, create)(const cgraph_type_t type,
+                                               const cgraph_size_t size);
+/**
+ * @brief Change the element type of a vector
+ */
+extern cgraph_vector_t *FUNCTION(NAME, retype)(cgraph_vector_t *cthis,
+                                               const cgraph_type_t type);
+/**
+ * @brief Resize the vector capacity and length
+ */
+extern cgraph_vector_t *FUNCTION(NAME, resize)(cgraph_vector_t *cthis,
+                                               const cgraph_type_t type,
+                                               const cgraph_size_t size);
+
+/**
  * @brief Generate all primes below the given limit
  */
 extern cgraph_vector_t *FUNCTION(NAME, primes)(const cgraph_int_t data);

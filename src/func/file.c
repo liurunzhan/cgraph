@@ -35,9 +35,10 @@
 cgraph_bool_t cgraph_file_ispath(const cgraph_char_t *path) {
   cgraph_bool_t res = CGRAPH_FALSE;
 #ifdef access
-  if (CGRAPH_ISSTR(path)) {
-    res = CGRAPH_TEST(0 == access(path, F_OK));
+  if (CGRAPH_ISNSTR(path)) {
+    return res;
   }
+  res = CGRAPH_TEST(0 == access(path, F_OK));
 #endif
 
   return res;
@@ -49,10 +50,11 @@ cgraph_bool_t cgraph_file_ispath(const cgraph_char_t *path) {
 cgraph_bool_t cgraph_file_isfile(const cgraph_char_t *path) {
   cgraph_bool_t res = CGRAPH_FALSE;
 #ifdef access
-  if (CGRAPH_ISSTR(path)) {
-    struct stat st;
-    res = CGRAPH_TEST((0 == stat(path, &st)) && S_ISREG(st.st_mode));
+  struct stat st;
+  if (CGRAPH_ISNSTR(path)) {
+    return res;
   }
+  res = CGRAPH_TEST((0 == stat(path, &st)) && S_ISREG(st.st_mode));
 #endif
 
   return res;
@@ -68,10 +70,11 @@ cgraph_bool_t cgraph_file_isrfile(const cgraph_char_t *path) {
     return res;
   }
   fp = fopen(path, "r");
-  if (CGRAPH_ISFILE(fp)) {
-    res = CGRAPH_TRUE;
-    fclose(fp);
+  if (!CGRAPH_ISFILE(fp)) {
+    return res;
   }
+  res = CGRAPH_TRUE;
+  fclose(fp);
 
   return res;
 }
@@ -82,10 +85,11 @@ cgraph_bool_t cgraph_file_isrfile(const cgraph_char_t *path) {
 cgraph_bool_t cgraph_file_isdir(const cgraph_char_t *path) {
   cgraph_bool_t res = CGRAPH_FALSE;
 #ifdef access
-  if (CGRAPH_ISSTR(path)) {
-    struct stat st;
-    res = CGRAPH_TEST((0 == stat(path, &st)) && S_ISDIR(st.st_mode));
+  struct stat st;
+  if (CGRAPH_ISNSTR(path)) {
+    return res;
   }
+  res = CGRAPH_TEST((0 == stat(path, &st)) && S_ISDIR(st.st_mode));
 #endif
 
   return res;
@@ -116,11 +120,12 @@ cgraph_bool_t cgraph_file_issuffix(const cgraph_char_t *path,
       break;
     }
   }
-  if ((CGRAPH_TRUE == res) && ('.' != suffix[0]) &&
-      (suffix_len < path_len) &&
-      ('.' != path[path_len - suffix_len - 1])) {
-    res = CGRAPH_FALSE;
+  if ((CGRAPH_TRUE != res) || ('.' == suffix[0]) ||
+      (suffix_len >= path_len) ||
+      ('.' == path[path_len - suffix_len - 1])) {
+    return res;
   }
+  res = CGRAPH_FALSE;
 
   return res;
 }
@@ -143,9 +148,10 @@ cgraph_bool_t cgraph_file_startswith(const cgraph_char_t *path,
       break;
     }
   }
-  if ((CGRAPH_TRUE == res) && ('\0' == *ppath)) {
-    res = CGRAPH_FALSE;
+  if (!((CGRAPH_TRUE == res) && ('\0' == *ppath))) {
+    return res;
   }
+  res = CGRAPH_FALSE;
 
   return res;
 }
@@ -342,15 +348,17 @@ cgraph_char_t **cgraph_file_walk(const cgraph_char_t *path) {
   DWORD dwSize = MAX_PATH;
   char szLogicalDrives[MAX_PATH] = {'\0'};
   DWORD dwResult;
+  char *szSingleDrive;
   if ((0 != strcmp(path, "/")) && (0 != strcmp(path, "\\"))) {
     return ext;
   }
   dwResult = GetLogicalDriveStringsA(dwSize, szLogicalDrives);
-  if ((dwResult > 0) && (dwResult <= MAX_PATH)) {
-    char *szSingleDrive = szLogicalDrives;
-    while (*szSingleDrive) {
-      szSingleDrive += strlen(szSingleDrive) + 1;
-    }
+  if ((dwResult <= 0) || (dwResult > MAX_PATH)) {
+    return ext;
+  }
+  szSingleDrive = szLogicalDrives;
+  while (*szSingleDrive) {
+    szSingleDrive += strlen(szSingleDrive) + 1;
   }
 #endif
 #endif
@@ -459,15 +467,16 @@ CERROR:
 __INLINE__ cgraph_size_t cgraph_file_sprintln(cgraph_char_t *cbuf,
                                               const cgraph_size_t size,
                                               const cgraph_size_t pos) {
-  if ((NULL != cbuf) && ((pos + __PLAT_ENDL_SIZE) < size)) {
-    cbuf += pos;
-#if __PLAT_ENDL_TYPE == __PLAT_ENDL_WIN
-    *(cbuf++) = __PLAT_ENDL_C0;
-    *(cbuf++) = __PLAT_ENDL_C1;
-#else
-    *(cbuf++) = __PLAT_ENDL_C;
-#endif
+  if ((NULL == cbuf) || ((pos + __PLAT_ENDL_SIZE) >= size)) {
+    return __PLAT_ENDL_SIZE;
   }
+  cbuf += pos;
+#if __PLAT_ENDL_TYPE == __PLAT_ENDL_WIN
+  *(cbuf++) = __PLAT_ENDL_C0;
+  *(cbuf++) = __PLAT_ENDL_C1;
+#else
+  *(cbuf++) = __PLAT_ENDL_C;
+#endif
 
   return __PLAT_ENDL_SIZE;
 }
@@ -735,7 +744,8 @@ cgraph_size_t cgraph_file_fgets(cgraph_char_t *cbuf, const cgraph_size_t size,
         ungetc(ch, fp);
       }
       break;
-    } else if ('\n' == ch) {
+    }
+    if ('\n' == ch) {
       break;
     }
     cbuf[len++] = (cgraph_char_t)ch;

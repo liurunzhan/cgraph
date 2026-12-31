@@ -260,12 +260,13 @@ CERROR:
  */
 cgraph_size_t cgraph_memlen(const void *mem, const cgraph_uint_t end) {
   cgraph_size_t n = 0;
-  if (NULL != mem) {
-    const cgraph_uint8_t target = (cgraph_uint8_t)end;
-    const cgraph_addr_t pmem = (cgraph_addr_t)mem;
-    while (target != pmem[n]) {
-      n++;
-    }
+  const cgraph_uint8_t target = (cgraph_uint8_t)end;
+  const cgraph_addr_t pmem = (cgraph_addr_t)mem;
+  if (NULL == mem) {
+    return n;
+  }
+  while (target != pmem[n]) {
+    n++;
   }
 
   return n;
@@ -277,11 +278,12 @@ cgraph_size_t cgraph_memlen(const void *mem, const cgraph_uint_t end) {
  */
 void *cgraph_memend(const void *mem, const cgraph_uint_t end) {
   cgraph_addr_t pmem = (cgraph_addr_t)mem;
-  if (NULL != pmem) {
-    const cgraph_uint8_t target = (cgraph_uint8_t)end;
-    while (target != *pmem) {
-      pmem++;
-    }
+  const cgraph_uint8_t target = (cgraph_uint8_t)end;
+  if (NULL == pmem) {
+    return pmem;
+  }
+  while (target != *pmem) {
+    pmem++;
   }
 
   return pmem;
@@ -294,6 +296,8 @@ void *cgraph_memend(const void *mem, const cgraph_uint_t end) {
  */
 cgraph_bool_t cgraph_memcmp(const void *mem1, const void *mem2,
                             const cgraph_size_t n) {
+  cgraph_addr_t pmem1, pmem2;
+  cgraph_size_t len;
   if ((mem1 == mem2) || (0 == n)) {
     return CGRAPH_TRUE;
   }
@@ -302,19 +306,19 @@ cgraph_bool_t cgraph_memcmp(const void *mem1, const void *mem2,
   }
   if (0 < n) {
     return CGRAPH_TEST(0 == memcmp(mem1, mem2, (size_t)n));
-  } else {
-    cgraph_addr_t pmem1 = (cgraph_addr_t)mem1, pmem2 = (cgraph_addr_t)mem2;
-    cgraph_size_t len = n;
-    while (0 > len) {
-      if (*pmem1 != *pmem2) {
-        return CGRAPH_FALSE;
-      }
-      pmem1--;
-      pmem2--;
-      len++;
-    }
-    return CGRAPH_TRUE;
   }
+  pmem1 = (cgraph_addr_t)mem1;
+  pmem2 = (cgraph_addr_t)mem2;
+  len = n;
+  while (0 > len) {
+    if (*pmem1 != *pmem2) {
+      return CGRAPH_FALSE;
+    }
+    pmem1--;
+    pmem2--;
+    len++;
+  }
+  return CGRAPH_TRUE;
 }
 
 /**
@@ -366,23 +370,24 @@ CERROR:
  */
 void *cgraph_memchr(const void *mem, cgraph_int_t ch, const cgraph_size_t n) {
   const int target = (int)(cgraph_uint8_t)ch;
+  cgraph_addr_t pmem;
+  cgraph_size_t len;
   if ((NULL == mem) || (0 == n)) {
     goto CERROR;
   }
   if (0 < n) {
     return (void *)memchr(mem, target, (size_t)n);
-  } else {
-    cgraph_addr_t pmem = (cgraph_addr_t)mem;
-    cgraph_size_t len = n;
-    while (0 > len) {
-      if (target == *pmem) {
-        return (void *)pmem;
-      }
-      pmem--;
-      len++;
-    }
-    return NULL;
   }
+  pmem = (cgraph_addr_t)mem;
+  len = n;
+  while (0 > len) {
+    if (target == *pmem) {
+      return (void *)pmem;
+    }
+    pmem--;
+    len++;
+  }
+  return NULL;
   /* errors output for debugging */
 CERROR:
 #ifdef DEBUG
@@ -450,12 +455,13 @@ CERROR:
  *        decrement the live allocation count.
  */
 void cgraph_free(void *mem) {
-  if (NULL != mem) {
-    if (0 < __cgraph_alloc_cnt__) {
-      __cgraph_alloc_cnt__ -= 1;
-    }
-    free(mem);
+  if (NULL == mem) {
+    return;
   }
+  if (0 < __cgraph_alloc_cnt__) {
+    __cgraph_alloc_cnt__ -= 1;
+  }
+  free(mem);
 }
 
 /**
@@ -463,16 +469,18 @@ void cgraph_free(void *mem) {
  * @details Leading zero bytes are skipped; an all-zero buffer has length 0.
  */
 cgraph_size_t cgraph_abitlen(const void *mem, const cgraph_size_t n) {
-  if ((NULL != mem) && (0 < n)) {
-    cgraph_addr_t pmem = (cgraph_addr_t)mem;
-    cgraph_size_t i = 0;
-    for (; (i < n) && (0 == pmem[i]); i++) {
-    }
-    if (i < n) {
-      return ((n - i - 1) << 3) + cgraph_math_abitlen(pmem[i]);
-    }
+  cgraph_addr_t pmem;
+  cgraph_size_t i;
+  if ((NULL == mem) || (0 >= n)) {
+    return 0;
   }
-
+  pmem = (cgraph_addr_t)mem;
+  i = 0;
+  for (; (i < n) && (0 == pmem[i]); i++) {
+  }
+  if (i < n) {
+    return ((n - i - 1) << 3) + cgraph_math_abitlen(pmem[i]);
+  }
   return 0;
 }
 
@@ -485,11 +493,13 @@ cgraph_size_t cgraph_adatlen(const void *mem, const cgraph_size_t n,
                              const cgraph_size_t datsize,
                              cgraph_bool_t (*func)(const void *data)) {
   cgraph_size_t datlen = n;
-  if ((NULL != mem) && (0 < n) && (NULL != func)) {
-    cgraph_addr_t pmem = (cgraph_addr_t)mem;
-    for (; (0 < datlen) && (CGRAPH_TRUE == func(pmem));
-         pmem += datsize, datlen--) {
-    }
+  cgraph_addr_t pmem;
+  if (!((NULL != mem) && (0 < n) && (NULL != func))) {
+    return datlen;
+  }
+  pmem = (cgraph_addr_t)mem;
+  for (; (0 < datlen) && (CGRAPH_TRUE == func(pmem));
+       pmem += datsize, datlen--) {
   }
 
   return datlen;
@@ -1260,9 +1270,10 @@ cgraph_char_t *cgraph_bufend(const cgraph_char_t *buf, const cgraph_char_t ch,
     pbuf -= 1;
     i -= 1;
   }
-  if (NULL != pos) {
-    *pos = i;
+  if (NULL == pos) {
+    return pbuf;
   }
+  *pos = i;
 
   return pbuf;
 }
@@ -1291,9 +1302,10 @@ cgraph_char_t *cgraph_bufendswith(const cgraph_char_t *buf,
   if (ch == *pbuf) {
     cpos = 0;
   }
-  if (NULL != npos) {
-    *npos = cpos;
+  if (NULL == npos) {
+    return pbuf;
   }
+  *npos = cpos;
 
   return pbuf;
 }

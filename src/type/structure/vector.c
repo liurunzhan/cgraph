@@ -8,6 +8,61 @@
 #include "template_struct.ct"
 
 /**
+ * @brief Create a vector with the requested length
+ */
+TYPE *FUNCTION(NAME, create)(const cgraph_type_t type,
+                             const cgraph_size_t size) {
+  TYPE *cthis = FUNCTION(NAME, calloc)(type, size);
+  if (NULL == cthis) {
+    return cthis;
+  }
+  cthis->len = size;
+
+  return cthis;
+}
+
+/**
+ * @brief Change the element type of a vector
+ */
+TYPE *FUNCTION(NAME, retype)(TYPE *cthis, const cgraph_type_t type) {
+  cgraph_bool_t error = CGRAPH_FALSE;
+
+  return FUNCTION(NAME, realloc)(cthis, type, CGRAPH_SIZE(cthis),
+                                 CGRAPH_SIZE(cthis), &error);
+}
+
+/**
+ * @brief Resize the vector capacity and length
+ */
+TYPE *FUNCTION(NAME, resize)(TYPE *cthis, const cgraph_type_t type,
+                             const cgraph_size_t size) {
+  cgraph_bool_t error = CGRAPH_FALSE;
+  cgraph_size_t old_len;
+  if (NULL == cthis) {
+    return FUNCTION(NAME, create)(type, size);
+  }
+  old_len = cthis->len;
+  if (0 >= size) {
+    FUNCTION(NAME, _free_range)(cthis, 0, cthis->len,
+                                CGRAPH_DTYPE_TYPE(cthis));
+    cthis->len = 0;
+    return cthis;
+  }
+  cthis = FUNCTION(NAME, realloc)(cthis, type, cthis->size, size, &error);
+  if ((NULL == cthis) || (CGRAPH_FALSE != error)) {
+    return cthis;
+  }
+  if (size > old_len) {
+    cgraph_memset(
+        (cgraph_addr_t)cthis->data + old_len * FUNCTION(NAME, _stride)(type), 0,
+        (size - old_len) * FUNCTION(NAME, _stride)(type));
+  }
+  cthis->len = size;
+
+  return cthis;
+}
+
+/**
  * @brief Compare two values for equality for cgraph_vector_t
  */
 cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
@@ -23,10 +78,11 @@ cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
 
   type = CGRAPH_DTYPE_TYPE(x);
   len = x->len;
-  if ((type == CGRAPH_DTYPE_TYPE(y)) && (len == y->len)) {
-    OBJECT(type, cmp)
-    (x->data, y->data, &flag, len, OBJECT(type, eq));
+  if (!((type == CGRAPH_DTYPE_TYPE(y)) && (len == y->len))) {
+    return flag;
   }
+  OBJECT(type, cmp)
+  (x->data, y->data, &flag, len, OBJECT(type, eq));
 
   return flag;
 }

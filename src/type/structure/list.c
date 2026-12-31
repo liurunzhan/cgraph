@@ -23,10 +23,11 @@ cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
 
   type = CGRAPH_DTYPE_TYPE(x);
   len = x->len;
-  if ((type == CGRAPH_DTYPE_TYPE(y)) && (len == y->len)) {
-    OBJECT(type, cmp)
-    (x->data, y->data, &flag, len, OBJECT(type, eq));
+  if (!((type == CGRAPH_DTYPE_TYPE(y)) && (len == y->len))) {
+    return flag;
   }
+  OBJECT(type, cmp)
+  (x->data, y->data, &flag, len, OBJECT(type, eq));
 
   return flag;
 }

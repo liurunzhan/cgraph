@@ -387,10 +387,11 @@ TYPE FUNCTION(NAME, shl)(const TYPE x, const cgraph_size_t len) {
  */
 TYPE FUNCTION(NAME, rol)(const TYPE x, const cgraph_size_t len) {
   TYPE res = x;
-  if (len & USIZE_C(1)) {
-    POINT2D_X(res) = POINT2D_Y(x);
-    POINT2D_Y(res) = POINT2D_X(x);
+  if (!(len & USIZE_C(1))) {
+    return res;
   }
+  POINT2D_X(res) = POINT2D_Y(x);
+  POINT2D_Y(res) = POINT2D_X(x);
 
   return res;
 }
@@ -1052,9 +1053,10 @@ TYPE FUNCTION(NAME, line)(const TYPE x, const TYPE y, DATA_TYPE *z) {
   TYPE res;
   POINT2D_X(res) = POINT2D_Y(y) - POINT2D_Y(x);
   POINT2D_Y(res) = POINT2D_X(x) - POINT2D_X(y);
-  if (NULL != z) {
-    *z = POINT2D_X(y) * POINT2D_Y(x) - POINT2D_X(x) * POINT2D_Y(y);
+  if (NULL == z) {
+    return res;
   }
+  *z = POINT2D_X(y) * POINT2D_Y(x) - POINT2D_X(x) * POINT2D_Y(y);
 
   return res;
 }
@@ -1108,9 +1110,10 @@ TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
   }
   cgraph_free(cbuf);
 done:
-  if (NULL != error) {
-    *error = _error;
+  if (NULL == error) {
+    return res;
   }
+  *error = _error;
 
   return res;
 }

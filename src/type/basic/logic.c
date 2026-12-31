@@ -77,9 +77,10 @@ TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
     }
     }
   }
-  if (NULL != error) {
-    *error = _error;
+  if (NULL == error) {
+    return res;
   }
+  *error = _error;
 
   return res;
 }
@@ -122,9 +123,10 @@ TYPE *FUNCTION(NAME, decodes)(const cgraph_char_t *cstr,
     }
     CGRAPH_LOOP_END
   }
-  if (NULL != error) {
-    *error = _error;
+  if (NULL == error) {
+    return cthis;
   }
+  *error = _error;
 
   return cthis;
 }

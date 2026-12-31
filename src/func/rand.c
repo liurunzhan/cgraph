@@ -58,9 +58,10 @@ cgraph_uint32_t cgraph_rand32_miller(void) {
   rand32_seed =
       (cgraph_uint32_t)((UINT64_C(48271) * (cgraph_uint64_t)rand32_seed) %
                         MILLER_M);
-  if (0 == rand32_seed) {
-    rand32_seed = UINT32_C(1);
+  if (0 != rand32_seed) {
+    return rand32_seed;
   }
+  rand32_seed = UINT32_C(1);
 
   return rand32_seed;
 #undef MILLER_A

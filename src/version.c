@@ -26,9 +26,10 @@ void cgraph_version_parse(cgraph_char_t **version, cgraph_int_t *major,
   if (NULL != subminor) {
     *subminor = cgraph_subminor;
   }
-  if (NULL != patch) {
-    *patch = cgraph_patch;
+  if (NULL == patch) {
+    return;
   }
+  *patch = cgraph_patch;
 }
 
 /**
@@ -51,9 +52,10 @@ cgraph_size_t cgraph_version_print(void) {
  */
 cgraph_size_t cgraph_version_fprintln(FILE *fp) {
   cgraph_size_t len = cgraph_version_fprint(fp);
-  if (0 < len) {
-    len += cgraph_file_println();
+  if (!(0 < len)) {
+    return len;
   }
+  len += cgraph_file_println();
 
   return len;
 }

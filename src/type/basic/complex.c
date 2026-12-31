@@ -49,9 +49,10 @@ TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
     COMPLEX_IMAG(res) = DATA_ZERO;
   }
 done:
-  if (NULL != error) {
-    *error = _error;
+  if (NULL == error) {
+    return res;
   }
+  *error = _error;
 
   return res;
 }
@@ -110,9 +111,10 @@ cgraph_size_t FUNCTION(NAME, hash)(const TYPE cthis) {
  */
 cgraph_bool_t FUNCTION(NAME, check)(const TYPE cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
-  if (DATA_TEST(cthis)) {
-    flag = CGRAPH_TRUE;
+  if (!DATA_TEST(cthis)) {
+    return flag;
   }
+  flag = CGRAPH_TRUE;
 
   return flag;
 }
@@ -1603,30 +1605,32 @@ TYPE FUNCTION(NAME, ixpow)(const DATA_TYPE x, const TYPE y) {
 
 /** @brief Fast Fourier Transform (fft) */
 TYPE *FUNCTION(NAME, fft)(TYPE *cthis, const cgraph_size_t len) {
-  if ((NULL != cthis) && (0 < len) && (0 == (len & 0x01))) {
-    cgraph_size_t i, j, k, times = cgraph_math_log2i(len);
-    for (i = 0, j = len / 2; i < (len - 2); i++) {
-      cgraph_size_t k = len / 2;
-      if (i < j) {
-        SWAP(cthis[i], cthis[j]);
-      }
-      while (k <= j) {
-        j = j - k;
-        k /= 2;
-      }
-      j += k;
+  cgraph_size_t i, j, k, times;
+  if (!((NULL != cthis) && (0 < len) && (0 == (len & 0x01)))) {
+    return cthis;
+  }
+  times = cgraph_math_log2i(len);
+  for (i = 0, j = len / 2; i < (len - 2); i++) {
+    cgraph_size_t k = len / 2;
+    if (i < j) {
+      SWAP(cthis[i], cthis[j]);
     }
-    for (i = 0; i < times; i++) {
-      cgraph_size_t group0 = cgraph_math_pow2i(i), group1 = group0 / 2;
-      for (j = 0; j < group1; j++) {
-        cgraph_size_t n = j * cgraph_math_pow2i(len - times);
-        for (k = i; k < len; j += group0) {
-          cgraph_size_t group2 = k + group1;
-          TYPE wn = FUNCTION(NAME, unit)(len, n),
-               xwn = FUNCTION(NAME, mul)(cthis[group2], wn);
-          cthis[group2] = FUNCTION(NAME, sub)(cthis[k], xwn);
-          cthis[k] = FUNCTION(NAME, add)(cthis[k], xwn);
-        }
+    while (k <= j) {
+      j = j - k;
+      k /= 2;
+    }
+    j += k;
+  }
+  for (i = 0; i < times; i++) {
+    cgraph_size_t group0 = cgraph_math_pow2i(i), group1 = group0 / 2;
+    for (j = 0; j < group1; j++) {
+      cgraph_size_t n = j * cgraph_math_pow2i(len - times);
+      for (k = i; k < len; j += group0) {
+        cgraph_size_t group2 = k + group1;
+        TYPE wn = FUNCTION(NAME, unit)(len, n),
+             xwn = FUNCTION(NAME, mul)(cthis[group2], wn);
+        cthis[group2] = FUNCTION(NAME, sub)(cthis[k], xwn);
+        cthis[k] = FUNCTION(NAME, add)(cthis[k], xwn);
       }
     }
   }
@@ -1636,18 +1640,19 @@ TYPE *FUNCTION(NAME, fft)(TYPE *cthis, const cgraph_size_t len) {
 
 /** @brief Inverse Fast Fourier Transform */
 TYPE *FUNCTION(NAME, ifft)(TYPE *cthis, const cgraph_size_t len) {
-  if ((NULL != cthis) && (0 < len) && (0 == (len & 0x01))) {
-    CGRAPH_LOOP(i, 0, len)
-    cthis[i] = FUNCTION(NAME, conj)(cthis[i]);
-    CGRAPH_LOOP_END
-    cthis = FUNCTION(NAME, fft)(cthis, len);
-    CGRAPH_LOOP(i, 0, len)
-    cthis[i] = FUNCTION(NAME, conj)(cthis[i]);
-    CGRAPH_LOOP_END
-    CGRAPH_LOOP(i, 0, len)
-    cthis[i] = FUNCTION(NAME, divr)(cthis[i], len);
-    CGRAPH_LOOP_END
+  if (!((NULL != cthis) && (0 < len) && (0 == (len & 0x01)))) {
+    return cthis;
   }
+  CGRAPH_LOOP(i, 0, len)
+  cthis[i] = FUNCTION(NAME, conj)(cthis[i]);
+  CGRAPH_LOOP_END
+  cthis = FUNCTION(NAME, fft)(cthis, len);
+  CGRAPH_LOOP(i, 0, len)
+  cthis[i] = FUNCTION(NAME, conj)(cthis[i]);
+  CGRAPH_LOOP_END
+  CGRAPH_LOOP(i, 0, len)
+  cthis[i] = FUNCTION(NAME, divr)(cthis[i], len);
+  CGRAPH_LOOP_END
 
   return cthis;
 }

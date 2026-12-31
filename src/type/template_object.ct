@@ -625,9 +625,10 @@ static TYPE *FUNCTION(NAME, _zero_copy)(const TYPE *x) {
     return NULL;
   }
   res = FUNCTION(NAME, copy)(x, FUNCTION(NAME, len)(x));
-  if (NULL != res) {
-    res = FUNCTION(NAME, zero)(res);
+  if (NULL == res) {
+    return res;
   }
+  res = FUNCTION(NAME, zero)(res);
 
   return res;
 }
@@ -709,9 +710,10 @@ TYPE *FUNCTION(NAME, initdt)(TYPE *cthis, const DATA_TYPE *data,
   type = CGRAPH_DTYPE_TYPE(cthis);
   len = (0 < size) ? size : FUNCTION(NAME, len)(cthis);
   base = OBJECT(type, data)(cthis->data);
-  if ((0 < len) && (NULL != base)) {
-    cgraph_memcpy(base, data, len * OBJECT(type, datsize)());
+  if (!((0 < len) && (NULL != base))) {
+    return cthis;
   }
+  cgraph_memcpy(base, data, len * OBJECT(type, datsize)());
 
   return cthis;
 }
@@ -1302,9 +1304,10 @@ TYPE *FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
                              cgraph_bool_t *error) {
   (void)cstr;
   (void)len;
-  if (NULL != error) {
-    *error = CGRAPH_TRUE;
+  if (NULL == error) {
+    return NULL;
   }
+  *error = CGRAPH_TRUE;
 
   return NULL;
 }
@@ -1349,9 +1352,10 @@ cgraph_size_t FUNCTION(NAME, print)(const TYPE *cthis) {
  */
 cgraph_size_t FUNCTION(NAME, fprintln)(FILE *fp, const TYPE *cthis) {
   cgraph_size_t len = FUNCTION(NAME, fprint)(fp, cthis);
-  if (0 < len) {
-    len += cgraph_file_fprintln(fp);
+  if (!(0 < len)) {
+    return len;
   }
+  len += cgraph_file_fprintln(fp);
 
   return len;
 }

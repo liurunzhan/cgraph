@@ -38,11 +38,12 @@ cgraph_sir_t cgraph_sir_next(const cgraph_sir_t current,
 cgraph_sir_t *cgraph_sir_series(cgraph_sir_t *data, const cgraph_size_t len,
                                 const cgraph_float64_t beta,
                                 const cgraph_float64_t gamma) {
-  if (NULL != data) {
-    CGRAPH_LOOP(i, 1, len)
-    data[i] = cgraph_sir_next(data[i - 1], beta, gamma);
-    CGRAPH_LOOP_END
+  if (NULL == data) {
+    return data;
   }
+  CGRAPH_LOOP(i, 1, len)
+  data[i] = cgraph_sir_next(data[i - 1], beta, gamma);
+  CGRAPH_LOOP_END
 
   return data;
 }
@@ -95,11 +96,12 @@ cgraph_seir_t *cgraph_seir_series(cgraph_seir_t *data, const cgraph_size_t len,
                                   const cgraph_float64_t beta,
                                   const cgraph_float64_t gamma,
                                   const cgraph_float64_t delta) {
-  if (NULL != data) {
-    CGRAPH_LOOP(i, 1, len)
-    data[i] = cgraph_seir_next(data[i - 1], alpha, beta, gamma, delta);
-    CGRAPH_LOOP_END
+  if (NULL == data) {
+    return data;
   }
+  CGRAPH_LOOP(i, 1, len)
+  data[i] = cgraph_seir_next(data[i - 1], alpha, beta, gamma, delta);
+  CGRAPH_LOOP_END
 
   return data;
 }
@@ -156,11 +158,12 @@ cgraph_seird_series(cgraph_seird_t *data, const cgraph_size_t len,
                     const cgraph_float64_t alpha, const cgraph_float64_t beta,
                     const cgraph_float64_t gamma, const cgraph_float64_t delta,
                     const cgraph_float64_t lambda) {
-  if (NULL != data) {
-    CGRAPH_LOOP(i, 1, len)
-    data[i] = cgraph_seird_next(data[i - 1], alpha, beta, gamma, delta, lambda);
-    CGRAPH_LOOP_END
+  if (NULL == data) {
+    return data;
   }
+  CGRAPH_LOOP(i, 1, len)
+  data[i] = cgraph_seird_next(data[i - 1], alpha, beta, gamma, delta, lambda);
+  CGRAPH_LOOP_END
 
   return data;
 }

@@ -10,6 +10,106 @@
 #endif
 
 /**
+ * @brief Return the allocation stride of one element type
+ */
+__INLINE__ static cgraph_size_t FUNCTION(NAME, _esize)(
+    const cgraph_type_t type) {
+#if defined(TYPE_BIGMAT)
+  return OBJECT(type, tbmatsize)();
+#else
+  return OBJECT(type, tstrusize)();
+#endif
+}
+
+/**
+ * @brief Return the element stride used by container operations
+ */
+__INLINE__ static cgraph_size_t FUNCTION(NAME, _stride)(
+    const cgraph_type_t type) {
+  return OBJECT(type, tstrusize)();
+}
+
+/**
+ * @brief Check whether elements of the given type are owned pointers
+ */
+__INLINE__ static cgraph_bool_t FUNCTION(NAME, _isptr)(
+    const cgraph_type_t type) {
+  return CGRAPH_TEST((0 == type) || (CGRAPH_DTYPE_PTR_MIN <= type));
+}
+
+/**
+ * @brief Check whether two value types share the same storage layout
+ */
+__INLINE__ static cgraph_bool_t FUNCTION(NAME, _same_layout)(
+    const cgraph_type_t x, const cgraph_type_t y) {
+  return CGRAPH_TEST((!FUNCTION(NAME, _isptr)(x)) &&
+                     (!FUNCTION(NAME, _isptr)(y)) &&
+                     (FUNCTION(NAME, _stride)(x) ==
+                      FUNCTION(NAME, _stride)(y)) &&
+                     (FUNCTION(NAME, _esize)(x) ==
+                      FUNCTION(NAME, _esize)(y)));
+}
+
+/**
+ * @brief Release owned pointer elements in the half-open index range
+ */
+static void FUNCTION(NAME, _free_range)(TYPE *cthis, const cgraph_size_t from,
+                                        const cgraph_size_t to,
+                                        const cgraph_type_t type) {
+  cgraph_addr_t data;
+  cgraph_size_t esize, i;
+  if ((NULL == cthis) || (NULL == cthis->data) || (from >= to) ||
+      !FUNCTION(NAME, _isptr)(type)) {
+    return;
+  }
+  data = (cgraph_addr_t)cthis->data;
+  esize = FUNCTION(NAME, _stride)(type);
+  for (i = from; i < to; i++) {
+    OBJECT(type, free)(data + i * esize);
+  }
+}
+
+/**
+ * @brief Deep copy elements from one container to another
+ */
+static cgraph_bool_t FUNCTION(NAME, _copy_range)(TYPE *dst, const TYPE *src,
+                                                 const cgraph_size_t len) {
+  cgraph_type_t type;
+  cgraph_size_t esize, i, j;
+  cgraph_addr_t sdata, ddata;
+  if ((NULL == dst) || (NULL == src) || (0 >= len)) {
+    return CGRAPH_TRUE;
+  }
+  type = CGRAPH_DTYPE_TYPE(src);
+  esize = FUNCTION(NAME, _stride)(type);
+  sdata = (cgraph_addr_t)src->data;
+  ddata = (cgraph_addr_t)dst->data;
+  if (!FUNCTION(NAME, _isptr)(type)) {
+    cgraph_memcpy(dst->data, src->data, len * esize);
+    return CGRAPH_TRUE;
+  }
+  for (i = 0; i < len; i++) {
+    void *obj = *(void **)(sdata + i * esize);
+    void *dup = NULL;
+    cgraph_size_t obj_len = 0;
+    if (NULL == obj) {
+      continue;
+    }
+    obj_len = OBJECT(type, len)(obj);
+    dup = OBJECT(type, copy)(sdata + i * esize, obj_len);
+    if (NULL == dup) {
+      for (j = 0; j < i; j++) {
+        OBJECT(type, free)(ddata + j * esize);
+      }
+      cgraph_memset(ddata, 0, i * esize);
+      return CGRAPH_FALSE;
+    }
+    *(void **)(ddata + i * esize) = dup;
+  }
+  return CGRAPH_TRUE;
+}
+
+/**
  * @brief Internal helper for update
  */
 __INLINE__ static void *FUNCTION(NAME, _update)(void *cthis,
@@ -17,12 +117,13 @@ __INLINE__ static void *FUNCTION(NAME, _update)(void *cthis,
                                                 const cgraph_size_t len,
                                                 const cgraph_size_t size) {
   TYPE *_cthis = (TYPE *)cthis;
+  cgraph_size_t esize = 0;
   if (NULL == _cthis) {
     return _cthis;
   }
   CGRAPH_DTYPE_TYPE(_cthis) = type;
   _cthis->len = ((0 <= len) ? len : _cthis->len);
-  _cthis->size = ((_cthis->size < size) ? size : _cthis->size);
+  _cthis->size = ((0 < size) ? size : _cthis->size);
 #if defined(TYPE_MATRIX) || defined(TYPE_BIGMAT) || defined(TYPE_SPAMAT)
   _cthis->row = ((0 <= len) ? len : _cthis->row);
   _cthis->column = ((0 < _cthis->column) ? _cthis->column : 0);
@@ -31,10 +132,11 @@ __INLINE__ static void *FUNCTION(NAME, _update)(void *cthis,
   _cthis->index_j = ((0 < _cthis->index_j) ? _cthis->index_j : 0);
   _cthis->index_k = ((0 < _cthis->index_k) ? _cthis->index_k : 0);
 #endif
+  esize = FUNCTION(NAME, _esize)(type);
   _cthis->root =
       (DATA_TYPE *)CGRAPH_PTRADDR2V(_cthis, FUNCTION(NAME, tsize)());
   _cthis->data = (DATA_TYPE *)CGRAPH_PTRADDR2V(
-      _cthis->root, CGRAPH_MEMORY_HEADER_SIZE * OBJECT(type, tptrsize)());
+      _cthis->root, CGRAPH_MEMORY_HEADER_SIZE * esize);
 
   return _cthis;
 }
@@ -65,17 +167,11 @@ __INLINE__ cgraph_size_t FUNCTION(NAME, size)(const TYPE *cthis) {
  */
 __INLINE__ cgraph_size_t FUNCTION(NAME, msize)(const cgraph_type_t type,
                                                const cgraph_size_t size) {
-#if defined(TYPE_BIGMAT)
   return (0 < size)
              ? (FUNCTION(NAME, tsize)() +
-                (size + CGRAPH_MEMORY_FREED_SIZE) * OBJECT(type, tbmatsize)())
+                (size + CGRAPH_MEMORY_FREED_SIZE) *
+                    FUNCTION(NAME, _esize)(type))
              : 0;
-#else
-  return (0 < size)
-             ? (FUNCTION(NAME, tsize)() +
-                (size + CGRAPH_MEMORY_FREED_SIZE) * OBJECT(type, tstrusize)())
-             : 0;
-#endif
 }
 
 /**
@@ -83,9 +179,9 @@ __INLINE__ cgraph_size_t FUNCTION(NAME, msize)(const cgraph_type_t type,
  */
 TYPE *FUNCTION(NAME, calloc)(const cgraph_type_t type,
                              const cgraph_size_t size) {
-  TYPE *cthis = (TYPE *)cgraph_calloc(FUNCTION(NAME, msize)(ID, size));
+  TYPE *cthis = (TYPE *)cgraph_calloc(FUNCTION(NAME, msize)(type, size));
 
-  return FUNCTION(NAME, _update)(cthis, type, -1, size);
+  return FUNCTION(NAME, _update)(cthis, type, 0, size);
 }
 
 /**
@@ -94,17 +190,64 @@ TYPE *FUNCTION(NAME, calloc)(const cgraph_type_t type,
 TYPE *FUNCTION(NAME, realloc)(TYPE *cthis, const cgraph_type_t type,
                               const cgraph_size_t old_size,
                               cgraph_size_t new_size, cgraph_bool_t *error) {
-  cgraph_size_t size = 0;
-  cgraph_type_t _type = type;
-  if (NULL != cthis) {
-    _type = CGRAPH_DTYPE_TYPE(cthis);
-    size = FUNCTION(NAME, msize)(_type, cthis->size);
+  cgraph_bool_t _error = CGRAPH_FALSE;
+  cgraph_bool_t *perror = (NULL != error) ? error : &_error;
+  cgraph_type_t _type;
+  cgraph_size_t _old_size, _old_len, _new_len;
+  (void)old_size;
+  *perror = CGRAPH_FALSE;
+  if (0 >= new_size) {
+    *perror = CGRAPH_TRUE;
+    return cthis;
   }
-  cthis = (TYPE *)cgraph_realloc(cthis, size,
-                                 FUNCTION(NAME, msize)(_type, new_size), error);
-  if ((NULL != error) && (CGRAPH_FALSE == *error)) {
-    cthis = FUNCTION(NAME, _update)(cthis, _type, -1, new_size);
+  if (NULL == cthis) {
+    cthis = FUNCTION(NAME, calloc)(type, new_size);
+    if (NULL == cthis) {
+      *perror = CGRAPH_TRUE;
+    }
+    return cthis;
   }
+  _type = CGRAPH_DTYPE_TYPE(cthis);
+  _old_size = cthis->size;
+  _old_len = cthis->len;
+  if ((_type != type) && !FUNCTION(NAME, _same_layout)(_type, type)) {
+    TYPE *_object = FUNCTION(NAME, calloc)(type, new_size);
+    if (NULL == _object) {
+      *perror = CGRAPH_TRUE;
+      return cthis;
+    }
+    FUNCTION(NAME, _free_range)(cthis, 0, _old_len, _type);
+    cgraph_memcpy(_object, cthis, FUNCTION(NAME, tsize)());
+    _new_len = CGRAPH_MIN(_old_len, new_size);
+    cgraph_free(cthis);
+    cthis = FUNCTION(NAME, _update)(_object, type, -1, new_size);
+    cthis->len = _new_len;
+    return cthis;
+  }
+  _type = type;
+  if (0 >= _old_size) {
+    *perror = CGRAPH_TRUE;
+    return cthis;
+  }
+  if ((new_size < _old_len) && FUNCTION(NAME, _isptr)(_type)) {
+    FUNCTION(NAME, _free_range)(cthis, new_size, _old_len, _type);
+  }
+  if (new_size < _old_len) {
+    cthis->len = new_size;
+  }
+  cthis = (TYPE *)cgraph_realloc(
+      cthis, FUNCTION(NAME, msize)(_type, _old_size),
+      FUNCTION(NAME, msize)(_type, new_size), perror);
+  if (CGRAPH_FALSE != *perror) {
+    return cthis;
+  }
+  cthis = FUNCTION(NAME, _update)(cthis, _type, -1, new_size);
+  if (!(new_size > _old_size)) {
+    return cthis;
+  }
+  cgraph_memset((cgraph_addr_t)cthis->data +
+                    _old_size * FUNCTION(NAME, _stride)(_type),
+                0, (new_size - _old_size) * FUNCTION(NAME, _stride)(_type));
 
   return cthis;
 }
@@ -116,22 +259,36 @@ TYPE *FUNCTION(NAME, copy)(const TYPE *cthis, const cgraph_size_t size) {
   TYPE *_cthis = (TYPE *)cthis;
   TYPE *_object = NULL;
   cgraph_type_t _type;
-  cgraph_size_t _old_size, _size;
+  cgraph_size_t _len, _copy_len, _cap;
   if (NULL == _cthis) {
     return _object;
   }
   _type = CGRAPH_DTYPE_TYPE(_cthis);
-  _old_size = OBJECT(_type, len)(_cthis->data);
-  _size = _old_size > size ? size : _old_size;
-  _object = (TYPE *)FUNCTION(NAME, calloc)(_type, _size);
+  _len = _cthis->len;
+  _copy_len = _len;
+  _cap = _cthis->size;
+  if ((0 < size) && (size < _len)) {
+    _copy_len = size;
+    _cap = size;
+  }
+  if (_cap < _copy_len) {
+    _cap = _copy_len;
+  }
+  if (0 >= _cap) {
+    _cap = 1;
+  }
+  _object = (TYPE *)FUNCTION(NAME, calloc)(_type, _cap);
   if (NULL == _object) {
     return _object;
   }
   cgraph_memcpy(_object, _cthis, FUNCTION(NAME, tsize)());
-  FUNCTION(NAME, _update)
-  (_object, _type, -1, _size);
-  cgraph_memcpy(_object->data, _cthis->data,
-                OBJECT(_type, msize)(_type, _size));
+  _object = (TYPE *)FUNCTION(NAME, _update)(_object, _type, -1, _cap);
+  _object->len = 0;
+  if (!FUNCTION(NAME, _copy_range)(_object, _cthis, _copy_len)) {
+    FUNCTION(NAME, free)(_object);
+    return NULL;
+  }
+  _object->len = _copy_len;
 
   return _object;
 }
@@ -147,10 +304,7 @@ void FUNCTION(NAME, free)(TYPE *cthis) {
   type = CGRAPH_DTYPE_TYPE(cthis);
   /** free the element objects stored in the data buffer; iterate len,
    *  not size, since slots beyond len are stale after pop/delete */
-  if ((0 == type) || (CGRAPH_DTYPE_PTR_MIN <= type)) {
-    OBJECT(type, for1v)
-    (cthis->data, cthis->len, OBJECT(type, free));
-  }
+  FUNCTION(NAME, _free_range)(cthis, 0, cthis->len, type);
   cgraph_free(cthis);
 }
 
@@ -165,8 +319,14 @@ TYPE *FUNCTION(NAME, memcpy)(TYPE *x, const TYPE *y, const cgraph_size_t size) {
     return _x;
   }
   type = CGRAPH_DTYPE_TYPE(_y);
+  if (type != CGRAPH_DTYPE_TYPE(_x)) {
+    return _x;
+  }
   len = CGRAPH_MIN(CGRAPH_MIN(_x->len, _y->len), size);
-  cgraph_memcpy(_x->data, _y->data, OBJECT(type, msize)(type, len));
+  if (0 >= len) {
+    return _x;
+  }
+  cgraph_memcpy(_x->data, _y->data, len * FUNCTION(NAME, _stride)(type));
 
   return _x;
 }
@@ -215,7 +375,7 @@ cgraph_size_t FUNCTION(NAME, hash)(const TYPE *cthis) {
     return CGRAPH_ABS(hash);
   }
   type = CGRAPH_DTYPE_TYPE(_cthis);
-  esize = OBJECT(type, tstrusize)();
+  esize = FUNCTION(NAME, _stride)(type);
   data = (cgraph_addr_t)_cthis->data;
   hash = USIZE_C(2166136261);
   CGRAPH_LOOP(i, 0, _cthis->len)
@@ -273,7 +433,7 @@ cgraph_bool_t FUNCTION(NAME, find)(const TYPE *cthis, const void *x) {
   CGRAPH_LOOP(i, 0, cthis->len)
   OBJECT(type, eq)(data, (void *)x, &res);
   if (CGRAPH_FALSE == res) {
-    data += OBJECT(type, tstrusize)();
+    data += FUNCTION(NAME, _stride)(type);
     continue;
   }
   break;
@@ -292,7 +452,7 @@ TYPE *FUNCTION(NAME, push)(TYPE *cthis, const void *x) {
     return cthis;
   }
   type = CGRAPH_DTYPE_TYPE(cthis);
-  esize = OBJECT(type, tstrusize)();
+  esize = FUNCTION(NAME, _stride)(type);
   if (cthis->len >= cthis->size) {
     cgraph_bool_t error = CGRAPH_FALSE;
     cthis = FUNCTION(NAME, realloc)(cthis, type, cthis->size,
@@ -319,7 +479,7 @@ void *FUNCTION(NAME, pop)(TYPE *cthis) {
   }
   type = CGRAPH_DTYPE_TYPE(cthis);
   slot = (cgraph_addr_t)cthis->data +
-         (cthis->len - 1) * OBJECT(type, tstrusize)();
+         (cthis->len - 1) * FUNCTION(NAME, _stride)(type);
   if ((0 == type) || (CGRAPH_DTYPE_PTR_MIN <= type)) {
     /** pointer elements: hand the object pointer to the caller */
     res = (void *)(*(TYPE **)slot);
@@ -345,7 +505,7 @@ TYPE *FUNCTION(NAME, delete)(TYPE *cthis, const void *x) {
     return cthis;
   }
   type = CGRAPH_DTYPE_TYPE(cthis);
-  esize = OBJECT(type, tstrusize)();
+  esize = FUNCTION(NAME, _stride)(type);
   data = (cgraph_addr_t)cthis->data;
   CGRAPH_LOOP(i, 0, cthis->len)
   OBJECT(type, eq)(data, (void *)x, &found);
@@ -513,7 +673,7 @@ TYPE *FUNCTION(NAME, disable)(TYPE *cthis, const void *x) {
     return cthis;
   }
   type = CGRAPH_DTYPE_TYPE(cthis);
-  esize = OBJECT(type, tstrusize)();
+  esize = FUNCTION(NAME, _stride)(type);
   data = (cgraph_addr_t)cthis->data;
   CGRAPH_LOOP(i, 0, cthis->len)
   OBJECT(type, eq)(data, (void *)x, &found);
@@ -537,32 +697,48 @@ TYPE *FUNCTION(NAME, init)(TYPE *cthis, const TYPE *data,
                            const cgraph_size_t size) {
   cgraph_type_t type;
   cgraph_size_t len;
-  if (NULL == data) {
+  cgraph_bool_t error = CGRAPH_FALSE;
+  if ((NULL == data) || (cthis == data)) {
     return cthis;
   }
   type = CGRAPH_DTYPE_TYPE(data);
   len = (0 < size) ? size : CGRAPH_LEN(data);
-  if (NULL == cthis) {
-    cthis = FUNCTION(NAME, calloc)(type, len);
+  if (len > data->len) {
+    len = data->len;
+  }
+  if (len <= 0) {
     if (NULL == cthis) {
       return cthis;
     }
-  } else if (CGRAPH_DTYPE_TYPE(cthis) != type) {
+    FUNCTION(NAME, _free_range)(cthis, 0, cthis->len,
+                                CGRAPH_DTYPE_TYPE(cthis));
+    cthis->len = 0;
+    return cthis;
+  }
+  if ((NULL != cthis) && (CGRAPH_DTYPE_TYPE(cthis) != type)) {
     FUNCTION(NAME, free)(cthis);
-    cthis = FUNCTION(NAME, calloc)(type, len);
-    if (NULL == cthis) {
-      return cthis;
-    }
-  } else {
-    cgraph_bool_t error = CGRAPH_FALSE;
-    cthis = FUNCTION(NAME, realloc)(cthis, type, cthis->size, len, &error);
-    if ((NULL == cthis) || (CGRAPH_FALSE != error)) {
-      return cthis;
-    }
+    cthis = NULL;
+  }
+  cthis = FUNCTION(NAME, realloc)(cthis, type, CGRAPH_SIZE(cthis), len,
+                                  &error);
+  if ((NULL == cthis) || (CGRAPH_FALSE != error)) {
+    return cthis;
+  }
+  if (FUNCTION(NAME, _isptr)(type)) {
+    FUNCTION(NAME, _free_range)(cthis, 0, cthis->len, type);
+    cgraph_memset(cthis->data, 0, len * FUNCTION(NAME, _stride)(type));
+  }
+  cthis->len = 0;
+  if (!FUNCTION(NAME, _copy_range)(cthis, data, len)) {
+    return cthis;
   }
   cthis->len = len;
-  cgraph_memcpy(cthis->data, data->data,
-                len * OBJECT(type, tstrusize)());
+#if defined(TYPE_MATRIX) || defined(TYPE_BIGMAT) || defined(TYPE_SPAMAT)
+  MATRIX_SET_INDEX(cthis, MATRIX_ROW(data), MATRIX_COLUMN(data));
+#elif defined(TYPE_MATRIX3D) || defined(TYPE_BIGMAT3D) || defined(TYPE_SPAMAT3D)
+  MATRIX3D_INDEX_SET(cthis, MATRIX3D_INDEX_I(data), MATRIX3D_INDEX_J(data),
+                     MATRIX3D_INDEX_K(data));
+#endif
 
   return cthis;
 }
@@ -572,20 +748,24 @@ TYPE *FUNCTION(NAME, initdt)(TYPE *cthis, const DATA_TYPE *data,
                              const cgraph_size_t size) {
   cgraph_type_t type;
   cgraph_size_t len;
+  cgraph_bool_t error = CGRAPH_FALSE;
   if ((NULL == cthis) || (NULL == data)) {
     return cthis;
   }
   type = CGRAPH_DTYPE_TYPE(cthis);
   len = (0 < size) ? size : cthis->len;
-  if (0 < len) {
-    cgraph_bool_t error = CGRAPH_FALSE;
-    cthis = FUNCTION(NAME, realloc)(cthis, type, cthis->size, len, &error);
-    if ((NULL == cthis) || (CGRAPH_FALSE != error)) {
-      return cthis;
-    }
-    cgraph_memcpy(cthis->data, data, len * OBJECT(type, tstrusize)());
-    cthis->len = len;
+  if (0 >= len) {
+    return cthis;
   }
+  cthis = FUNCTION(NAME, realloc)(cthis, type, cthis->size, len, &error);
+  if ((NULL == cthis) || (CGRAPH_FALSE != error)) {
+    return cthis;
+  }
+  if (FUNCTION(NAME, _isptr)(type)) {
+    FUNCTION(NAME, _free_range)(cthis, 0, cthis->len, type);
+  }
+  cgraph_memcpy(cthis->data, data, len * FUNCTION(NAME, _stride)(type));
+  cthis->len = len;
 
   return cthis;
 }
@@ -630,7 +810,7 @@ static cgraph_int_t FUNCTION(NAME, _order)(const TYPE *x, const TYPE *y) {
     return (tx < ty) ? -1 : 1;
   }
   len = CGRAPH_MIN(x->len, y->len);
-  esize = OBJECT(tx, tstrusize)();
+  esize = FUNCTION(NAME, _stride)(tx);
   dx = (cgraph_addr_t)x->data;
   dy = (cgraph_addr_t)y->data;
   for (i = 0; i < len; i++, dx += esize, dy += esize) {

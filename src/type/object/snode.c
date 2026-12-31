@@ -21,9 +21,10 @@ cgraph_snode1_t *cgraph_snode1_init(cgraph_snode1_t *cthis, cgraph_snode1_t *p1,
   if (NULL != p1) {
     cthis->p1 = p1;
   }
-  if (NULL != data) {
-    cthis->data = data;
+  if (NULL == data) {
+    return cthis;
   }
+  cthis->data = data;
 
   return cthis;
 }
@@ -32,9 +33,10 @@ cgraph_snode1_t *cgraph_snode1_init(cgraph_snode1_t *cthis, cgraph_snode1_t *p1,
  * @brief Release the object and its resources (singly-linked node)
  */
 void cgraph_snode1_free(cgraph_snode1_t *cthis) {
-  if (NULL != cthis) {
-    cgraph_free(cthis);
+  if (NULL == cthis) {
+    return;
   }
+  cgraph_free(cthis);
 }
 
 /**
@@ -72,9 +74,10 @@ cgraph_snode2_t *cgraph_snode2_init(cgraph_snode2_t *cthis, cgraph_snode2_t *p1,
   if (NULL != p2) {
     cthis->p2 = p2;
   }
-  if (NULL != data) {
-    cthis->data = data;
+  if (NULL == data) {
+    return cthis;
   }
+  cthis->data = data;
 
   return cthis;
 }
@@ -83,9 +86,10 @@ cgraph_snode2_t *cgraph_snode2_init(cgraph_snode2_t *cthis, cgraph_snode2_t *p1,
  * @brief Release the object and its resources (doubly-linked node)
  */
 void cgraph_snode2_free(cgraph_snode2_t *cthis) {
-  if (NULL != cthis) {
-    cgraph_free(cthis);
+  if (NULL == cthis) {
+    return;
   }
+  cgraph_free(cthis);
 }
 
 /**

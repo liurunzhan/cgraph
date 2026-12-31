@@ -15,9 +15,8 @@
 cgraph_size_t FUNCTION(NAME, fprint)(FILE *fp, const TYPE cthis) {
   if (TIME_ISTYPE0(cthis)) {
     return FUNCTION(NAME, fprint0)(fp, cthis);
-  } else {
-    return FUNCTION(NAME, fprint1)(fp, cthis);
   }
+  return FUNCTION(NAME, fprint1)(fp, cthis);
 }
 
 /**
@@ -28,9 +27,8 @@ cgraph_size_t FUNCTION(NAME, snprint)(cgraph_char_t *cbuf,
                                       const TYPE cthis) {
   if (TIME_ISTYPE0(cthis)) {
     return FUNCTION(NAME, snprint0)(cbuf, size, cthis);
-  } else {
-    return FUNCTION(NAME, snprint1)(cbuf, size, cthis);
   }
+  return FUNCTION(NAME, snprint1)(cbuf, size, cthis);
 }
 
 /**
@@ -270,9 +268,10 @@ cgraph_size_t FUNCTION(NAME, print0)(const TYPE cthis) {
  */
 cgraph_size_t FUNCTION(NAME, fprintln0)(FILE *fp, const TYPE cthis) {
   cgraph_size_t len = FUNCTION(NAME, fprint0)(fp, cthis);
-  if (0 < len) {
-    len += cgraph_file_fprintln(fp);
+  if (!(0 < len)) {
+    return len;
   }
+  len += cgraph_file_fprintln(fp);
 
   return len;
 }
@@ -436,10 +435,11 @@ __INLINE__ cgraph_int_t FUNCTION(NAME, signbit0)(const TYPE cthis) {
  */
 cgraph_bool_t FUNCTION(NAME, check0)(const TYPE cthis) {
   cgraph_bool_t flag = CGRAPH_TRUE;
-  if ((TIME_VALUE0(cthis) | (TIME_VALUE0(cthis) >> 31)) !=
+  if ((TIME_VALUE0(cthis) | (TIME_VALUE0(cthis) >> 31)) ==
       (TIME_VALUE1(cthis) | (TIME_VALUE1(cthis) >> 30))) {
-    flag = CGRAPH_FALSE;
+    return flag;
   }
+  flag = CGRAPH_FALSE;
 
   return flag;
 }
@@ -463,10 +463,11 @@ cgraph_bool_t FUNCTION(NAME, isone0)(const TYPE cthis) {
  */
 cgraph_bool_t FUNCTION(NAME, eq0)(const TYPE x, const TYPE y) {
   cgraph_bool_t flag = CGRAPH_FALSE;
-  if ((TIME_VALUE0(x) == TIME_VALUE0(y)) &&
-      (TIME_VALUE1(x) == TIME_VALUE1(y))) {
-    flag = CGRAPH_TRUE;
+  if ((TIME_VALUE0(x) != TIME_VALUE0(y)) ||
+      (TIME_VALUE1(x) != TIME_VALUE1(y))) {
+    return flag;
   }
+  flag = CGRAPH_TRUE;
 
   return flag;
 }
@@ -650,9 +651,10 @@ cgraph_size_t FUNCTION(NAME, print1)(const TYPE cthis) {
  */
 cgraph_size_t FUNCTION(NAME, fprintln1)(FILE *fp, const TYPE cthis) {
   cgraph_size_t len = FUNCTION(NAME, fprint1)(fp, cthis);
-  if (0 < len) {
-    len += cgraph_file_fprintln(fp);
+  if (!(0 < len)) {
+    return len;
   }
+  len += cgraph_file_fprintln(fp);
 
   return len;
 }
@@ -1228,9 +1230,10 @@ TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
   }
   cgraph_free(cbuf);
 done:
-  if (NULL != error) {
-    *error = _error;
+  if (NULL == error) {
+    return res;
   }
+  *error = _error;
 
   return res;
 }
@@ -1404,11 +1407,12 @@ cgraph_bool_t FUNCTION(NAME, check1)(const TYPE cthis) {
  */
 cgraph_bool_t FUNCTION(NAME, iszero1)(const TYPE cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
-  if ((0 == TIME_SECOND(cthis)) && (0 == TIME_MINUTE(cthis)) &&
-      (0 == TIME_HOUR(cthis)) && (0 == TIME_DAY(cthis)) &&
-      (0 == TIME_MONTH(cthis)) && (0 == TIME_YEAR(cthis))) {
-    flag = CGRAPH_TRUE;
+  if ((0 != TIME_SECOND(cthis)) || (0 != TIME_MINUTE(cthis)) ||
+      (0 != TIME_HOUR(cthis)) || (0 != TIME_DAY(cthis)) ||
+      (0 != TIME_MONTH(cthis)) || (0 != TIME_YEAR(cthis))) {
+    return flag;
   }
+  flag = CGRAPH_TRUE;
 
   return flag;
 }
@@ -1418,11 +1422,12 @@ cgraph_bool_t FUNCTION(NAME, iszero1)(const TYPE cthis) {
  */
 cgraph_bool_t FUNCTION(NAME, isone1)(const TYPE cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
-  if ((1 == TIME_SECOND(cthis)) && (0 == TIME_MINUTE(cthis)) &&
-      (0 == TIME_HOUR(cthis)) && (0 == TIME_DAY(cthis)) &&
-      (0 == TIME_MONTH(cthis)) && (0 == TIME_YEAR(cthis))) {
-    flag = CGRAPH_TRUE;
+  if ((1 != TIME_SECOND(cthis)) || (0 != TIME_MINUTE(cthis)) ||
+      (0 != TIME_HOUR(cthis)) || (0 != TIME_DAY(cthis)) ||
+      (0 != TIME_MONTH(cthis)) || (0 != TIME_YEAR(cthis))) {
+    return flag;
   }
+  flag = CGRAPH_TRUE;
 
   return flag;
 }
@@ -1448,10 +1453,12 @@ cgraph_bool_t FUNCTION(NAME, ismax0)(const TYPE cthis) {
  */
 cgraph_bool_t FUNCTION(NAME, eq1)(const TYPE x, const TYPE y) {
   cgraph_bool_t flag = CGRAPH_FALSE;
-  if ((TIME_TYPE(x) == TIME_TYPE(y)) && (TIME_VALUE0(x) == TIME_VALUE0(y)) &&
-      (TIME_VALUE1(x) == TIME_VALUE1(y))) {
-    flag = CGRAPH_TRUE;
+  if ((TIME_TYPE(x) != TIME_TYPE(y)) ||
+      (TIME_VALUE0(x) != TIME_VALUE0(y)) ||
+      (TIME_VALUE1(x) != TIME_VALUE1(y))) {
+    return flag;
   }
+  flag = CGRAPH_TRUE;
 
   return flag;
 }
@@ -1468,9 +1475,11 @@ cgraph_bool_t FUNCTION(NAME, ne1)(const TYPE x, const TYPE y) {
  */
 cgraph_bool_t FUNCTION(NAME, gr1)(const TYPE x, const TYPE y) {
   cgraph_bool_t flag = CGRAPH_FALSE;
-  if ((TIME_VALUE0(x) > TIME_VALUE0(y)) || (TIME_VALUE1(x) > TIME_VALUE1(y))) {
-    flag = CGRAPH_TRUE;
+  if (!((TIME_VALUE0(x) > TIME_VALUE0(y)) ||
+        (TIME_VALUE1(x) > TIME_VALUE1(y)))) {
+    return flag;
   }
+  flag = CGRAPH_TRUE;
 
   return flag;
 }
