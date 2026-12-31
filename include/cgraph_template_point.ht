@@ -12,162 +12,570 @@
 
 #include "cgraph_template_data.ht"
 
+/**
+ * @brief Compute the squared magnitude
+ */
 extern DATA_TYPE FUNCTION(NAME, mag2)(const TYPE x);
+/**
+ * @brief Compute the inverse squared magnitude
+ */
 extern DATA_TYPE FUNCTION(NAME, mag2_inv)(const TYPE x);
+/**
+ * @brief Compute the magnitude
+ */
 extern DATA_TYPE FUNCTION(NAME, mag)(const TYPE x);
+/**
+ * @brief Compute the inverse magnitude
+ */
 extern DATA_TYPE FUNCTION(NAME, mag_inv)(const TYPE x);
+/**
+ * @brief Compute the angle
+ */
 extern DATA_TYPE FUNCTION(NAME, angle)(const TYPE x);
+/**
+ * @brief Compute the angle around the x axis
+ */
 extern DATA_TYPE FUNCTION(NAME, xangle)(const TYPE x);
+/**
+ * @brief Compute the angle around the y axis
+ */
 extern DATA_TYPE FUNCTION(NAME, yangle)(const TYPE x);
 #if defined(TYPE_POINT3D)
+/**
+ * @brief Compute the angle around the z axis
+ */
 extern DATA_TYPE FUNCTION(NAME, zangle)(const TYPE x);
 #endif
 
+/**
+ * @brief Initialize from the x component
+ */
 extern TYPE FUNCTION(NAME, initpx)(const TYPE x);
+/**
+ * @brief Initialize from the y component
+ */
 extern TYPE FUNCTION(NAME, initpy)(const TYPE x);
 #if defined(TYPE_POINT3D)
+/**
+ * @brief Initialize from the z component
+ */
 extern TYPE FUNCTION(NAME, initpz)(const TYPE x);
+/**
+ * @brief Initialize from the x and y components
+ */
 extern TYPE FUNCTION(NAME, initpxy)(const TYPE x);
+/**
+ * @brief Initialize from the x and z components
+ */
 extern TYPE FUNCTION(NAME, initpxz)(const TYPE x);
+/**
+ * @brief Initialize from the y and z components
+ */
 extern TYPE FUNCTION(NAME, initpyz)(const TYPE x);
 #endif
 
+/**
+ * @brief Return the minimum component
+ */
 extern DATA_TYPE FUNCTION(NAME, dmin)(const TYPE x);
+/**
+ * @brief Return the maximum component
+ */
 extern DATA_TYPE FUNCTION(NAME, dmax)(const TYPE x);
+/**
+ * @brief Return the sum of components
+ */
 extern DATA_TYPE FUNCTION(NAME, dsum)(const TYPE x);
+/**
+ * @brief Return the mean of components
+ */
 extern DATA_TYPE FUNCTION(NAME, dmean)(const TYPE x);
+/**
+ * @brief Return the variance of components
+ */
 extern DATA_TYPE FUNCTION(NAME, dvarsub)(const TYPE x);
+/**
+ * @brief Return the standard deviation of components
+ */
 extern DATA_TYPE FUNCTION(NAME, dstdsub)(const TYPE x);
 
+/**
+ * @brief Compute the cross-product magnitude
+ */
 extern DATA_TYPE FUNCTION(NAME, fmul)(const TYPE x, const TYPE y);
+/**
+ * @brief Compute the dot product
+ */
 extern TYPE FUNCTION(NAME, dot)(const TYPE x, const TYPE y);
+/**
+ * @brief Compute a scaled vector addition
+ */
 extern TYPE FUNCTION(NAME, saxpy)(const TYPE x, const TYPE y,
                                   const DATA_TYPE a);
+/**
+ * @brief Compute the dot product as a scalar
+ */
 extern DATA_TYPE FUNCTION(NAME, fdot)(const TYPE x, const TYPE y);
+/**
+ * @brief Compute the scalar projection ratio
+ */
 extern DATA_TYPE FUNCTION(NAME, fdiv)(const TYPE x, const TYPE y);
+/**
+ * @brief Compute the distance between two values
+ */
 extern DATA_TYPE FUNCTION(NAME, dist)(const TYPE x, const TYPE y);
+/**
+ * @brief Compute the cosine of the angle between vectors
+ */
 extern DATA_TYPE FUNCTION(NAME, cosiangle)(const TYPE x, const TYPE y);
+/**
+ * @brief Compute the angle between two vectors
+ */
 extern DATA_TYPE FUNCTION(NAME, inagl)(const TYPE x, const TYPE y);
 
+/**
+ * @brief Add the x components of two points, keeping the other components of the
+ *        first point
+ */
 extern TYPE FUNCTION(NAME, xdadd)(const TYPE x, const TYPE y);
+/**
+ * @brief Subtract the x components of the second point from the first, keeping
+ *        the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, xdsub)(const TYPE x, const TYPE y);
+/**
+ * @brief Multiply the x components of two points, keeping the other components of
+ *        the first point
+ */
 extern TYPE FUNCTION(NAME, xdmul)(const TYPE x, const TYPE y);
+/**
+ * @brief Divide the x components of the first point by those of the second,
+ *        keeping the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, xddiv)(const TYPE x, const TYPE y);
+/**
+ * @brief Reduce the x components of the first point modulo those of the second,
+ *        keeping the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, xdmod)(const TYPE x, const TYPE y);
+/**
+ * @brief Raise the x components of the first point to the corresponding
+ *        components of the second, keeping the other components of the first
+ *        point
+ */
 extern TYPE FUNCTION(NAME, xdpow)(const TYPE x, const TYPE y);
 
+/**
+ * @brief Add the y components of two points, keeping the other components of the
+ *        first point
+ */
 extern TYPE FUNCTION(NAME, ydadd)(const TYPE x, const TYPE y);
+/**
+ * @brief Subtract the y components of the second point from the first, keeping
+ *        the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, ydsub)(const TYPE x, const TYPE y);
+/**
+ * @brief Multiply the y components of two points, keeping the other components of
+ *        the first point
+ */
 extern TYPE FUNCTION(NAME, ydmul)(const TYPE x, const TYPE y);
+/**
+ * @brief Divide the y components of the first point by those of the second,
+ *        keeping the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, yddiv)(const TYPE x, const TYPE y);
+/**
+ * @brief Reduce the y components of the first point modulo those of the second,
+ *        keeping the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, ydmod)(const TYPE x, const TYPE y);
+/**
+ * @brief Raise the y components of the first point to the corresponding
+ *        components of the second, keeping the other components of the first
+ *        point
+ */
 extern TYPE FUNCTION(NAME, ydpow)(const TYPE x, const TYPE y);
 
 #if defined(TYPE_POINT3D)
+/**
+ * @brief Add the z components of two points, keeping the other components of the
+ *        first point
+ */
 extern TYPE FUNCTION(NAME, zdadd)(const TYPE x, const TYPE y);
+/**
+ * @brief Subtract the z components of the second point from the first, keeping
+ *        the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, zdsub)(const TYPE x, const TYPE y);
+/**
+ * @brief Multiply the z components of two points, keeping the other components of
+ *        the first point
+ */
 extern TYPE FUNCTION(NAME, zdmul)(const TYPE x, const TYPE y);
+/**
+ * @brief Divide the z components of the first point by those of the second,
+ *        keeping the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, zddiv)(const TYPE x, const TYPE y);
+/**
+ * @brief Reduce the z components of the first point modulo those of the second,
+ *        keeping the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, zdmod)(const TYPE x, const TYPE y);
+/**
+ * @brief Raise the z components of the first point to the corresponding
+ *        components of the second, keeping the other components of the first
+ *        point
+ */
 extern TYPE FUNCTION(NAME, zdpow)(const TYPE x, const TYPE y);
 
+/**
+ * @brief Add the x and y components of two points, keeping the other components
+ *        of the first point
+ */
 extern TYPE FUNCTION(NAME, xydadd)(const TYPE x, const TYPE y);
+/**
+ * @brief Subtract the x and y components of the second point from the first,
+ *        keeping the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, xydsub)(const TYPE x, const TYPE y);
+/**
+ * @brief Multiply the x and y components of two points, keeping the other
+ *        components of the first point
+ */
 extern TYPE FUNCTION(NAME, xydmul)(const TYPE x, const TYPE y);
+/**
+ * @brief Divide the x and y components of the first point by those of the second,
+ *        keeping the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, xyddiv)(const TYPE x, const TYPE y);
+/**
+ * @brief Reduce the x and y components of the first point modulo those of the
+ *        second, keeping the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, xydmod)(const TYPE x, const TYPE y);
+/**
+ * @brief Raise the x and y components of the first point to the corresponding
+ *        components of the second, keeping the other components of the first
+ *        point
+ */
 extern TYPE FUNCTION(NAME, xydpow)(const TYPE x, const TYPE y);
 
+/**
+ * @brief Add the y and z components of two points, keeping the other components
+ *        of the first point
+ */
 extern TYPE FUNCTION(NAME, yzdadd)(const TYPE x, const TYPE y);
+/**
+ * @brief Subtract the y and z components of the second point from the first,
+ *        keeping the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, yzdsub)(const TYPE x, const TYPE y);
+/**
+ * @brief Multiply the y and z components of two points, keeping the other
+ *        components of the first point
+ */
 extern TYPE FUNCTION(NAME, yzdmul)(const TYPE x, const TYPE y);
+/**
+ * @brief Divide the y and z components of the first point by those of the second,
+ *        keeping the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, yzddiv)(const TYPE x, const TYPE y);
+/**
+ * @brief Reduce the y and z components of the first point modulo those of the
+ *        second, keeping the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, yzdmod)(const TYPE x, const TYPE y);
+/**
+ * @brief Raise the y and z components of the first point to the corresponding
+ *        components of the second, keeping the other components of the first
+ *        point
+ */
 extern TYPE FUNCTION(NAME, yzdpow)(const TYPE x, const TYPE y);
 
+/**
+ * @brief Add the x and z components of two points, keeping the other components
+ *        of the first point
+ */
 extern TYPE FUNCTION(NAME, xzdadd)(const TYPE x, const TYPE y);
+/**
+ * @brief Subtract the x and z components of the second point from the first,
+ *        keeping the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, xzdsub)(const TYPE x, const TYPE y);
+/**
+ * @brief Multiply the x and z components of two points, keeping the other
+ *        components of the first point
+ */
 extern TYPE FUNCTION(NAME, xzdmul)(const TYPE x, const TYPE y);
+/**
+ * @brief Divide the x and z components of the first point by those of the second,
+ *        keeping the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, xzddiv)(const TYPE x, const TYPE y);
+/**
+ * @brief Reduce the x and z components of the first point modulo those of the
+ *        second, keeping the other components of the first point
+ */
 extern TYPE FUNCTION(NAME, xzdmod)(const TYPE x, const TYPE y);
+/**
+ * @brief Raise the x and z components of the first point to the corresponding
+ *        components of the second, keeping the other components of the first
+ *        point
+ */
 extern TYPE FUNCTION(NAME, xzdpow)(const TYPE x, const TYPE y);
 #endif
 
+/**
+ * @brief Add a scalar to every component of a point
+ */
 extern TYPE FUNCTION(NAME, addf)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Subtract a scalar from every component of a point
+ */
 extern TYPE FUNCTION(NAME, subf)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Multiply every component of a point by a scalar
+ */
 extern TYPE FUNCTION(NAME, mulf)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Divide every component of a point by a scalar
+ */
 extern TYPE FUNCTION(NAME, divf)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Reduce each coordinate of a point modulo a scalar
+ */
 extern TYPE FUNCTION(NAME, modf)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Raise every component of a point to a scalar power
+ */
 extern TYPE FUNCTION(NAME, powf)(const TYPE x, const DATA_TYPE y);
 
+/**
+ * @brief Add a scalar to the x component of a point
+ */
 extern TYPE FUNCTION(NAME, addx)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Subtract a scalar from the x component of a point
+ */
 extern TYPE FUNCTION(NAME, subx)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Multiply the x component of a point by a scalar
+ */
 extern TYPE FUNCTION(NAME, mulx)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Divide the x component of a point by a scalar
+ */
 extern TYPE FUNCTION(NAME, divx)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Reduce the x component of a point modulo a scalar
+ */
 extern TYPE FUNCTION(NAME, modx)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Raise the x component of a point to a scalar power
+ */
 extern TYPE FUNCTION(NAME, powx)(const TYPE x, const DATA_TYPE y);
 
+/**
+ * @brief Add a scalar to the y component of a point
+ */
 extern TYPE FUNCTION(NAME, addy)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Subtract a scalar from the y component of a point
+ */
 extern TYPE FUNCTION(NAME, suby)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Multiply the y component of a point by a scalar
+ */
 extern TYPE FUNCTION(NAME, muly)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Divide the y component of a point by a scalar
+ */
 extern TYPE FUNCTION(NAME, divy)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Reduce the y component of a point modulo a scalar
+ */
 extern TYPE FUNCTION(NAME, mody)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Raise the y component of a point to a scalar power
+ */
 extern TYPE FUNCTION(NAME, powy)(const TYPE x, const DATA_TYPE y);
 
 #if defined(TYPE_POINT3D)
+/**
+ * @brief Add a scalar to the z component of a point
+ */
 extern TYPE FUNCTION(NAME, addz)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Subtract a scalar from the z component of a point
+ */
 extern TYPE FUNCTION(NAME, subz)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Multiply the z component of a point by a scalar
+ */
 extern TYPE FUNCTION(NAME, mulz)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Divide the z component of a point by a scalar
+ */
 extern TYPE FUNCTION(NAME, divz)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Reduce the z component of a point modulo a scalar
+ */
 extern TYPE FUNCTION(NAME, modz)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Raise the z component of a point to a scalar power
+ */
 extern TYPE FUNCTION(NAME, powz)(const TYPE x, const DATA_TYPE y);
 
+/**
+ * @brief Add a scalar to the x and y components of a point
+ */
 extern TYPE FUNCTION(NAME, addxy)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Subtract a scalar from the x and y components of a point
+ */
 extern TYPE FUNCTION(NAME, subxy)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Multiply the x and y components of a point by a scalar
+ */
 extern TYPE FUNCTION(NAME, mulxy)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Divide the x and y components of a point by a scalar
+ */
 extern TYPE FUNCTION(NAME, divxy)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Reduce the x and y components of a point modulo a scalar
+ */
 extern TYPE FUNCTION(NAME, modxy)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Raise the x and y components of a point to a scalar power
+ */
 extern TYPE FUNCTION(NAME, powxy)(const TYPE x, const DATA_TYPE y);
 
+/**
+ * @brief Add a scalar to the y and z components of a point
+ */
 extern TYPE FUNCTION(NAME, addyz)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Subtract a scalar from the y and z components of a point
+ */
 extern TYPE FUNCTION(NAME, subyz)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Multiply the y and z components of a point by a scalar
+ */
 extern TYPE FUNCTION(NAME, mulyz)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Divide the y and z components of a point by a scalar
+ */
 extern TYPE FUNCTION(NAME, divyz)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Reduce the y and z components of a point modulo a scalar
+ */
 extern TYPE FUNCTION(NAME, modyz)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Raise the y and z components of a point to a scalar power
+ */
 extern TYPE FUNCTION(NAME, powyz)(const TYPE x, const DATA_TYPE y);
 
+/**
+ * @brief Add a scalar to the x and z components of a point
+ */
 extern TYPE FUNCTION(NAME, addxz)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Subtract a scalar from the x and z components of a point
+ */
 extern TYPE FUNCTION(NAME, subxz)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Multiply the x and z components of a point by a scalar
+ */
 extern TYPE FUNCTION(NAME, mulxz)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Divide the x and z components of a point by a scalar
+ */
 extern TYPE FUNCTION(NAME, divxz)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Reduce the x and z components of a point modulo a scalar
+ */
 extern TYPE FUNCTION(NAME, modxz)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Raise the x and z components of a point to a scalar power
+ */
 extern TYPE FUNCTION(NAME, powxz)(const TYPE x, const DATA_TYPE y);
 #endif
 
+/**
+ * @brief Rotate a point by the given angle
+ */
 extern TYPE FUNCTION(NAME, rotl)(const TYPE x, const DATA_TYPE angle);
+/**
+ * @brief Rotate a point by the negative angle
+ */
 extern TYPE FUNCTION(NAME, rotr)(const TYPE x, const DATA_TYPE angle);
+/**
+ * @brief Compute the scalar projection
+ */
 extern DATA_TYPE FUNCTION(NAME, rproj)(const TYPE x, const TYPE y);
+/**
+ * @brief Project one vector onto another
+ */
 extern TYPE FUNCTION(NAME, proj)(const TYPE x, const TYPE y);
 
+/**
+ * @brief Check whether three points form a triangle
+ */
 extern cgraph_bool_t FUNCTION(NAME, istriangle)(const TYPE a, const TYPE b,
                                                 const TYPE c);
+/**
+ * @brief Check whether three points are collinear
+ */
 extern cgraph_bool_t FUNCTION(NAME, isconcurrent)(const TYPE a, const TYPE b,
                                                   const TYPE c);
+/**
+ * @brief Check whether three points are coplanar
+ */
 extern cgraph_bool_t FUNCTION(NAME, iscoplanar)(const TYPE a, const TYPE b,
                                                 const TYPE c);
 
+/**
+ * @brief Compute the centroid of a triangle
+ */
 extern TYPE FUNCTION(NAME, triangle_gcenter)(const TYPE a, const TYPE b,
                                              const TYPE c);
+/**
+ * @brief Compute the area of a triangle
+ */
 extern DATA_TYPE FUNCTION(NAME, triangle_size)(const TYPE a, const TYPE b,
                                                const TYPE c);
 
+/**
+ * @brief Compute the center of a circle through three points
+ */
 extern TYPE FUNCTION(NAME, circle_center)(const TYPE x, const TYPE y,
                                           const TYPE z);
+/**
+ * @brief Compute the radius of a circle through three points
+ */
 extern DATA_TYPE FUNCTION(NAME, circle_radius)(const TYPE x, const TYPE y,
                                                const TYPE z);
+/**
+ * @brief Compute the area of a circle from its radius
+ */
 extern DATA_TYPE FUNCTION(NAME, circle_size)(const DATA_TYPE radian);
+/**
+ * @brief Compute the circumference of a circle
+ */
 extern DATA_TYPE FUNCTION(NAME, circle_circumference)(const DATA_TYPE radian);
 
+/**
+ * @brief Compute the Manhattan distance
+ */
 extern DATA_TYPE FUNCTION(NAME, manhatdist)(const TYPE x, const TYPE y);
+/**
+ * @brief Compute the Chebyshev distance
+ */
 extern DATA_TYPE FUNCTION(NAME, chebydist)(const TYPE x, const TYPE y);
+/**
+ * @brief Compute the cosine distance
+ */
 extern DATA_TYPE FUNCTION(NAME, cosidist)(const TYPE x, const TYPE y);

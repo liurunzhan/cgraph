@@ -94,37 +94,116 @@ typedef struct {
 
 #include "cgraph_template_point.ht"
 
+/**
+ * @brief Compute the vector triple product
+ */
 extern TYPE FUNCTION(NAME, mixed)(const TYPE x, const TYPE y, const TYPE z);
+/**
+ * @brief Compute the scalar triple product
+ */
 extern DATA_TYPE FUNCTION(NAME, fmixed)(const TYPE x, const TYPE y,
                                         const TYPE z);
+/**
+ * @brief Compute the triple vector product
+ */
 extern TYPE FUNCTION(NAME, triple)(const TYPE x, const TYPE y, const TYPE z);
+/**
+ * @brief Compute the determinant
+ */
 extern DATA_TYPE FUNCTION(NAME, det)(const TYPE x, const TYPE y, const TYPE z);
 
+/**
+ * @brief Reverse the components in pairs
+ */
 extern TYPE FUNCTION(NAME, rev2)(const TYPE x);
 
+/**
+ * @brief Rotate a point around the x axis by the given angle
+ */
 extern TYPE FUNCTION(NAME, xrotl)(const TYPE x, const DATA_TYPE angle);
+/**
+ * @brief Rotate a point around the x axis by a negative angle for
+ *        cgraph_point3d_t
+ */
 extern TYPE FUNCTION(NAME, xrotr)(const TYPE x, const DATA_TYPE angle);
+/**
+ * @brief Rotate a point around the y axis by the given angle
+ */
 extern TYPE FUNCTION(NAME, yrotl)(const TYPE x, const DATA_TYPE angle);
+/**
+ * @brief Rotate a point around the y axis by a negative angle for
+ *        cgraph_point3d_t
+ */
 extern TYPE FUNCTION(NAME, yrotr)(const TYPE x, const DATA_TYPE angle);
+/**
+ * @brief Rotate a point around the z axis by the given angle
+ */
 extern TYPE FUNCTION(NAME, zrotl)(const TYPE x, const DATA_TYPE angle);
+/**
+ * @brief Rotate a point around the z axis by a negative angle for
+ *        cgraph_point3d_t
+ */
 extern TYPE FUNCTION(NAME, zrotr)(const TYPE x, const DATA_TYPE angle);
+/**
+ * @brief Rotate a point around an arbitrary axis
+ */
 extern TYPE FUNCTION(NAME, arol)(const TYPE x, const TYPE r,
                                  const DATA_TYPE angle);
+/**
+ * @brief Rotate a point around an arbitrary axis in the reverse direction for
+ *        cgraph_point3d_t
+ */
 extern TYPE FUNCTION(NAME, aror)(const TYPE x, const TYPE r,
                                  const DATA_TYPE angle);
+/**
+ * @brief Apply the inverse rotation around an arbitrary axis
+ */
 extern TYPE FUNCTION(NAME, arol_inv)(const TYPE x, const TYPE r,
                                      const DATA_TYPE angle);
+/**
+ * @brief Apply the inverse reverse rotation around an arbitrary axis for
+ *        cgraph_point3d_t
+ */
 extern TYPE FUNCTION(NAME, aror_inv)(const TYPE x, const TYPE r,
                                      const DATA_TYPE angle);
 
+/**
+ * @brief Scale a vector by a factor
+ */
 extern TYPE FUNCTION(NAME, scale)(const TYPE x, const TYPE rate);
+/**
+ * @brief Transform a point into camera coordinates using a look-at basis for
+ *        cgraph_point3d_t
+ */
 extern TYPE FUNCTION(NAME, lookat)(const TYPE x, const TYPE r, const TYPE u,
                                    const TYPE d, const TYPE p);
+/**
+ * @brief Perspective Frustum and Normalized Device Coordinates(NDC) For x belongs
+ *        to (r, l), y belongs to (t, b) and z belongs to (f, n): GL_PROKECTION =
+ *        [[2n/(r-l), 0, (r+l)/(r-l), 0], [0, 2n/(t-b), (t+b)/(t-b), 0], [0, 0,
+ *        -(f+n)/(f-n), -2fn/(f-n)], [0, 0, -1, 0]] where r = POINT3D_X(max), l =
+ *        POINT3D_X(min), t = POINT3D_Y(max), b = POINT3D_Y(min), f =
+ *        POINT3D_Z(max), n = POINT3D_Z(min)
+ */
 extern TYPE FUNCTION(NAME, glfrustum)(const TYPE x, const TYPE min,
                                       const TYPE max);
+/**
+ * @brief Orthographic Volume and Normalized Device Coordinates(NDC) For x belongs
+ *        to (r, l), y belongs to (t, b) and z belongs to (f, n): GL_PROKECTION =
+ *        [[2/(r-l), 0, 0, -(r+l)/(r-l)], [0, 2/(t-b), 0, -(t+b)/(t-b)], [0, 0,
+ *        -2/(f-n), -(f+n)/(f-n)], [0, 0, 0, 1]] where r = POINT3D_X(max), l =
+ *        POINT3D_X(min), t = POINT3D_Y(max), b = POINT3D_Y(min), f =
+ *        POINT3D_Z(max), n = POINT3D_Z(min)
+ */
 extern TYPE FUNCTION(NAME, glvolume)(const TYPE x, const TYPE min,
                                      const TYPE max);
 
+/**
+ * @brief Line Equation Given P1(x1, y1, z1), P2(x2, y2, z2) and P3(x3, y3, z3),
+ *        the line between P1 and P2 can be defined as (x - x1) / (x2 - x1) = (y -
+ *        y1) / (y2 - y1) = (z - z1) / (z2 - z1) = t x = x1 + mt = x1 + (x2 - x1)t
+ *        y = y1 + nt = y1 + (y2 - y1)t z = z1 - pt = z1 + (z2 - z1)t
+ */
 extern TYPE FUNCTION(NAME, line)(const TYPE x, const TYPE y, TYPE *p);
 
 /** used to clear common-defined macro variables, except included only */

@@ -5,6 +5,9 @@
 #include "cgraph_time.h"
 #include "cgraph_assert.h"
 
+/**
+ * @brief Test program entry point
+ */
 int main(int argc, char *argv[]) {
   CGRAPH_ASSERT_BEGIN("time");
   TYPE current = FUNCTION(NAME, localtime1)();

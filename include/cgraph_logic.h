@@ -49,7 +49,13 @@ extern "C" {
 /** template module */
 #include "cgraph_template_int.ht"
 
+/**
+ * @brief Check logical less-than-or-equal
+ */
 extern cgraph_bool_t FUNCTION(NAME, leq)(const TYPE x, const TYPE y);
+/**
+ * @brief Check logical inequality
+ */
 extern cgraph_bool_t FUNCTION(NAME, lne)(const TYPE x, const TYPE y);
 
 /** used to clear common-defined macro variables, except included only */

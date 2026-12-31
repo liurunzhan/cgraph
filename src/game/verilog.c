@@ -5,6 +5,9 @@
 #define LEND __PLAT_ENDL
 #endif
 
+/**
+ * @brief Return the minimum sampling time of a clock handshake
+ */
 cgraph_size_t
 cgraph_verilog_handshake_sampletime_min(const cgraph_size_t clk0_period,
                                         const cgraph_size_t clk1_period,
@@ -17,6 +20,9 @@ cgraph_verilog_handshake_sampletime_min(const cgraph_size_t clk0_period,
   return res;
 }
 
+/**
+ * @brief Return the maximum sampling time of a clock handshake
+ */
 cgraph_size_t
 cgraph_verilog_handshake_sampletime_max(const cgraph_size_t clk0_period,
                                         const cgraph_size_t clk1_period,
@@ -29,6 +35,9 @@ cgraph_verilog_handshake_sampletime_max(const cgraph_size_t clk0_period,
   return res;
 }
 
+/**
+ * @brief Return the minimum sampling cycle count of a clock handshake
+ */
 cgraph_size_t
 cgraph_verilog_handshake_samplecycle_min(const cgraph_float64_t clk0_freq,
                                          const cgraph_float64_t clk1_freq,
@@ -41,6 +50,9 @@ cgraph_verilog_handshake_samplecycle_min(const cgraph_float64_t clk0_freq,
   return res;
 }
 
+/**
+ * @brief Return the maximum sampling cycle count of a clock handshake
+ */
 cgraph_size_t
 cgraph_verilog_handshake_samplecycle_max(const cgraph_float64_t clk0_freq,
                                          const cgraph_float64_t clk1_freq,
@@ -54,6 +66,9 @@ cgraph_verilog_handshake_samplecycle_max(const cgraph_float64_t clk0_freq,
   return res;
 }
 
+/**
+ * @brief Generate a Verilog Gray-coded finite-state machine module
+ */
 cgraph_bool_t cgraph_verilog_fsm_gray(FILE *fp, const cgraph_char_t *prefix,
                                       const cgraph_int_t states) {
   cgraph_bool_t flag = CGRAPH_FALSE;
@@ -93,6 +108,9 @@ cgraph_bool_t cgraph_verilog_fsm_gray(FILE *fp, const cgraph_char_t *prefix,
   return flag;
 }
 
+/**
+ * @brief Generate the Verilog clkgen_even module for even clock division
+ */
 cgraph_bool_t cgraph_verilog_clkgen_even(FILE *fp, const cgraph_size_t len) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_ISFILE(fp)) {
@@ -129,6 +147,9 @@ cgraph_bool_t cgraph_verilog_clkgen_even(FILE *fp, const cgraph_size_t len) {
   return flag;
 }
 
+/**
+ * @brief Generate the Verilog clkgen_odd module for odd clock division
+ */
 cgraph_bool_t cgraph_verilog_clkgen_odd(FILE *fp, const cgraph_size_t len) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_ISFILE(fp)) {
@@ -182,6 +203,9 @@ cgraph_bool_t cgraph_verilog_clkgen_odd(FILE *fp, const cgraph_size_t len) {
   return flag;
 }
 
+/**
+ * @brief Generate the Verilog clkgen module for clock division
+ */
 cgraph_bool_t cgraph_verilog_clkgen(FILE *fp, const cgraph_size_t len) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_ISFILE(fp)) {
@@ -218,6 +242,9 @@ cgraph_bool_t cgraph_verilog_clkgen(FILE *fp, const cgraph_size_t len) {
   return flag;
 }
 
+/**
+ * @brief Generate a Verilog synchronizer module
+ */
 cgraph_bool_t cgraph_verilog_sync(FILE *fp, const cgraph_size_t len) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_ISFILE(fp)) {
@@ -243,6 +270,9 @@ cgraph_bool_t cgraph_verilog_sync(FILE *fp, const cgraph_size_t len) {
   return flag;
 }
 
+/**
+ * @brief Generate a Verilog input filter module
+ */
 cgraph_bool_t cgraph_verilog_filter(FILE *fp, const cgraph_size_t len) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_ISFILE(fp)) {
@@ -283,6 +313,9 @@ cgraph_bool_t cgraph_verilog_filter(FILE *fp, const cgraph_size_t len) {
   return flag;
 }
 
+/**
+ * @brief Generate a simple Verilog example module
+ */
 cgraph_bool_t cgraph_verilog_simple(FILE *fp, const cgraph_size_t len) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_ISFILE(fp)) {
@@ -317,6 +350,9 @@ cgraph_bool_t cgraph_verilog_simple(FILE *fp, const cgraph_size_t len) {
   return flag;
 }
 
+/**
+ * @brief Generate a Verilog edge detector module
+ */
 cgraph_bool_t cgraph_verilog_edgedect(FILE *fp) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_ISFILE(fp)) {
@@ -337,6 +373,9 @@ cgraph_bool_t cgraph_verilog_edgedect(FILE *fp) {
   return flag;
 }
 
+/**
+ * @brief Generate a Verilog clock-domain handshake module
+ */
 cgraph_bool_t cgraph_verilog_handshake(FILE *fp) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_ISFILE(fp)) {
@@ -357,6 +396,9 @@ cgraph_bool_t cgraph_verilog_handshake(FILE *fp) {
   return flag;
 }
 
+/**
+ * @brief Generate a Verilog FIFO module
+ */
 cgraph_bool_t cgraph_verilog_fifo(FILE *fp, const cgraph_size_t vlen,
                                   const cgraph_size_t len) {
   cgraph_bool_t flag = CGRAPH_FALSE;
@@ -381,6 +423,9 @@ cgraph_bool_t cgraph_verilog_fifo(FILE *fp, const cgraph_size_t vlen,
   return flag;
 }
 
+/**
+ * @brief Generate a Verilog shift register module
+ */
 cgraph_bool_t cgraph_verilog_shift(FILE *fp, const cgraph_size_t len) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_ISFILE(fp)) {
@@ -433,6 +478,9 @@ cgraph_bool_t cgraph_verilog_shift(FILE *fp, const cgraph_size_t len) {
   return flag;
 }
 
+/**
+ * @brief Generate a Verilog cyclic redundancy check module
+ */
 cgraph_bool_t cgraph_verilog_crc(FILE *fp, const cgraph_size_t len) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_ISFILE(fp)) {
@@ -476,6 +524,9 @@ cgraph_bool_t cgraph_verilog_crc(FILE *fp, const cgraph_size_t len) {
   return flag;
 }
 
+/**
+ * @brief Generate a Verilog testbench
+ */
 cgraph_bool_t cgraph_verilog_tbench(FILE *fp, const cgraph_size_t delay_time) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_ISFILE(fp)) {
@@ -502,3 +553,47 @@ cgraph_bool_t cgraph_verilog_tbench(FILE *fp, const cgraph_size_t delay_time) {
 #ifdef LEND
 #undef LEND
 #endif
+
+#define LEND __PLAT_ENDL
+
+/**
+ * @brief Generate a Verilog finite-state machine module
+ */
+cgraph_bool_t cgraph_verilog_fsm(FILE *fp, const cgraph_char_t *prefix,
+                                 const cgraph_int_t states) {
+  cgraph_bool_t flag = CGRAPH_FALSE;
+  cgraph_char_t *state_prefix = "FSM_STATE";
+  cgraph_int_t states_width;
+  if (!CGRAPH_ISFILE(fp)) {
+    return flag;
+  }
+  states_width = cgraph_math_abitlen(states);
+  if (CGRAPH_ISSTR(prefix)) {
+    state_prefix = (cgraph_char_t *)prefix;
+  }
+  CGRAPH_LOOP(i, 0, states)
+  cgraph_file_fprintfln(fp, "localparam %s%d = %d'h%x;", state_prefix, i,
+                        states_width, i);
+  CGRAPH_LOOP_END
+  cgraph_file_fprintln(fp);
+  cgraph_file_fprintfln(fp, "reg [%d:0] %s_curr_state;", states_width,
+                        state_prefix);
+  cgraph_file_fprintfln(fp, "reg [%d:0] %s_nxt_state;" LEND, states_width,
+                        state_prefix);
+  cgraph_file_fprintfln(
+      fp, "always @(*)" LEND "begin" LEND "    case(%s_nxt_state)",
+      state_prefix);
+  CGRAPH_LOOP(i, 0, states)
+  cgraph_file_fprintfln(fp, "        %s%d : begin  end", state_prefix, i);
+  CGRAPH_LOOP_END
+  cgraph_file_fprintfln(fp, "        default : begin %s_nxt_state = %s0; end",
+                        state_prefix, state_prefix);
+  cgraph_file_fprintfln(fp, "    endcase" LEND "end" LEND);
+  cgraph_file_fprintfln(fp,
+                        "always @(posedge clk) begin" LEND
+                        "    %s_curr_state <= %s_nxt_state;" LEND "end" LEND,
+                        state_prefix, state_prefix);
+  flag = CGRAPH_TRUE;
+
+  return flag;
+}

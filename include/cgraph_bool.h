@@ -55,6 +55,9 @@ extern "C" {
 /** template module */
 #include "cgraph_template_int.ht"
 
+/**
+ * @brief Decode a value case-insensitively
+ */
 TYPE FUNCTION(NAME, decodenc)(const cgraph_char_t *cstr,
                               const cgraph_size_t len, cgraph_bool_t *error);
 

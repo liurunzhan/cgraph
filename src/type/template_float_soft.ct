@@ -19,14 +19,22 @@
  *   1) b is bit number
  *   2) u is unsigned decimal number
  */
+#include <stdlib.h>
+
 #include "template_data.ct"
 
 static cgraph_float64_t FUNCTION(NAME, _tod)(const TYPE x);
 
+/**
+ * @brief Validate the internal state of the value
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, check)(const TYPE cthis) {
   return CGRAPH_NTEST(FUNCTION(NAME, isnan)(cthis));
 }
 
+/**
+ * @brief Compute a hash of the value
+ */
 cgraph_size_t FUNCTION(NAME, hash)(const TYPE cthis) {
   cgraph_size_t hash = USIZE_C(0);
   if (DATA_ISNAN(cthis)) {
@@ -48,16 +56,25 @@ cgraph_size_t FUNCTION(NAME, hash)(const TYPE cthis) {
   return CGRAPH_ABS(hash);
 }
 
+/**
+ * @brief Print the value to a file stream
+ */
 cgraph_size_t FUNCTION(NAME, fprint)(FILE *fp, const TYPE cthis) {
   return fprintf(fp, "%g", FUNCTION(NAME, _tod)(cthis));
 }
 
+/**
+ * @brief Format the value into a character buffer
+ */
 cgraph_size_t FUNCTION(NAME, snprint)(cgraph_char_t *cbuf,
                                       const cgraph_size_t size,
                                       const TYPE cthis) {
   return cgraph_file_snprintf(cbuf, size, "%g", FUNCTION(NAME, _tod)(cthis));
 }
 
+/**
+ * @brief Encode the value as a string
+ */
 cgraph_char_t *FUNCTION(NAME, encode)(const TYPE x) {
   static cgraph_char_t cbuf[64];
   FUNCTION(NAME, snprint)(cbuf, sizeof(cbuf), x);
@@ -65,12 +82,18 @@ cgraph_char_t *FUNCTION(NAME, encode)(const TYPE x) {
   return cbuf;
 }
 
+/**
+ * @brief Compose a software float from sign, exponent, and fraction
+ */
 TYPE FUNCTION(NAME, initsef)(const cgraph_bool_t sig, const DATA_TYPE exp,
                              const DATA_UTYPE frac) {
   return FLOAT_SOFT((cgraph_uint_t)sig, (cgraph_uint_t)exp,
                     (cgraph_uint_t)frac);
 }
 
+/**
+ * @brief Normalize the representation of the value
+ */
 TYPE FUNCTION(NAME, fmt)(const TYPE x) {
   TYPE res;
   DATA_TYPE exp = FLOAT_SOFT_EXP(x), frac = FLOAT_SOFT_FRAC_FMT(x);
@@ -85,14 +108,26 @@ TYPE FUNCTION(NAME, fmt)(const TYPE x) {
   return res;
 }
 
+/**
+ * @brief Return the one value
+ */
 TYPE FUNCTION(NAME, one)(void) { return EXP_BIAS << EXP_OFFSET; }
 
+/**
+ * @brief Return the zero value
+ */
 TYPE FUNCTION(NAME, zero)(void) { return 0; }
 
+/**
+ * @brief Return the additive inverse or opposite value
+ */
 TYPE FUNCTION(NAME, opp)(const TYPE x) {
   return (TYPE)(x ^ (SIG_MASK << SIG_OFFSET));
 }
 
+/**
+ * @brief Generate a random value
+ */
 TYPE FUNCTION(NAME, rand)(void) {
   /** uniform over the full normal range:
    *  exponent field in [1, EXP_MASK - 1], fraction field in [0, 2^FRAC_BITS)
@@ -101,44 +136,74 @@ TYPE FUNCTION(NAME, rand)(void) {
                     (cgraph_uint_t)cgraph_rand32_uniform(0, 1U << FRAC_BITS));
 }
 
+/**
+ * @brief Compute the magnitude as a scalar
+ */
 TYPE FUNCTION(NAME, fabs)(const TYPE x) {
   return (x & (~(SIG_MASK << SIG_OFFSET)));
 }
 
+/**
+ * @brief Return the multiplicative inverse
+ */
 TYPE FUNCTION(NAME, inv)(const TYPE x) {
   return FUNCTION(NAME, div)(FUNCTION(NAME, one)(), x);
 }
 
+/**
+ * @brief Check whether the first value is greater than the second
+ */
 cgraph_bool_t FUNCTION(NAME, gt)(const TYPE x, const TYPE y) {
   return FUNCTION(NAME, gt_s)(x, y);
 }
 
+/**
+ * @brief Check whether the value is one
+ */
 cgraph_bool_t FUNCTION(NAME, isone)(const TYPE x) {
   DATA_TYPE exp = FLOAT_SOFT_EXP(x), frac = FLOAT_SOFT_FRAC_FMT(x);
 
   return (EXP_BIAS == exp) && (0 == frac);
 }
 
+/**
+ * @brief Check whether the value is zero
+ */
 cgraph_bool_t FUNCTION(NAME, iszero)(const TYPE x) {
   DATA_TYPE exp = FLOAT_SOFT_EXP(x), frac = FLOAT_SOFT_FRAC_FMT(x);
 
   return (0 == exp) && (0 == frac);
 }
 
+/**
+ * @brief Check that the value lies strictly between the minimum and maximum
+ */
 cgraph_bool_t FUNCTION(NAME, test)(const TYPE x) {
   return FUNCTION(NAME, lt)(x, MAX) && FUNCTION(NAME, gt)(x, MIN);
 }
 
+/**
+ * @brief Check whether the value is NaN
+ */
 cgraph_bool_t FUNCTION(NAME, isnan)(const TYPE x) {
   DATA_TYPE exp = FLOAT_SOFT_EXP(x), frac = FLOAT_SOFT_FRAC_FMT(x);
 
   return (EXP_MASK == exp) && frac;
 }
 
+/**
+ * @brief Check whether the value is positive infinity
+ */
 cgraph_bool_t FUNCTION(NAME, ispinf)(const TYPE x) { return PINF == x; }
 
+/**
+ * @brief Check whether the value is negative infinity
+ */
 cgraph_bool_t FUNCTION(NAME, isninf)(const TYPE x) { return NINF == x; }
 
+/**
+ * @brief Check whether the value is infinite
+ */
 cgraph_bool_t FUNCTION(NAME, isinf)(const TYPE x) {
   return (PINF == x) || (NINF == x);
 }
@@ -385,6 +450,9 @@ TYPE FUNCTION(NAME, add)(const TYPE x, const TYPE y) {
   return FUNCTION(NAME, _pack)(sig, exp, frac & FRAC_MASK);
 }
 
+/**
+ * @brief Subtract one value from another
+ */
 TYPE FUNCTION(NAME, sub)(const TYPE x, const TYPE y) {
   return FUNCTION(NAME, add)(x, FUNCTION(NAME, opp)(y));
 }
@@ -581,10 +649,16 @@ TYPE FUNCTION(NAME, div)(const TYPE x, const TYPE y) {
   return FUNCTION(NAME, _pack)(sig, (cgraph_uint_t)exp, frac & FRAC_MASK);
 }
 
+/**
+ * @brief Return the sign bit information
+ */
 cgraph_int_t FUNCTION(NAME, signbit)(const TYPE x) {
   return ((x >> SIG_OFFSET) & SIG_MASK);
 }
 
+/**
+ * @brief Split into mantissa and exponent
+ */
 TYPE FUNCTION(NAME, frexp)(const TYPE x, TYPE *y) {
   if (NULL == y) {
     return FLOAT_SOFT_FRAC(x);
@@ -594,14 +668,18 @@ TYPE FUNCTION(NAME, frexp)(const TYPE x, TYPE *y) {
   return FLOAT_SOFT_FRAC(x);
 }
 
+/**
+ * @brief Scale a value by a power of two
+ */
 TYPE FUNCTION(NAME, ldexp)(const TYPE x, const TYPE y) {
   return FLOAT_SOFT(FLOAT_SOFT_SIG(x), FLOAT_SOFT_FRAC(x), FLOAT_SOFT_EXP(y));
 }
 
+/**
+ * @brief Truncate to the integer part
+ */
 TYPE FUNCTION(NAME, int)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(trunc(FUNCTION(NAME, _tod)(x)));
 }
 
 /** @brief x mod y: sign follows the dividend (fmod semantics) */
@@ -610,156 +688,227 @@ TYPE FUNCTION(NAME, mod)(const TYPE x, const TYPE y) {
                                      FUNCTION(NAME, _tod)(y)));
 }
 
+/**
+ * @brief Round down to the nearest integer
+ */
 TYPE FUNCTION(NAME, floor)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(floor(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Round up to the nearest integer
+ */
 TYPE FUNCTION(NAME, ceil)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(ceil(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the floating-point remainder
+ */
 TYPE FUNCTION(NAME, fmod)(const TYPE x, const TYPE y) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(
+      fmod(FUNCTION(NAME, _tod)(x), FUNCTION(NAME, _tod)(y)));
 }
 
+/**
+ * @brief Split into integer and fractional parts
+ */
 TYPE FUNCTION(NAME, modf)(const TYPE x, TYPE *y) {
-  TYPE res = 0;
+  cgraph_float64_t ip = 0.0;
+  cgraph_float64_t frac = modf(FUNCTION(NAME, _tod)(x), &ip);
+  if (NULL != y) {
+    *y = FUNCTION(NAME, _fromd)(ip);
+  }
 
-  return res;
+  return FUNCTION(NAME, _fromd)(frac);
 }
 
+/**
+ * @brief Compute the absolute value
+ */
 TYPE FUNCTION(NAME, abs)(const TYPE x) {
   return (x & (~(SIG_MASK << SIG_OFFSET)));
 }
 
+/**
+ * @brief Compute the natural logarithm
+ */
 TYPE FUNCTION(NAME, log)(const TYPE x) {
   return FUNCTION(NAME, _fromd)(log(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the base-2 logarithm
+ */
 TYPE FUNCTION(NAME, log2)(const TYPE x) {
   return FUNCTION(NAME, _fromd)(log2(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the base-10 logarithm
+ */
 TYPE FUNCTION(NAME, log10)(const TYPE x) {
   return FUNCTION(NAME, _fromd)(log10(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the exponential
+ */
 TYPE FUNCTION(NAME, exp)(const TYPE x) {
   return FUNCTION(NAME, _fromd)(exp(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the square root
+ */
 TYPE FUNCTION(NAME, sqrt)(const TYPE x) {
   return FUNCTION(NAME, _fromd)(sqrt(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the cube root
+ */
 TYPE FUNCTION(NAME, cube)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(cbrt(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Raise a value to the given power
+ */
 TYPE FUNCTION(NAME, pow)(const TYPE x, const TYPE y) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(
+      pow(FUNCTION(NAME, _tod)(x), FUNCTION(NAME, _tod)(y)));
 }
 
+/**
+ * @brief Compute the sine
+ */
 TYPE FUNCTION(NAME, sin)(const TYPE x) {
   return FUNCTION(NAME, _fromd)(sin(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the cosine
+ */
 TYPE FUNCTION(NAME, cos)(const TYPE x) {
   return FUNCTION(NAME, _fromd)(cos(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the tangent
+ */
 TYPE FUNCTION(NAME, tan)(const TYPE x) {
   return FUNCTION(NAME, _fromd)(tan(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the cotangent
+ */
 TYPE FUNCTION(NAME, cot)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(1.0 / tan(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the secant
+ */
 TYPE FUNCTION(NAME, sec)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(1.0 / cos(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the cosecant
+ */
 TYPE FUNCTION(NAME, csc)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(1.0 / sin(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the hyperbolic sine
+ */
 TYPE FUNCTION(NAME, sinh)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(sinh(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the hyperbolic cosine
+ */
 TYPE FUNCTION(NAME, cosh)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(cosh(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the hyperbolic tangent
+ */
 TYPE FUNCTION(NAME, tanh)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(tanh(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the hyperbolic cotangent
+ */
 TYPE FUNCTION(NAME, coth)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(1.0 / tanh(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the hyperbolic secant
+ */
 TYPE FUNCTION(NAME, sech)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(1.0 / cosh(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the hyperbolic cosecant
+ */
 TYPE FUNCTION(NAME, csch)(const TYPE x) {
-  TYPE res = 0;
-
-  return res;
+  return FUNCTION(NAME, _fromd)(1.0 / sinh(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the arcsine
+ */
 TYPE FUNCTION(NAME, asin)(const TYPE x) {
   return FUNCTION(NAME, _fromd)(asin(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the arccosine
+ */
 TYPE FUNCTION(NAME, acos)(const TYPE x) {
   return FUNCTION(NAME, _fromd)(acos(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compute the arctangent
+ */
 TYPE FUNCTION(NAME, atan)(const TYPE x) {
   return FUNCTION(NAME, _fromd)(atan(FUNCTION(NAME, _tod)(x)));
 }
 
+/**
+ * @brief Compare two software floats for equality
+ */
 cgraph_bool_t FUNCTION(NAME, eq_s)(const TYPE x, const TYPE y) {
   return FUNCTION(NAME, fabs)(FUNCTION(NAME, sub)(x, y)) < EPSILON;
 }
 
+/**
+ * @brief Compare two values for equality
+ */
 cgraph_bool_t FUNCTION(NAME, eq)(const TYPE x, const TYPE y) {
   return FUNCTION(NAME, eq_s)(x, y);
 }
 
+/**
+ * @brief Compare two software floats for inequality
+ */
 cgraph_bool_t FUNCTION(NAME, ne_s)(const TYPE x, const TYPE y) {
   return CGRAPH_NTEST(FUNCTION(NAME, eq_s)(x, y));
 }
 
+/**
+ * @brief Compare two software floats with greater-than
+ */
 cgraph_bool_t FUNCTION(NAME, gt_s)(const TYPE x, const TYPE y) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   DATA_TYPE x_sig = FLOAT_SOFT_SIG(x), x_exp = FLOAT_SOFT_EXP(x),
@@ -778,36 +927,63 @@ cgraph_bool_t FUNCTION(NAME, gt_s)(const TYPE x, const TYPE y) {
   return flag;
 }
 
+/**
+ * @brief Compare two software floats with greater-than-or-equal
+ */
 cgraph_bool_t FUNCTION(NAME, ge_s)(const TYPE x, const TYPE y) {
   return CGRAPH_NTEST(FUNCTION(NAME, gt_s)(y, x));
 }
 
+/**
+ * @brief Compare two software floats with less-than
+ */
 cgraph_bool_t FUNCTION(NAME, lt_s)(const TYPE x, const TYPE y) {
   return FUNCTION(NAME, gt)(y, x);
 }
 
+/**
+ * @brief Compare two software floats with less-than-or-equal
+ */
 cgraph_bool_t FUNCTION(NAME, le_s)(const TYPE x, const TYPE y) {
   return CGRAPH_NTEST(FUNCTION(NAME, gt_s)(x, y));
 }
 
+/**
+ * @brief Convert an integer to a fraction
+ */
 TYPE FUNCTION(NAME, tofrac)(const cgraph_int_t x) {
   return FUNCTION(NAME, _fromd)((cgraph_float64_t)x);
 }
 
+/**
+ * @brief Set a fractional bit
+ */
 TYPE FUNCTION(NAME, setfrac)(const TYPE x, const cgraph_int_t bit) {
   return (TYPE)(x | (((1U << bit) & FRAC_MASK) << FRAC_OFFSET));
 }
 
+/**
+ * @brief Set multiple fractional bits
+ */
 TYPE FUNCTION(NAME, setfracs)(const TYPE x, const cgraph_int_t y) {
   return FLOAT_SOFT_FRAC_SET(x, y);
 }
 
+/**
+ * @brief Clear a fractional bit
+ */
 TYPE FUNCTION(NAME, clrfrac)(const TYPE x, const cgraph_int_t bit) {
   return (TYPE)(x & ((~((1U << bit) & FRAC_MASK)) << FRAC_OFFSET));
 }
 
+/**
+ * @brief Clear multiple fractional bits
+ */
 TYPE FUNCTION(NAME, clrfracs)(const TYPE x) { return FLOAT_SOFT_FRAC_CLR(x); }
 
+/**
+ * @brief Shift the fractional part left
+ */
 TYPE FUNCTION(NAME, shlfrac)(const TYPE x, const cgraph_int_t y) {
   TYPE res = FLOAT_SOFT_FRAC_CLR(x);
   res += FLOAT_SOFT_TOFRAC(FLOAT_SOFT_FRAC(x) << y);
@@ -815,6 +991,9 @@ TYPE FUNCTION(NAME, shlfrac)(const TYPE x, const cgraph_int_t y) {
   return res;
 }
 
+/**
+ * @brief Shift the fractional part right
+ */
 TYPE FUNCTION(NAME, shrfrac)(const TYPE x, const cgraph_int_t y) {
   TYPE res = FLOAT_SOFT_FRAC_CLR(x);
   res += FLOAT_SOFT_TOFRAC(FLOAT_SOFT_FRAC(x) >> y);
@@ -822,6 +1001,9 @@ TYPE FUNCTION(NAME, shrfrac)(const TYPE x, const cgraph_int_t y) {
   return res;
 }
 
+/**
+ * @brief Add to the fractional part
+ */
 TYPE FUNCTION(NAME, addfrac)(const TYPE x, const cgraph_int_t y) {
   TYPE res = FLOAT_SOFT_FRAC_CLR(x);
   res += FLOAT_SOFT_TOFRAC(FLOAT_SOFT_FRAC(x) + y);
@@ -829,6 +1011,9 @@ TYPE FUNCTION(NAME, addfrac)(const TYPE x, const cgraph_int_t y) {
   return res;
 }
 
+/**
+ * @brief Subtract from the fractional part
+ */
 TYPE FUNCTION(NAME, subfrac)(const TYPE x, const cgraph_int_t y) {
   TYPE res = FLOAT_SOFT_FRAC_CLR(x);
   res += FLOAT_SOFT_TOFRAC(FLOAT_SOFT_FRAC(x) - y);
@@ -836,6 +1021,9 @@ TYPE FUNCTION(NAME, subfrac)(const TYPE x, const cgraph_int_t y) {
   return res;
 }
 
+/**
+ * @brief Multiply the fractional part
+ */
 TYPE FUNCTION(NAME, mulfrac)(const TYPE x, const cgraph_int_t y) {
   TYPE res = FLOAT_SOFT_FRAC_CLR(x);
   res += FLOAT_SOFT_TOFRAC(FLOAT_SOFT_FRAC(x) * y);
@@ -843,6 +1031,9 @@ TYPE FUNCTION(NAME, mulfrac)(const TYPE x, const cgraph_int_t y) {
   return res;
 }
 
+/**
+ * @brief Divide the fractional part
+ */
 TYPE FUNCTION(NAME, divfrac)(const TYPE x, const cgraph_int_t y) {
   TYPE res = FLOAT_SOFT_FRAC_CLR(x);
   res += FLOAT_SOFT_TOFRAC(FLOAT_SOFT_FRAC(x) / y);
@@ -850,20 +1041,35 @@ TYPE FUNCTION(NAME, divfrac)(const TYPE x, const cgraph_int_t y) {
   return res;
 }
 
+/**
+ * @brief Set an exponent bit
+ */
 TYPE FUNCTION(NAME, setexp)(const TYPE x, const cgraph_int_t bit) {
   return (TYPE)(x | (((1U << bit) & EXP_MASK) << EXP_OFFSET));
 }
 
+/**
+ * @brief Set the exponent bits
+ */
 TYPE FUNCTION(NAME, setexps)(const TYPE x, const cgraph_int_t y) {
   return FLOAT_SOFT_EXP_SET(x, y);
 }
 
+/**
+ * @brief Clear an exponent bit
+ */
 TYPE FUNCTION(NAME, clrexp)(const TYPE x, const cgraph_int_t bit) {
   return (TYPE)(x & ((~((1U << bit) & EXP_MASK)) << EXP_OFFSET));
 }
 
+/**
+ * @brief Clear the exponent bits
+ */
 TYPE FUNCTION(NAME, clrexps)(const TYPE x) { return FLOAT_SOFT_EXP_CLR(x); }
 
+/**
+ * @brief Shift the exponent left
+ */
 TYPE FUNCTION(NAME, shlexp)(const TYPE x, const cgraph_int_t y) {
   TYPE res = FLOAT_SOFT_EXP_CLR(x);
   res += FLOAT_SOFT_TOEXP(FLOAT_SOFT_EXP(x) << y);
@@ -871,6 +1077,9 @@ TYPE FUNCTION(NAME, shlexp)(const TYPE x, const cgraph_int_t y) {
   return res;
 }
 
+/**
+ * @brief Shift the exponent right
+ */
 TYPE FUNCTION(NAME, shrexp)(const TYPE x, const cgraph_int_t y) {
   TYPE res = FLOAT_SOFT_EXP_CLR(x);
   res += FLOAT_SOFT_TOEXP(FLOAT_SOFT_EXP(x) >> y);
@@ -878,6 +1087,9 @@ TYPE FUNCTION(NAME, shrexp)(const TYPE x, const cgraph_int_t y) {
   return res;
 }
 
+/**
+ * @brief Add to the exponent
+ */
 TYPE FUNCTION(NAME, addexp)(const TYPE x, const cgraph_int_t y) {
   TYPE res = FUNCTION(NAME, clrexps)(x);
   res += FLOAT_SOFT_TOEXP(FLOAT_SOFT_EXP(x) + y);
@@ -885,6 +1097,9 @@ TYPE FUNCTION(NAME, addexp)(const TYPE x, const cgraph_int_t y) {
   return res;
 }
 
+/**
+ * @brief Subtract from the exponent
+ */
 TYPE FUNCTION(NAME, subexp)(const TYPE x, const cgraph_int_t y) {
   TYPE res = FUNCTION(NAME, clrexps)(x);
   res += FLOAT_SOFT_TOEXP(FLOAT_SOFT_EXP(x) - y);
@@ -892,6 +1107,9 @@ TYPE FUNCTION(NAME, subexp)(const TYPE x, const cgraph_int_t y) {
   return res;
 }
 
+/**
+ * @brief Multiply the exponent
+ */
 TYPE FUNCTION(NAME, mulexp)(const TYPE x, const cgraph_int_t y) {
   TYPE res = FUNCTION(NAME, clrexps)(x);
   res += FLOAT_SOFT_TOEXP(FLOAT_SOFT_EXP(x) * y);
@@ -899,6 +1117,9 @@ TYPE FUNCTION(NAME, mulexp)(const TYPE x, const cgraph_int_t y) {
   return res;
 }
 
+/**
+ * @brief Divide the exponent
+ */
 TYPE FUNCTION(NAME, divexp)(const TYPE x, const cgraph_int_t y) {
   TYPE res = FUNCTION(NAME, clrexps)(x);
   res += FLOAT_SOFT_TOEXP(FLOAT_SOFT_EXP(x) / y);
@@ -906,18 +1127,357 @@ TYPE FUNCTION(NAME, divexp)(const TYPE x, const cgraph_int_t y) {
   return res;
 }
 
+/**
+ * @brief Initialize a value from a float32 value
+ */
 TYPE FUNCTION(NAME, initf32)(const cgraph_float32_t x) {
   return FUNCTION(NAME, _fromd)((cgraph_float64_t)x);
 }
 
+/**
+ * @brief Convert the value to float32
+ */
 cgraph_float32_t FUNCTION(NAME, tof32)(const TYPE x) {
   return (cgraph_float32_t)FUNCTION(NAME, _tod)(x);
 }
 
+/**
+ * @brief Initialize a value from a float64 value
+ */
 TYPE FUNCTION(NAME, initf64)(const cgraph_float64_t x) {
   return FUNCTION(NAME, _fromd)(x);
 }
 
+/**
+ * @brief Convert the value to float64
+ */
 cgraph_float64_t FUNCTION(NAME, tof64)(const TYPE x) {
   return FUNCTION(NAME, _tod)(x);
+}
+
+/** supplementary scalar APIs declared by cgraph_template_data.ht */
+__INLINE__ cgraph_size_t FUNCTION(NAME, cmplen)(const TYPE cthis,
+                                                const cgraph_size_t len) {
+  (void)cthis;
+
+  return (0 < len) ? 1 : 0;
+}
+
+/**
+ * @brief Compute the absolute difference of two values
+ */
+__INLINE__ TYPE FUNCTION(NAME, abssub)(const TYPE x, const TYPE y) {
+  return FUNCTION(NAME, abs)(FUNCTION(NAME, sub)(x, y));
+}
+
+/**
+ * @brief Divide values component-wise
+ */
+__INLINE__ TYPE FUNCTION(NAME, ddiv)(const TYPE x, const TYPE y) {
+  return FUNCTION(NAME, div)(x, y);
+}
+
+/**
+ * @brief Multiply values component-wise
+ */
+__INLINE__ TYPE FUNCTION(NAME, dmul)(const TYPE x, const TYPE y) {
+  return FUNCTION(NAME, mul)(x, y);
+}
+
+/**
+ * @brief Raise values component-wise to a power
+ */
+__INLINE__ TYPE FUNCTION(NAME, dpow)(const TYPE x, const TYPE y) {
+  return FUNCTION(NAME, pow)(x, y);
+}
+
+/**
+ * @brief Divide two values using integer division
+ */
+__INLINE__ TYPE FUNCTION(NAME, idiv)(const TYPE x, const TYPE y) {
+  cgraph_float64_t v = FUNCTION(NAME, _tod)(x) / FUNCTION(NAME, _tod)(y);
+  if (v != v) {
+    return NAN;
+  }
+  if ((HUGE_VAL == v) || (-HUGE_VAL == v)) {
+    return FUNCTION(NAME, _fromd)(v);
+  }
+  v = (0.0 > v) ? ceil(v) : floor(v);
+
+  return FUNCTION(NAME, _fromd)(v);
+}
+
+/**
+ * @brief Return a value filled with ones
+ */
+__INLINE__ TYPE FUNCTION(NAME, ones)(void) {
+  return FUNCTION(NAME, one)();
+}
+
+/**
+ * @brief Return the minimum representable value
+ */
+__INLINE__ TYPE FUNCTION(NAME, min)(void) { return MIN; }
+
+/**
+ * @brief Return the maximum representable value
+ */
+__INLINE__ TYPE FUNCTION(NAME, max)(void) { return MAX; }
+
+/**
+ * @brief Return a NaN value
+ */
+__INLINE__ TYPE FUNCTION(NAME, nan)(void) { return NAN; }
+
+/**
+ * @brief Return an infinite value
+ */
+__INLINE__ TYPE FUNCTION(NAME, inf)(void) { return PINF; }
+
+/**
+ * @brief Return positive infinity
+ */
+__INLINE__ TYPE FUNCTION(NAME, pinf)(void) { return PINF; }
+
+/**
+ * @brief Return negative infinity
+ */
+__INLINE__ TYPE FUNCTION(NAME, ninf)(void) { return NINF; }
+
+/**
+ * @brief Square a value
+ */
+__INLINE__ TYPE FUNCTION(NAME, pow2)(const TYPE x) {
+  return FUNCTION(NAME, mul)(x, x);
+}
+
+/**
+ * @brief Cube a value
+ */
+__INLINE__ TYPE FUNCTION(NAME, pow3)(const TYPE x) {
+  return FUNCTION(NAME, mul)(FUNCTION(NAME, mul)(x, x), x);
+}
+
+/**
+ * @brief Compute the inverse square root
+ */
+__INLINE__ TYPE FUNCTION(NAME, sqrt_inv)(const TYPE x) {
+  return FUNCTION(NAME, div)(FUNCTION(NAME, one)(),
+                             FUNCTION(NAME, sqrt)(x));
+}
+
+/**
+ * @brief Compute the arithmetic mean of two values
+ */
+__INLINE__ TYPE FUNCTION(NAME, mean)(const TYPE x, const TYPE y) {
+  TYPE two = FUNCTION(NAME, add)(FUNCTION(NAME, one)(),
+                                 FUNCTION(NAME, one)());
+
+  return FUNCTION(NAME, div)(FUNCTION(NAME, add)(x, y), two);
+}
+
+/**
+ * @brief Compute the harmonic mean of two values
+ */
+__INLINE__ TYPE FUNCTION(NAME, hmean)(const TYPE x, const TYPE y) {
+  return FUNCTION(NAME, div)(FUNCTION(NAME, mul)(x, y),
+                             FUNCTION(NAME, add)(x, y));
+}
+
+/**
+ * @brief Normalize a value to unit magnitude
+ */
+__INLINE__ TYPE FUNCTION(NAME, std)(const TYPE x) {
+  TYPE a = FUNCTION(NAME, abs)(x);
+  return FUNCTION(NAME, iszero)(a)
+             ? FUNCTION(NAME, zero)()
+             : FUNCTION(NAME, div)(x, a);
+}
+
+/**
+ * @brief Compute the variance-like difference of two values
+ */
+__INLINE__ TYPE FUNCTION(NAME, varsub)(const TYPE x, const TYPE y) {
+  TYPE m = FUNCTION(NAME, mean)(x, y);
+  TYPE dx = FUNCTION(NAME, sub)(x, m);
+  TYPE dy = FUNCTION(NAME, sub)(y, m);
+  TYPE sum = FUNCTION(NAME, add)(FUNCTION(NAME, mul)(dx, dx),
+                                 FUNCTION(NAME, mul)(dy, dy));
+  TYPE two = FUNCTION(NAME, add)(FUNCTION(NAME, one)(),
+                                 FUNCTION(NAME, one)());
+
+  return FUNCTION(NAME, div)(sum, two);
+}
+
+/**
+ * @brief Compute the standard-deviation-like difference of two values
+ */
+__INLINE__ TYPE FUNCTION(NAME, stdsub)(const TYPE x, const TYPE y) {
+  return FUNCTION(NAME, sqrt)(FUNCTION(NAME, varsub)(x, y));
+}
+
+/**
+ * @brief Reverse the value or its component order
+ */
+__INLINE__ TYPE FUNCTION(NAME, rev)(const TYPE x) { return x; }
+
+/**
+ * @brief Transpose or swap components of the value
+ */
+__INLINE__ TYPE FUNCTION(NAME, trans)(const TYPE x) { return x; }
+
+/**
+ * @brief Shift the value left by the given count
+ */
+__INLINE__ TYPE FUNCTION(NAME, shl)(const TYPE x, const cgraph_size_t len) {
+  cgraph_float64_t v = FUNCTION(NAME, _tod)(x);
+  if (0 <= len) {
+    cgraph_size_t i;
+    for (i = 0; i < len; i++) {
+      v *= 0.1;
+    }
+  } else {
+    cgraph_size_t i;
+    for (i = 0; i < -len; i++) {
+      v *= 10.0;
+    }
+  }
+
+  return FUNCTION(NAME, _fromd)(v);
+}
+
+/**
+ * @brief Shift the value right by the given count
+ */
+__INLINE__ TYPE FUNCTION(NAME, shr)(const TYPE x, const cgraph_size_t len) {
+  return FUNCTION(NAME, shl)(x, -len);
+}
+
+/**
+ * @brief Rotate the value left by the given count
+ */
+__INLINE__ TYPE FUNCTION(NAME, rol)(const TYPE x, const cgraph_size_t len) {
+  cgraph_size_t k = ((len % BITS) + BITS) % BITS;
+  if (0 == k) {
+    return x;
+  }
+
+  return (TYPE)(((cgraph_uint_t)x << k) |
+                ((cgraph_uint_t)x >> (BITS - k)));
+}
+
+/**
+ * @brief Rotate the value right by the given count
+ */
+__INLINE__ TYPE FUNCTION(NAME, ror)(const TYPE x, const cgraph_size_t len) {
+  return FUNCTION(NAME, rol)(x, -len);
+}
+
+/**
+ * @brief Check whether the value is positive
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, ispos)(const TYPE x) {
+  return CGRAPH_TEST(DATA_ISPOS(x));
+}
+
+/**
+ * @brief Check whether the value is negative
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, isneg)(const TYPE x) {
+  return CGRAPH_TEST(DATA_ISNEG(x));
+}
+
+/**
+ * @brief Check whether the value is the maximum value
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, ismax)(const TYPE x) {
+  return CGRAPH_TEST(FUNCTION(NAME, eq)(x, MAX));
+}
+
+/**
+ * @brief Check whether the value is the minimum value
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, ismin)(const TYPE x) {
+  return CGRAPH_TEST(FUNCTION(NAME, eq)(x, MIN));
+}
+
+/**
+ * @brief Check whether the value is NaN or invalid
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, isx)(const TYPE x) {
+  return FUNCTION(NAME, isnan)(x);
+}
+
+/**
+ * @brief Check whether the value is infinite
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, isz)(const TYPE x) {
+  return FUNCTION(NAME, isinf)(x);
+}
+
+/**
+ * @brief Check whether the value is even
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, iseven)(const TYPE x) {
+  TYPE two;
+  if (FUNCTION(NAME, isnan)(x) || FUNCTION(NAME, isinf)(x)) {
+    return CGRAPH_FALSE;
+  }
+  two = FUNCTION(NAME, add)(FUNCTION(NAME, one)(), FUNCTION(NAME, one)());
+
+  return FUNCTION(NAME, iszero)(
+      FUNCTION(NAME, mod)(FUNCTION(NAME, abs)(x), two));
+}
+
+/**
+ * @brief Check whether the value is odd
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, isodd)(const TYPE x) {
+  TYPE r, two;
+  if (FUNCTION(NAME, isnan)(x) || FUNCTION(NAME, isinf)(x)) {
+    return CGRAPH_FALSE;
+  }
+  two = FUNCTION(NAME, add)(FUNCTION(NAME, one)(), FUNCTION(NAME, one)());
+  r = FUNCTION(NAME, mod)(FUNCTION(NAME, abs)(x), two);
+
+  return FUNCTION(NAME, eq)(r, FUNCTION(NAME, one)());
+}
+
+/**
+ * @brief Check whether the value is a power of two
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, ispow2)(const TYPE x) {
+  cgraph_uint_t exp = FLOAT_SOFT_EXP(x), frac = FLOAT_SOFT_FRAC_FMT(x);
+  cgraph_uint_t sig = FLOAT_SOFT_SIG(x);
+
+  return CGRAPH_TEST((0 == sig) && (0 < exp) && (EXP_MASK > exp) &&
+                     (0 == frac));
+}
+
+/**
+ * @brief Decode a value from a string
+ */
+TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
+                            cgraph_bool_t *error) {
+  TYPE res = FUNCTION(NAME, zero)();
+  cgraph_bool_t _error = CGRAPH_TRUE;
+  cgraph_char_t *cbuf;
+  if ((NULL == cstr) || (0 >= len)) {
+    goto done;
+  }
+  cbuf = (cgraph_char_t *)cgraph_calloc(len + 1);
+  if (NULL == cbuf) {
+    goto done;
+  }
+  cgraph_memcpy(cbuf, cstr, len);
+  cbuf[len] = '\0';
+  res = FUNCTION(NAME, _fromd)(strtod(cbuf, NULL));
+  cgraph_free(cbuf);
+  _error = CGRAPH_FALSE;
+done:
+  if (NULL != error) {
+    *error = _error;
+  }
+
+  return res;
 }

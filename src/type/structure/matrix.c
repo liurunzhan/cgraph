@@ -7,6 +7,9 @@
 /** template module */
 #include "template_matrix.ct"
 
+/**
+ * @brief Compare two values for equality for cgraph_matrix_t
+ */
 cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   cgraph_type_t type;

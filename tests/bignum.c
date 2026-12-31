@@ -6,6 +6,9 @@
 #include "cgraph_bignum.h"
 #include "cgraph_assert.h"
 
+/**
+ * @brief Test helper checking text conversion
+ */
 static void test_text(const TYPE *value, const char *expected, const int line) {
   cgraph_char_t buf[256];
   cgraph_size_t len = FUNCTION(NAME, snprintn)(buf, sizeof(buf), value);
@@ -17,11 +20,17 @@ static void test_text(const TYPE *value, const char *expected, const int line) {
 #define TEST_BIGNUM(value, expected)                                           \
   test_text((value), (expected), __LINE__)
 
+/**
+ * @brief Test helper building a value from text
+ */
 static TYPE *from_text(const cgraph_char_t *text) {
   TYPE *value = FUNCTION(NAME, calloc)(DATA_ID, 32);
   return FUNCTION(NAME, initc)(value, text, cgraph_strlen(text));
 }
 
+/**
+ * @brief Test program entry point
+ */
 int main(int argc, char *argv[]) {
   CGRAPH_ASSERT_BEGIN("bignum");
   TYPE *a = from_text("0.1");

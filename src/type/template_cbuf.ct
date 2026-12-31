@@ -19,6 +19,9 @@ static cgraph_char_t *volatile CGRAPH_CBUF_PTR = __cgraph_cbuf__;
 #define CGRAPH_CBUF_LEN                                                        \
   (*(cgraph_size_t *)(CGRAPH_CBUF_PTR - sizeof(cgraph_size_t)))
 
+/**
+ * @brief Return the current size of the C buffer
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, buflen)(void) {
   cgraph_size_t buflen = CGRAPH_CBUF_SIZE;
   if (__cgraph_cbuf__ == CGRAPH_CBUF_PTR) {
@@ -28,10 +31,16 @@ __INLINE__ cgraph_size_t FUNCTION(NAME, buflen)(void) {
   return CGRAPH_CBUF_LEN;
 }
 
+/**
+ * @brief Clear the C buffer
+ */
 void FUNCTION(NAME, bufclr)(void) {
   cgraph_memset(CGRAPH_CBUF_PTR, 0, FUNCTION(NAME, buflen)());
 }
 
+/**
+ * @brief Dump the C buffer as hexadecimal bytes to a file stream
+ */
 void FUNCTION(NAME, bufput)(FILE *fp, const cgraph_size_t len) {
   cgraph_char_t *ptr = CGRAPH_CBUF_PTR;
   cgraph_size_t buflen = CGRAPH_CBUF_SIZE, len_min;
@@ -46,11 +55,17 @@ void FUNCTION(NAME, bufput)(FILE *fp, const cgraph_size_t len) {
   CGRAPH_LOOP_END
 }
 
+/**
+ * @brief Dump the C buffer as hexadecimal bytes followed by a newline
+ */
 void FUNCTION(NAME, bufputln)(FILE *fp, const cgraph_size_t len) {
   FUNCTION(NAME, bufput)(fp, len);
   cgraph_file_fprintln(fp);
 }
 
+/**
+ * @brief Ensure the C buffer can hold at least the requested size
+ */
 void FUNCTION(NAME, bufmem)(const cgraph_size_t size) {
   cgraph_char_t *ptr = NULL;
   cgraph_bool_t error = CGRAPH_FALSE;
@@ -74,6 +89,9 @@ void FUNCTION(NAME, bufmem)(const cgraph_size_t size) {
   CGRAPH_CBUF_PTR = ptr;
 }
 
+/**
+ * @brief Release a dynamically allocated C buffer and restore the default buffer
+ */
 __INLINE__ void FUNCTION(NAME, bufdel)(void) {
   if (__cgraph_cbuf__ == CGRAPH_CBUF_PTR) {
     cgraph_memset(__cgraph_cbuf__, 0, CGRAPH_CBUF_SIZE);

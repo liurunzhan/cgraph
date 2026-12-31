@@ -5,6 +5,9 @@
 #include "cgraph_file.h"
 #include "cgraph_assert.h"
 
+/**
+ * @brief Test program entry point
+ */
 int main(int argc, char *argv[]) {
   CGRAPH_ASSERT_BEGIN("complex");
   TYPE complex1 = FUNCTION(NAME, initri)(1.0, 2.0);

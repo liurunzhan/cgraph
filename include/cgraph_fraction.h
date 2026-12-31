@@ -96,61 +96,195 @@ typedef struct {
 #include "cgraph_template_cbuf.ht"
 #include "cgraph_template_data.ht"
 
+/**
+ * @brief Return a value mask
+ */
 extern TYPE FUNCTION(NAME, mask)(void);
+/**
+ * @brief Return the comparison epsilon
+ */
 extern TYPE FUNCTION(NAME, epsilon)(void);
+/**
+ * @brief Return the acceptance value
+ */
 extern TYPE FUNCTION(NAME, acc)(void);
 
 /** initial functions */
 extern TYPE FUNCTION(NAME, initnd)(const DATA_TYPE num, const DATA_TYPE den);
+/**
+ * @brief Initialize from a numerator
+ */
 extern TYPE FUNCTION(NAME, initn)(const DATA_TYPE num);
+/**
+ * @brief Initialize from a denominator
+ */
 extern TYPE FUNCTION(NAME, initd)(const DATA_TYPE den);
 
+/**
+ * @brief Check whether the value is an integer
+ */
 extern cgraph_bool_t FUNCTION(NAME, isint)(const TYPE x);
 
+/**
+ * @brief Square a value
+ */
 extern TYPE FUNCTION(NAME, pow2)(const TYPE x);
+/**
+ * @brief Cube a value
+ */
 extern TYPE FUNCTION(NAME, pow3)(const TYPE x);
+/**
+ * @brief Compute the remainder of a division
+ */
 extern TYPE FUNCTION(NAME, mod)(const TYPE x, const TYPE y);
 
+/**
+ * @brief Return the multiplicative identity value
+ */
 extern TYPE FUNCTION(NAME, unit)(const DATA_TYPE x);
+/**
+ * @brief Return the reciprocal unit value
+ */
 extern TYPE FUNCTION(NAME, unit_inv)(const DATA_TYPE x);
 
+/**
+ * @brief Split into integer and fractional parts
+ */
 extern TYPE FUNCTION(NAME, modf)(const TYPE x, TYPE *y);
+/**
+ * @brief Split into mantissa and exponent
+ */
 extern TYPE FUNCTION(NAME, frexp)(const TYPE x, DATA_TYPE *y);
+/**
+ * @brief Scale a value by a power of two
+ */
 extern TYPE FUNCTION(NAME, ldexp)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Compute the magnitude as a scalar
+ */
 extern DATA_TYPE FUNCTION(NAME, fabs)(const TYPE x);
 
+/**
+ * @brief Return the minimum component
+ */
 extern DATA_TYPE FUNCTION(NAME, dmin)(const TYPE x);
+/**
+ * @brief Return the maximum component
+ */
 extern DATA_TYPE FUNCTION(NAME, dmax)(const TYPE x);
+/**
+ * @brief Return the sum of components
+ */
 extern DATA_TYPE FUNCTION(NAME, dsum)(const TYPE x);
+/**
+ * @brief Return the greatest common divisor of the numerator and denominator for
+ *        cgraph_fraction_t
+ */
 extern DATA_TYPE FUNCTION(NAME, dgcd)(const TYPE x);
+/**
+ * @brief Return the least common multiple of the numerator and denominator for
+ *        cgraph_fraction_t
+ */
 extern DATA_TYPE FUNCTION(NAME, dlcm)(const TYPE x);
 
+/**
+ * @brief Add numerators over a common denominator
+ */
 extern TYPE FUNCTION(NAME, ndadd)(const TYPE x, const TYPE y);
+/**
+ * @brief Subtract numerators over a common denominator
+ */
 extern TYPE FUNCTION(NAME, ndsub)(const TYPE x, const TYPE y);
+/**
+ * @brief Multiply numerators over a common denominator
+ */
 extern TYPE FUNCTION(NAME, ndmul)(const TYPE x, const TYPE y);
+/**
+ * @brief Divide numerators over a common denominator
+ */
 extern TYPE FUNCTION(NAME, nddiv)(const TYPE x, const TYPE y);
+/**
+ * @brief Compute a numerator remainder
+ */
 extern TYPE FUNCTION(NAME, ndmod)(const TYPE x, const TYPE y);
+/**
+ * @brief Raise numerators to a power
+ */
 extern TYPE FUNCTION(NAME, ndpow)(const TYPE x, const TYPE y);
 
+/**
+ * @brief Add denominators over a common numerator
+ */
 extern TYPE FUNCTION(NAME, ddadd)(const TYPE x, const TYPE y);
+/**
+ * @brief Subtract denominators over a common numerator
+ */
 extern TYPE FUNCTION(NAME, ddsub)(const TYPE x, const TYPE y);
+/**
+ * @brief Multiply denominators over a common numerator
+ */
 extern TYPE FUNCTION(NAME, ddmul)(const TYPE x, const TYPE y);
+/**
+ * @brief Divide denominators over a common numerator
+ */
 extern TYPE FUNCTION(NAME, dddiv)(const TYPE x, const TYPE y);
+/**
+ * @brief Compute a denominator remainder
+ */
 extern TYPE FUNCTION(NAME, ddmod)(const TYPE x, const TYPE y);
+/**
+ * @brief Raise denominators to a power
+ */
 extern TYPE FUNCTION(NAME, ddpow)(const TYPE x, const TYPE y);
 
+/**
+ * @brief Add a scalar numerator
+ */
 extern TYPE FUNCTION(NAME, addn)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Subtract a scalar numerator
+ */
 extern TYPE FUNCTION(NAME, subn)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Multiply by a scalar numerator
+ */
 extern TYPE FUNCTION(NAME, muln)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Divide by a scalar numerator
+ */
 extern TYPE FUNCTION(NAME, divn)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Compute the fraction modulo a scalar value
+ */
 extern TYPE FUNCTION(NAME, modn)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Raise the numerator to a power
+ */
 extern TYPE FUNCTION(NAME, pown)(const TYPE x, const DATA_TYPE y);
 
+/**
+ * @brief Add a scalar denominator
+ */
 extern TYPE FUNCTION(NAME, addd)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Subtract a scalar denominator
+ */
 extern TYPE FUNCTION(NAME, subd)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Multiply by a scalar denominator
+ */
 extern TYPE FUNCTION(NAME, muld)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Divide by a scalar denominator
+ */
 extern TYPE FUNCTION(NAME, divd)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Compute a denominator modulus
+ */
 extern TYPE FUNCTION(NAME, modd)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Raise using a scalar denominator
+ */
 extern TYPE FUNCTION(NAME, powd)(const TYPE x, const DATA_TYPE y);
 
 /** used to clear common-defined macro variables, except included only */

@@ -771,102 +771,247 @@
 
 #endif
 
+/** @brief virtual method table of the current type */
 extern cgraph_vtable_t STRUCT(NAME);
 
+/**
+ * @brief Return the type identifier
+ */
 extern cgraph_type_t FUNCTION(NAME, tid)(void);
+/**
+ * @brief Return the type name
+ */
 extern cgraph_char_t *FUNCTION(NAME, tname)(void);
+/**
+ * @brief Return the object type size
+ */
 extern cgraph_size_t FUNCTION(NAME, tsize)(void);
+/**
+ * @brief Return the pointer size used by the type
+ */
 extern cgraph_size_t FUNCTION(NAME, tptrsize)(void);
+/**
+ * @brief Return the copy size of the type
+ */
 extern cgraph_size_t FUNCTION(NAME, tcpysize)(void);
+/**
+ * @brief Return the structure element stride
+ */
 extern cgraph_size_t FUNCTION(NAME, tstrusize)(void);
+/**
+ * @brief Return the big-matrix element stride
+ */
 extern cgraph_size_t FUNCTION(NAME, tbmatsize)(void);
+/**
+ * @brief Return the 3D big-matrix element stride
+ */
 extern cgraph_size_t FUNCTION(NAME, tbmat3dsize)(void);
+/**
+ * @brief Return the data element size
+ */
 extern cgraph_size_t FUNCTION(NAME, tdatsize)(void);
+/**
+ * @brief Check whether the type carries auxiliary data
+ */
 extern cgraph_bool_t FUNCTION(NAME, thasdata)(void);
 
+/**
+ * @brief Return the logical length
+ */
 extern cgraph_size_t FUNCTION(NAME, len)(const TYPE *cthis);
+/**
+ * @brief Return the storage size
+ */
 extern cgraph_size_t FUNCTION(NAME, size)(const TYPE *cthis);
+/**
+ * @brief Compute the memory size for a given type and length
+ */
 extern cgraph_size_t FUNCTION(NAME, msize)(const cgraph_type_t type,
                                            const cgraph_size_t size);
 
+/**
+ * @brief Allocate a zero-initialized object
+ */
 extern TYPE *FUNCTION(NAME, calloc)(const cgraph_type_t type,
                                     const cgraph_size_t size);
+/**
+ * @brief Resize an object allocation
+ */
 extern TYPE *FUNCTION(NAME, realloc)(TYPE *cthis, const cgraph_type_t type,
                                      const cgraph_size_t old_size,
                                      cgraph_size_t new_size,
                                      cgraph_bool_t *error);
+/**
+ * @brief Create a deep copy of the object
+ */
 extern TYPE *FUNCTION(NAME, copy)(const TYPE *cthis, const cgraph_size_t size);
+/**
+ * @brief Release the object and its resources
+ */
 extern void FUNCTION(NAME, free)(TYPE *cthis);
 
+/**
+ * @brief Copy data into the object
+ */
 extern TYPE *FUNCTION(NAME, memcpy)(TYPE *x, const TYPE *y,
                                     const cgraph_size_t size);
 
 #ifdef TYPE_WITH_DATA
+/**
+ * @brief Return a pointer to the underlying data
+ */
 extern DATA_TYPE *FUNCTION(NAME, data)(const TYPE *cthis);
+/**
+ * @brief Initialize the object from another object
+ */
 extern TYPE *FUNCTION(NAME, init)(TYPE *cthis, const TYPE *data,
                                   const cgraph_size_t size);
+/**
+ * @brief Initialize the object from a raw data buffer
+ */
 extern TYPE *FUNCTION(NAME, initdt)(TYPE *cthis, const DATA_TYPE *data,
                                     const cgraph_size_t size);
 
+/**
+ * @brief Check whether the object is empty
+ */
 extern cgraph_bool_t FUNCTION(NAME, isempty)(const TYPE *cthis);
+/**
+ * @brief Check whether the object represents a number
+ */
 extern cgraph_bool_t FUNCTION(NAME, isnumber)(const TYPE *cthis);
 
+/**
+ * @brief Compute a hash of the value
+ */
 extern cgraph_size_t FUNCTION(NAME, hash)(const TYPE *cthis);
+/**
+ * @brief Compare two objects for equality
+ */
 extern cgraph_bool_t FUNCTION(NAME, equal)(const TYPE *x, const TYPE *y);
+/**
+ * @brief Validate the internal state of the value
+ */
 extern cgraph_bool_t FUNCTION(NAME, check)(const TYPE *cthis);
 
+/**
+ * @brief Apply a function to each element of an array
+ */
 extern TYPE **FUNCTION(NAME, for1v)(TYPE **x, const cgraph_size_t len,
                                     void (*func)(void *x));
+/**
+ * @brief Apply a binary function to two arrays
+ */
 extern TYPE **FUNCTION(NAME, for2v)(const TYPE **x, TYPE **y,
                                     const cgraph_size_t len,
                                     void (*func)(void *x, void *y));
+/**
+ * @brief Apply a function to an array and a scalar
+ */
 extern TYPE *FUNCTION(NAME, for2vc)(const TYPE **x, TYPE *y,
                                     const cgraph_size_t len,
                                     void (*func)(void *x, void *y));
+/**
+ * @brief Apply a ternary function to three arrays
+ */
 extern TYPE **FUNCTION(NAME, for3v)(const TYPE **x, const TYPE **y, TYPE **z,
                                     const cgraph_size_t len,
                                     void (*func)(void *x, void *y, void *res));
+/**
+ * @brief Apply a ternary function to one array, a scalar, and another array
+ */
 extern TYPE **FUNCTION(NAME,
                        for3vcv)(const TYPE **x, const TYPE *y, TYPE **z,
                                 const cgraph_size_t len,
                                 void (*func)(void *x, void *y, void *res));
+/**
+ * @brief Apply a ternary function to two arrays and a scalar
+ */
 extern TYPE *FUNCTION(NAME, for3vvc)(const TYPE **x, const TYPE **y, TYPE *z,
                                      const cgraph_size_t len,
                                      void (*func)(void *x, void *y, void *res));
+/**
+ * @brief Apply a ternary function to a scalar and two arrays
+ */
 extern TYPE *FUNCTION(NAME, for3cvc)(const TYPE *x, const TYPE **y, TYPE *z,
                                      const cgraph_size_t len,
                                      void (*func)(void *x, void *y, void *res));
 #else
+/**
+ * @brief Return a pointer to the underlying data
+ */
 extern TYPE *FUNCTION(NAME, data)(const TYPE *cthis);
+/**
+ * @brief Initialize the object from another object
+ */
 extern TYPE *FUNCTION(NAME, init)(TYPE *cthis, const TYPE *data,
                                   const cgraph_size_t size);
+/**
+ * @brief Initialize the object from a raw data buffer
+ */
 extern TYPE *FUNCTION(NAME, initdt)(TYPE *cthis, const TYPE *data,
                                     const cgraph_size_t size);
 
+/**
+ * @brief Check whether the object is empty
+ */
 extern cgraph_bool_t FUNCTION(NAME, isempty)(const TYPE cthis);
+/**
+ * @brief Check whether the object represents a number
+ */
 extern cgraph_bool_t FUNCTION(NAME, isnumber)(const TYPE cthis);
 
+/**
+ * @brief Compute a hash of the value
+ */
 extern cgraph_size_t FUNCTION(NAME, hash)(const TYPE cthis);
+/**
+ * @brief Compare two objects for equality
+ */
 extern cgraph_bool_t FUNCTION(NAME, equal)(const TYPE x, const TYPE y);
+/**
+ * @brief Validate the internal state of the value
+ */
 extern cgraph_bool_t FUNCTION(NAME, check)(const TYPE cthis);
 
+/**
+ * @brief Apply a function to each element of an array
+ */
 extern TYPE *FUNCTION(NAME, for1v)(TYPE *x, const cgraph_size_t len,
                                    void (*func)(void *x));
+/**
+ * @brief Apply a binary function to two arrays
+ */
 extern TYPE *FUNCTION(NAME, for2v)(const TYPE *x, TYPE *y,
                                    const cgraph_size_t len,
                                    void (*func)(void *x, void *y));
+/**
+ * @brief Apply a function to an array and a scalar
+ */
 extern TYPE FUNCTION(NAME, for2vc)(const TYPE *x, TYPE y,
                                    const cgraph_size_t len,
                                    void (*func)(void *x, void *y));
+/**
+ * @brief Apply a ternary function to three arrays
+ */
 extern TYPE *FUNCTION(NAME, for3v)(const TYPE *x, const TYPE *y, TYPE *z,
                                    const cgraph_size_t len,
                                    void (*func)(void *x, void *y, void *res));
+/**
+ * @brief Apply a ternary function to one array, a scalar, and another array
+ */
 extern TYPE *FUNCTION(NAME, for3vcv)(const TYPE *x, const TYPE y, TYPE *z,
                                      const cgraph_size_t len,
                                      void (*func)(void *x, void *y, void *res));
+/**
+ * @brief Apply a ternary function to two arrays and a scalar
+ */
 extern TYPE FUNCTION(NAME, for3vvc)(const TYPE *x, const TYPE *y, TYPE z,
                                     const cgraph_size_t len,
                                     void (*func)(void *x, void *y, void *res));
+/**
+ * @brief Apply a ternary function to a scalar and two arrays
+ */
 extern TYPE FUNCTION(NAME, for3cvc)(const TYPE x, const TYPE *y, TYPE z,
                                     const cgraph_size_t len,
                                     void (*func)(void *x, void *y, void *res));

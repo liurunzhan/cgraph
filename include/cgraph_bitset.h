@@ -100,10 +100,19 @@ typedef struct {
 
 /** binary and hexadecimal representations of a bitset */
 extern cgraph_size_t FUNCTION(NAME, fprintb)(FILE *fp, const TYPE *cthis);
+/**
+ * @brief Print the value in hexadecimal form
+ */
 extern cgraph_size_t FUNCTION(NAME, fprinth)(FILE *fp, const TYPE *cthis);
+/**
+ * @brief Format the value in binary form into a buffer
+ */
 extern cgraph_size_t FUNCTION(NAME, snprintb)(cgraph_char_t *cbuf,
                                               const cgraph_size_t size,
                                               const TYPE *cthis);
+/**
+ * @brief Format the value in hexadecimal form into a buffer
+ */
 extern cgraph_size_t FUNCTION(NAME, snprinth)(cgraph_char_t *cbuf,
                                               const cgraph_size_t size,
                                               const TYPE *cthis);
@@ -123,6 +132,9 @@ extern TYPE *FUNCTION(NAME, bitcalloc)(const cgraph_size_t len_bits,
 /** read, set or clear a single bit; negative positions count from the end */
 extern DATA_TYPE FUNCTION(NAME, bit)(const TYPE *cthis,
                                      const cgraph_size_t postion);
+/**
+ * @brief Set one bit
+ */
 extern TYPE *FUNCTION(NAME, set)(TYPE *cthis, const cgraph_size_t postion);
 /** extract the inclusive range [min, max] into a new bitset */
 extern TYPE *FUNCTION(NAME, bits)(const TYPE *cthis, const cgraph_size_t min,
@@ -130,6 +142,9 @@ extern TYPE *FUNCTION(NAME, bits)(const TYPE *cthis, const cgraph_size_t min,
 /** set the inclusive range [min, max] */
 extern TYPE *FUNCTION(NAME, sets)(TYPE *cthis, const cgraph_size_t min,
                                   const cgraph_size_t max);
+/**
+ * @brief Clear one bit
+ */
 extern TYPE *FUNCTION(NAME, clr)(TYPE *cthis, const cgraph_size_t pos);
 /** clear the inclusive range [min, max] */
 extern TYPE *FUNCTION(NAME, clrs)(TYPE *cthis, const cgraph_size_t min,
@@ -141,21 +156,45 @@ extern TYPE *FUNCTION(NAME, clrs)(TYPE *cthis, const cgraph_size_t min,
  *          width to be a multiple of the unit size and otherwise do nothing
  */
 extern TYPE *FUNCTION(NAME, swapbit1)(TYPE *cthis);
+/**
+ * @brief Reverse the order of bytes
+ */
 extern TYPE *FUNCTION(NAME, swapbit8)(TYPE *cthis);
+/**
+ * @brief Reverse the order of 16-bit units
+ */
 extern TYPE *FUNCTION(NAME, swapbit16)(TYPE *cthis);
+/**
+ * @brief Reverse the order of 32-bit units
+ */
 extern TYPE *FUNCTION(NAME, swapbit32)(TYPE *cthis);
 /** the number of significant bits (zero is one bit) */
 extern cgraph_size_t FUNCTION(NAME, abitlen)(const TYPE *cthis);
 
 /** the numbers of one and zero bits in the valid range */
 extern cgraph_size_t FUNCTION(NAME, cntones)(const TYPE *cthis);
+/**
+ * @brief Count clear bits
+ */
 extern cgraph_size_t FUNCTION(NAME, cntzeros)(const TYPE *cthis);
 
 /** bitwise operations, the result width is the wider input of x and y */
 extern TYPE *FUNCTION(NAME, and)(const TYPE *x, const TYPE *y, TYPE *z);
+/**
+ * @brief Compute the bitwise OR
+ */
 extern TYPE *FUNCTION(NAME, or)(const TYPE *x, const TYPE *y, TYPE *z);
+/**
+ * @brief Compute the bitwise XOR
+ */
 extern TYPE *FUNCTION(NAME, xor)(const TYPE *x, const TYPE *y, TYPE *z);
+/**
+ * @brief Compute the bitwise XNOR
+ */
 extern TYPE *FUNCTION(NAME, xnor)(const TYPE *x, const TYPE *y, TYPE *z);
+/**
+ * @brief Compute the bitwise NOT
+ */
 extern TYPE *FUNCTION(NAME, not )(const TYPE *x, TYPE *y);
 
 /**
@@ -165,9 +204,18 @@ extern TYPE *FUNCTION(NAME, not )(const TYPE *x, TYPE *y);
  */
 extern DATA_TYPE FUNCTION(NAME, pos_and)(const TYPE *x,
                                          const cgraph_size_t pos);
+/**
+ * @brief OR the bits of x whose positions are marked in pos
+ */
 extern DATA_TYPE FUNCTION(NAME, pos_or)(const TYPE *x, const cgraph_size_t pos);
+/**
+ * @brief XOR (parity) the bits of x whose positions are marked in pos
+ */
 extern DATA_TYPE FUNCTION(NAME, pos_xor)(const TYPE *x,
                                          const cgraph_size_t pos);
+/**
+ * @brief XNOR the bits of x whose positions are marked in pos
+ */
 extern DATA_TYPE FUNCTION(NAME, pos_xnor)(const TYPE *x,
                                           const cgraph_size_t pos);
 

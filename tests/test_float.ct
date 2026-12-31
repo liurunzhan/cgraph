@@ -3,16 +3,34 @@
 #include "cgraph_file.h"
 #include "cgraph_assert.h"
 
+/**
+ * @brief Test helper computing the absolute value
+ */
 static TYPE test_abs(const TYPE x) { return (x < ZERO) ? -x : x; }
 
+/**
+ * @brief Test helper checking whether two values are within tolerance
+ */
 static int test_close(const TYPE x, const TYPE y, const TYPE tol) {
   return test_abs(x - y) <= tol;
 }
 
+/**
+ * @brief Quadratic test function x squared
+ */
 TYPE function_x(const TYPE x) { return x * x; }
+/**
+ * @brief Cubic test polynomial 1 + x - x^3
+ */
 TYPE function_x2(const TYPE x) { return 1 + x - x * x * x; }
+/**
+ * @brief Bivariate test function -x*y^2
+ */
 TYPE function_xy(const TYPE x, const TYPE y) { return -1.0 * x * y * y; }
 
+/**
+ * @brief Test program entry point
+ */
 int main(int argc, char *argv[]) {
   CGRAPH_ASSERT_BEGIN(STRING(NAME));
   cgraph_size_t i;

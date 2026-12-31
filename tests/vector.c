@@ -5,6 +5,9 @@
 #include "cgraph_vector.h"
 #include "cgraph_assert.h"
 
+/**
+ * @brief Test program entry point
+ */
 int main(int argc, char *argv[]) {
   CGRAPH_ASSERT_BEGIN("vector");
   TYPE *vector = FUNCTION(NAME, calloc)(CGRAPH_INT8_T, 16);

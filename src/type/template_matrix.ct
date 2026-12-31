@@ -2,6 +2,9 @@
 
 cgraph_size_t FUNCTION(NAME, size_rowcol)(const TYPE *cthis);
 
+/**
+ * @brief Create a matrix with the requested dimensions
+ */
 TYPE *FUNCTION(NAME, create)(const cgraph_type_t type, const cgraph_size_t row,
                              const cgraph_size_t column) {
   cgraph_size_t size = row * column;
@@ -15,6 +18,9 @@ TYPE *FUNCTION(NAME, create)(const cgraph_type_t type, const cgraph_size_t row,
   return cthis;
 }
 
+/**
+ * @brief Change the element type of a matrix
+ */
 TYPE *FUNCTION(NAME, retype)(TYPE *cthis, const cgraph_type_t type) {
   cgraph_bool_t error = CGRAPH_FALSE;
 
@@ -22,6 +28,9 @@ TYPE *FUNCTION(NAME, retype)(TYPE *cthis, const cgraph_type_t type) {
                                  CGRAPH_SIZE(cthis), &error);
 }
 
+/**
+ * @brief Resize the object storage
+ */
 TYPE *FUNCTION(NAME, resize)(TYPE *cthis, const cgraph_type_t type,
                              const cgraph_size_t row,
                              const cgraph_size_t column) {
@@ -38,18 +47,30 @@ TYPE *FUNCTION(NAME, resize)(TYPE *cthis, const cgraph_type_t type,
   return cthis;
 }
 
+/**
+ * @brief Return the row count
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, index_row)(const TYPE *cthis) {
   return CGRAPH_MATRIX_ROW(cthis);
 }
 
+/**
+ * @brief Return the column count
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, index_column)(const TYPE *cthis) {
   return CGRAPH_MATRIX_COLUMN(cthis);
 }
 
+/**
+ * @brief Return the total matrix size
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, size_rowcol)(const TYPE *cthis) {
   return CGRAPH_MATRIX_SIZE(cthis);
 }
 
+/**
+ * @brief Check whether the object is empty
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, isempty)(const TYPE *cthis) {
   if (NULL == cthis) {
     return CGRAPH_TRUE;
@@ -58,6 +79,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, isempty)(const TYPE *cthis) {
   return (0 == MATRIX_ROW(cthis)) || (0 == MATRIX_COLUMN(cthis));
 }
 
+/**
+ * @brief Check whether the object represents a number
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, isnumber)(const TYPE *cthis) {
   if (NULL == cthis) {
     return CGRAPH_FALSE;
@@ -66,6 +90,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, isnumber)(const TYPE *cthis) {
   return (1 == MATRIX_ROW(cthis)) && (1 == MATRIX_COLUMN(cthis));
 }
 
+/**
+ * @brief Check whether the matrix is square
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, issquare)(const TYPE *cthis) {
   if (NULL == cthis) {
     return CGRAPH_FALSE;
@@ -75,6 +102,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, issquare)(const TYPE *cthis) {
          (1 < MATRIX_ROW(cthis));
 }
 
+/**
+ * @brief Check whether the matrix is a row vector
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix_row)(const TYPE *cthis) {
   if (NULL == cthis) {
     return CGRAPH_FALSE;
@@ -83,6 +113,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix_row)(const TYPE *cthis) {
   return (1 == MATRIX_COLUMN(cthis)) && (1 < MATRIX_ROW(cthis));
 }
 
+/**
+ * @brief Check whether the matrix is a column vector
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix_column)(const TYPE *cthis) {
   if (NULL == cthis) {
     return CGRAPH_FALSE;
@@ -91,6 +124,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix_column)(const TYPE *cthis) {
   return (1 == MATRIX_ROW(cthis)) && (1 < MATRIX_COLUMN(cthis));
 }
 
+/**
+ * @brief Check whether the value is a matrix
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix)(const TYPE *cthis) {
   if (NULL == cthis) {
     return CGRAPH_FALSE;
@@ -125,6 +161,9 @@ TYPE *FUNCTION(NAME, add)(const TYPE *x, const TYPE *y, TYPE *z) {
   return z;
 }
 
+/**
+ * @brief Subtract one value from another
+ */
 TYPE *FUNCTION(NAME, sub)(const TYPE *x, const TYPE *y, TYPE *z) {
   cgraph_size_t len;
   cgraph_bool_t error;
@@ -150,6 +189,9 @@ TYPE *FUNCTION(NAME, sub)(const TYPE *x, const TYPE *y, TYPE *z) {
   return z;
 }
 
+/**
+ * @brief Multiply two values
+ */
 TYPE *FUNCTION(NAME, mul)(const TYPE *x, const TYPE *y, TYPE *z) {
   cgraph_size_t len;
   cgraph_bool_t error;
@@ -175,6 +217,9 @@ TYPE *FUNCTION(NAME, mul)(const TYPE *x, const TYPE *y, TYPE *z) {
   return z;
 }
 
+/**
+ * @brief Divide one value by another
+ */
 TYPE *FUNCTION(NAME, div)(const TYPE *x, const TYPE *y, TYPE *z) {
   cgraph_size_t len;
   cgraph_bool_t error;

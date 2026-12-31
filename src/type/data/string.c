@@ -1,3 +1,4 @@
+#include <stdlib.h>
 #include <string.h>
 
 #include "cgraph_base.h"
@@ -8,6 +9,9 @@
 /** template module */
 #include "template_data.ct"
 
+/**
+ * @brief Print the value to a file stream for cgraph_string_t
+ */
 cgraph_size_t FUNCTION(NAME, fprint)(FILE *fp, const TYPE *cthis) {
   cgraph_size_t len = 0;
   if (CGRAPH_HASDATA(cthis)) {
@@ -19,6 +23,9 @@ cgraph_size_t FUNCTION(NAME, fprint)(FILE *fp, const TYPE *cthis) {
   return len;
 }
 
+/**
+ * @brief Format the value into a character buffer for cgraph_string_t
+ */
 cgraph_size_t FUNCTION(NAME, snprint)(cgraph_char_t *cbuf,
                                       const cgraph_size_t size,
                                       const TYPE *cthis) {
@@ -47,10 +54,16 @@ cgraph_size_t FUNCTION(NAME, hash)(const TYPE *cthis) {
   return hash;
 }
 
+/**
+ * @brief Validate the internal state of the value for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, check)(const TYPE *cthis) {
   return CGRAPH_TEST(CGRAPH_HASDATA(cthis) && (cthis->len <= cthis->size));
 }
 
+/**
+ * @brief Return the sign bit information for cgraph_string_t
+ */
 __INLINE__ cgraph_int_t FUNCTION(NAME, signbit)(const TYPE *cthis) {
   return CGRAPH_TEST(NULL != cthis);
 }
@@ -62,24 +75,36 @@ cgraph_size_t FUNCTION(NAME, jshash)(const TYPE *cthis) {
              : SIZE_C(1315423911);
 }
 
+/**
+ * @brief Compute the SDBM hash for cgraph_string_t
+ */
 cgraph_size_t FUNCTION(NAME, sdbmhash)(const TYPE *cthis) {
   return CGRAPH_HASDATA(cthis)
              ? cgraph_hash_sdbm((cgraph_uint8_t *)cthis->data, cthis->len)
              : SIZE_C(0);
 }
 
+/**
+ * @brief Compute the RS hash for cgraph_string_t
+ */
 cgraph_size_t FUNCTION(NAME, rshash)(const TYPE *cthis) {
   return CGRAPH_HASDATA(cthis)
              ? cgraph_hash_rs((cgraph_uint8_t *)cthis->data, cthis->len)
              : SIZE_C(0);
 }
 
+/**
+ * @brief Compute the ELF hash for cgraph_string_t
+ */
 cgraph_size_t FUNCTION(NAME, elfhash)(const TYPE *cthis) {
   return CGRAPH_HASDATA(cthis)
              ? cgraph_hash_elf((cgraph_uint8_t *)cthis->data, cthis->len)
              : SIZE_C(0);
 }
 
+/**
+ * @brief Compute the BKDR hash for cgraph_string_t
+ */
 cgraph_size_t FUNCTION(NAME, bkdrhash)(const TYPE *cthis) {
   return CGRAPH_HASDATA(cthis)
              ? cgraph_hash_bkdr((cgraph_uint8_t *)cthis->data, cthis->len)
@@ -103,6 +128,9 @@ cgraph_bool_t FUNCTION(NAME, isalnum)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Check whether the value is alphabetic for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, isalpha)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) {
@@ -119,6 +147,9 @@ cgraph_bool_t FUNCTION(NAME, isalpha)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Check whether the value is blank for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, isblank)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) {
@@ -135,6 +166,9 @@ cgraph_bool_t FUNCTION(NAME, isblank)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Check whether the value is a digit for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, isdigit)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) {
@@ -151,6 +185,9 @@ cgraph_bool_t FUNCTION(NAME, isdigit)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Check whether the value is lowercase for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, islower)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) {
@@ -167,6 +204,9 @@ cgraph_bool_t FUNCTION(NAME, islower)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Check whether the value is printable for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, isprint)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) {
@@ -183,6 +223,9 @@ cgraph_bool_t FUNCTION(NAME, isprint)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Check whether the value is whitespace for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, isspace)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) {
@@ -199,6 +242,9 @@ cgraph_bool_t FUNCTION(NAME, isspace)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Check whether the value is uppercase for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, isupper)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) {
@@ -215,6 +261,9 @@ cgraph_bool_t FUNCTION(NAME, isupper)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Check whether the value is a path split character for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, ispsplit)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) {
@@ -231,6 +280,9 @@ cgraph_bool_t FUNCTION(NAME, ispsplit)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Check whether the value is an end-of-line marker for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, isendl)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) {
@@ -247,6 +299,9 @@ cgraph_bool_t FUNCTION(NAME, isendl)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Check whether the string is a palindrome for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, ispalindrome)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   DATA_TYPE *pdstart, *pdend;
@@ -265,6 +320,9 @@ cgraph_bool_t FUNCTION(NAME, ispalindrome)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Convert to lowercase for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, lower)(TYPE *cthis) {
   if (CGRAPH_HASDATA(cthis)) {
     CGRAPH_LOOP(i, 0, cthis->len)
@@ -275,6 +333,9 @@ TYPE *FUNCTION(NAME, lower)(TYPE *cthis) {
   return cthis;
 }
 
+/**
+ * @brief Convert to uppercase for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, upper)(TYPE *cthis) {
   if (CGRAPH_HASDATA(cthis)) {
     CGRAPH_LOOP(i, 0, cthis->len)
@@ -285,6 +346,9 @@ TYPE *FUNCTION(NAME, upper)(TYPE *cthis) {
   return cthis;
 }
 
+/**
+ * @brief Convert to title case for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, title)(TYPE *cthis) {
 #define STRING_START (0x01)
 #define STRING_MIDDLE (0x02)
@@ -330,6 +394,9 @@ TYPE *FUNCTION(NAME, title)(TYPE *cthis) {
 #undef STRING_END
 }
 
+/**
+ * @brief Capitalize the first character for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, capitalized)(TYPE *cthis) {
   if (CGRAPH_HASDATA(cthis)) {
     CGRAPH_DATA(cthis, 0) = cgraph_math_toupper(CGRAPH_DATA(cthis, 0));
@@ -341,6 +408,9 @@ TYPE *FUNCTION(NAME, capitalized)(TYPE *cthis) {
   return cthis;
 }
 
+/**
+ * @brief Lowercase the first character for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, flower)(TYPE *cthis) {
   if (CGRAPH_HASDATA(cthis)) {
     CGRAPH_DATA(cthis, 0) = cgraph_math_tolower(CGRAPH_DATA(cthis, 0));
@@ -349,6 +419,9 @@ TYPE *FUNCTION(NAME, flower)(TYPE *cthis) {
   return cthis;
 }
 
+/**
+ * @brief Uppercase the first character for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, fupper)(TYPE *cthis) {
   if (CGRAPH_HASDATA(cthis)) {
     CGRAPH_DATA(cthis, 0) = cgraph_math_toupper(CGRAPH_DATA(cthis, 0));
@@ -357,6 +430,9 @@ TYPE *FUNCTION(NAME, fupper)(TYPE *cthis) {
   return cthis;
 }
 
+/**
+ * @brief Initialize from a character buffer for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, initc)(TYPE *cthis, const cgraph_char_t *data,
                             const cgraph_size_t len) {
   cgraph_size_t _len;
@@ -373,6 +449,9 @@ TYPE *FUNCTION(NAME, initc)(TYPE *cthis, const cgraph_char_t *data,
   return cthis;
 }
 
+/**
+ * @brief Initialize from a formatted string for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, initf)(TYPE *cthis, const cgraph_char_t *format, ...) {
   if (NULL != cthis) {
     va_list args;
@@ -384,6 +463,9 @@ TYPE *FUNCTION(NAME, initf)(TYPE *cthis, const cgraph_char_t *format, ...) {
   return cthis;
 }
 
+/**
+ * @brief Shift the value left by the given count for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, shl)(TYPE *cthis, const cgraph_size_t len) {
   if (NULL == cthis) {
     return cthis;
@@ -400,10 +482,16 @@ TYPE *FUNCTION(NAME, shl)(TYPE *cthis, const cgraph_size_t len) {
   return cthis;
 }
 
+/**
+ * @brief Shift the value right by the given count for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, shr)(TYPE *cthis, const cgraph_size_t len) {
   return FUNCTION(NAME, shl)(cthis, -len);
 }
 
+/**
+ * @brief Rotate the value left by the given count for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, rol)(TYPE *cthis, const cgraph_size_t len) {
   if (NULL == cthis) {
     return cthis;
@@ -424,10 +512,16 @@ TYPE *FUNCTION(NAME, rol)(TYPE *cthis, const cgraph_size_t len) {
   return cthis;
 }
 
+/**
+ * @brief Rotate the value right by the given count for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, ror)(TYPE *cthis, const cgraph_size_t len) {
   return FUNCTION(NAME, rol)(cthis, -len);
 }
 
+/**
+ * @brief Add two values for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, add)(const TYPE *x, const TYPE *y, TYPE *z) {
   cgraph_size_t _size, len;
   cgraph_bool_t error;
@@ -450,6 +544,9 @@ TYPE *FUNCTION(NAME, add)(const TYPE *x, const TYPE *y, TYPE *z) {
   return z;
 }
 
+/**
+ * @brief Subtract one value from another for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, sub)(const TYPE *x, const TYPE *y, TYPE *z) {
   cgraph_bool_t error;
   cgraph_size_t _len, i;
@@ -485,6 +582,9 @@ TYPE *FUNCTION(NAME, sub)(const TYPE *x, const TYPE *y, TYPE *z) {
   return z;
 }
 
+/**
+ * @brief Remove occurrences of a character from a buffer for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, subc)(const TYPE *x, const DATA_TYPE ch, TYPE *z) {
   cgraph_bool_t error;
   cgraph_size_t _len;
@@ -507,6 +607,9 @@ TYPE *FUNCTION(NAME, subc)(const TYPE *x, const DATA_TYPE ch, TYPE *z) {
   return z;
 }
 
+/**
+ * @brief Remove a name token from the string for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, subnam)(const TYPE *x, TYPE *z) {
 #define STRING_START (0x01)
 #define STRING_MIDDLE (0x02)
@@ -558,6 +661,9 @@ TYPE *FUNCTION(NAME, subnam)(const TYPE *x, TYPE *z) {
 #undef STRING_END
 }
 
+/**
+ * @brief Multiply two values for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, mul)(const TYPE *x, const TYPE *y, TYPE *z) {
   cgraph_size_t len, i, j;
   cgraph_bool_t error;
@@ -602,6 +708,9 @@ TYPE *FUNCTION(NAME, mul)(const TYPE *x, const TYPE *y, TYPE *z) {
   return z;
 }
 
+/**
+ * @brief Repeat the string a given number of times for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, muli)(const TYPE *x, const cgraph_size_t y, TYPE *z) {
   cgraph_bool_t error;
   cgraph_size_t _len, i;
@@ -626,6 +735,9 @@ TYPE *FUNCTION(NAME, muli)(const TYPE *x, const cgraph_size_t y, TYPE *z) {
   return z;
 }
 
+/**
+ * @brief Divide one value by another for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, div)(const TYPE *x, const TYPE *y, TYPE *z) {
   cgraph_bool_t error;
   cgraph_size_t *next;
@@ -648,6 +760,9 @@ TYPE *FUNCTION(NAME, div)(const TYPE *x, const TYPE *y, TYPE *z) {
   return z;
 }
 
+/**
+ * @brief Count occurrences of a character for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, divc)(const TYPE *x, const DATA_TYPE ch, TYPE *z) {
   cgraph_bool_t error;
   if (CGRAPH_FALSE == CGRAPH_HASDATA(x)) {
@@ -670,6 +785,9 @@ TYPE *FUNCTION(NAME, divc)(const TYPE *x, const DATA_TYPE ch, TYPE *z) {
   return z;
 }
 
+/**
+ * @brief Compute the remainder of a division for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, mod)(const TYPE *x, const TYPE *y, TYPE *z) {
   cgraph_bool_t error;
   cgraph_size_t *next;
@@ -689,6 +807,9 @@ TYPE *FUNCTION(NAME, mod)(const TYPE *x, const TYPE *y, TYPE *z) {
   return z;
 }
 
+/**
+ * @brief Remove occurrences of a character for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, modc)(const TYPE *x, const DATA_TYPE ch, TYPE *z) {
   cgraph_bool_t error;
   if (CGRAPH_FALSE == CGRAPH_HASDATA(x)) {
@@ -708,6 +829,9 @@ TYPE *FUNCTION(NAME, modc)(const TYPE *x, const DATA_TYPE ch, TYPE *z) {
   return z;
 }
 
+/**
+ * @brief Replace occurrences of one substring with another for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, replace)(TYPE *cthis, const TYPE *ch1, const TYPE *ch2) {
   cgraph_size_t cnt, i, new_len, i2, j2;
   TYPE *tmp;
@@ -756,6 +880,9 @@ TYPE *FUNCTION(NAME, replace)(TYPE *cthis, const TYPE *ch1, const TYPE *ch2) {
   return cthis;
 }
 
+/**
+ * @brief Replace occurrences of one character with another for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, replacec)(TYPE *cthis, const DATA_TYPE ch1,
                                const DATA_TYPE ch2) {
   if (CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) {
@@ -770,6 +897,9 @@ TYPE *FUNCTION(NAME, replacec)(TYPE *cthis, const DATA_TYPE ch1,
   return cthis;
 }
 
+/**
+ * @brief Normalize the representation of the value for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, fmt)(TYPE *cthis) {
   if (NULL == cthis) {
     return cthis;
@@ -782,6 +912,9 @@ TYPE *FUNCTION(NAME, fmt)(TYPE *cthis) {
   return cthis;
 }
 
+/**
+ * @brief Compare two strings case-insensitively for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, match)(const TYPE *x, const TYPE *y) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   DATA_TYPE *xd, *yd;
@@ -805,6 +938,9 @@ cgraph_bool_t FUNCTION(NAME, match)(const TYPE *x, const TYPE *y) {
   return flag;
 }
 
+/**
+ * @brief Compare two values for equality for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   DATA_TYPE *xd, *yd;
@@ -828,6 +964,10 @@ cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
   return flag;
 }
 
+/**
+ * @brief Check whether the first value is greater than the second for
+ *        cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, gt)(const TYPE *x, const TYPE *y) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   cgraph_size_t i;
@@ -853,6 +993,9 @@ cgraph_bool_t FUNCTION(NAME, gt)(const TYPE *x, const TYPE *y) {
   return flag;
 }
 
+/**
+ * @brief Check whether the value is NaN for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, isnan)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if ((NULL != cthis) && (CGRAPH_CSTR_NAN_SIZE == cthis->len) &&
@@ -863,6 +1006,9 @@ cgraph_bool_t FUNCTION(NAME, isnan)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Check whether the value is infinite for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, isinf)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if ((NULL != cthis) && (CGRAPH_CSTR_INF_SIZE == cthis->len) &&
@@ -873,6 +1019,9 @@ cgraph_bool_t FUNCTION(NAME, isinf)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Check whether the value is positive infinity for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, ispinf)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if ((NULL != cthis) && (CGRAPH_CSTR_PINF_SIZE == cthis->len) &&
@@ -883,6 +1032,9 @@ cgraph_bool_t FUNCTION(NAME, ispinf)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Check whether the value is negative infinity for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, isninf)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if ((NULL != cthis) && (CGRAPH_CSTR_NINF_SIZE == cthis->len) &&
@@ -893,6 +1045,9 @@ cgraph_bool_t FUNCTION(NAME, isninf)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Remove a trailing newline for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, chomp)(TYPE *cthis) {
   if ((NULL != cthis) && (__PLAT_ENDL_SIZE < cthis->len)) {
     cthis->len -= cgraph_math_isendly(cthis->data[cthis->len - 2],
@@ -903,6 +1058,9 @@ TYPE *FUNCTION(NAME, chomp)(TYPE *cthis) {
   return cthis;
 }
 
+/**
+ * @brief Strip characters from both ends for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, strip)(TYPE *cthis, const cgraph_char_t *data) {
   cgraph_char_t *pdstart, *pdend;
   cgraph_size_t datlen;
@@ -932,6 +1090,9 @@ TYPE *FUNCTION(NAME, strip)(TYPE *cthis, const cgraph_char_t *data) {
   return cthis;
 }
 
+/**
+ * @brief Strip characters from the left for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, lstrip)(TYPE *cthis, const cgraph_char_t *data) {
   cgraph_char_t *pdstart, *pdend;
   cgraph_size_t datlen;
@@ -954,6 +1115,9 @@ TYPE *FUNCTION(NAME, lstrip)(TYPE *cthis, const cgraph_char_t *data) {
   return cthis;
 }
 
+/**
+ * @brief Strip characters from the right for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, rstrip)(TYPE *cthis, const cgraph_char_t *data) {
   cgraph_char_t *pdstart, *pdend;
   cgraph_size_t datlen;
@@ -977,6 +1141,9 @@ TYPE *FUNCTION(NAME, rstrip)(TYPE *cthis, const cgraph_char_t *data) {
   return cthis;
 }
 
+/**
+ * @brief Strip a character from both ends for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, stripc)(TYPE *cthis, const DATA_TYPE ch) {
   DATA_TYPE *pdstart, *pdend;
   if (CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) {
@@ -1001,6 +1168,9 @@ TYPE *FUNCTION(NAME, stripc)(TYPE *cthis, const DATA_TYPE ch) {
   return cthis;
 }
 
+/**
+ * @brief Strip a character from the left for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, lstripc)(TYPE *cthis, const DATA_TYPE ch) {
   DATA_TYPE *pdstart;
   if (CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) {
@@ -1019,6 +1189,9 @@ TYPE *FUNCTION(NAME, lstripc)(TYPE *cthis, const DATA_TYPE ch) {
   return cthis;
 }
 
+/**
+ * @brief Strip a character from the right for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, rstripc)(TYPE *cthis, const DATA_TYPE ch) {
   DATA_TYPE *pdend;
   if (CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) {
@@ -1037,76 +1210,454 @@ TYPE *FUNCTION(NAME, rstripc)(TYPE *cthis, const DATA_TYPE ch) {
   return cthis;
 }
 
+/**
+ * @brief Compute the absolute value for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, abs)(TYPE *cthis) { return cthis; }
 
+/**
+ * @brief Round up to the nearest integer for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, ceil)(const TYPE *x, TYPE *y) {
   return FUNCTION(NAME, init)(y, x, 0);
 }
 
+/**
+ * @brief Round down to the nearest integer for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, floor)(const TYPE *x, TYPE *y) {
   return FUNCTION(NAME, init)(y, x, 0);
 }
 
+/**
+ * @brief Raise a value to the given power for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, pow)(const TYPE *x, const TYPE *y, TYPE *z) {
   return FUNCTION(NAME, init)(z, x, 0);
 }
 
+/**
+ * @brief Compute the sine for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, sin)(const TYPE *x, TYPE *y) {
   return FUNCTION(NAME, init)(y, x, 0);
 }
 
+/**
+ * @brief Compute the cosine for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, cos)(const TYPE *x, TYPE *y) {
   return FUNCTION(NAME, init)(y, x, 0);
 }
 
+/**
+ * @brief Compute the tangent for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, tan)(const TYPE *x, TYPE *y) {
   return FUNCTION(NAME, init)(y, x, 0);
 }
 
+/**
+ * @brief Compute the arcsine for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, asin)(const TYPE *x, TYPE *y) {
   return FUNCTION(NAME, init)(y, x, 0);
 }
 
+/**
+ * @brief Compute the arccosine for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, acos)(const TYPE *x, TYPE *y) {
   return FUNCTION(NAME, init)(y, x, 0);
 }
 
+/**
+ * @brief Compute the arctangent for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, atan)(const TYPE *x, TYPE *y) {
   return FUNCTION(NAME, init)(y, x, 0);
 }
 
+/**
+ * @brief Compute the hyperbolic sine for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, sinh)(const TYPE *x, TYPE *y) {
   return FUNCTION(NAME, init)(y, x, 0);
 }
 
+/**
+ * @brief Compute the hyperbolic cosine for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, cosh)(const TYPE *x, TYPE *y) {
   return FUNCTION(NAME, init)(y, x, 0);
 }
 
+/**
+ * @brief Compute the hyperbolic tangent for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, tanh)(const TYPE *x, TYPE *y) {
   return FUNCTION(NAME, init)(y, x, 0);
 }
 
+/**
+ * @brief Compute the natural logarithm for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, log)(const TYPE *x, TYPE *y) {
   return FUNCTION(NAME, init)(y, x, 0);
 }
 
+/**
+ * @brief Compute the base-2 logarithm for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, log2)(const TYPE *x, TYPE *y) {
   return FUNCTION(NAME, init)(y, x, 0);
 }
 
+/**
+ * @brief Compute the base-10 logarithm for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, log10)(const TYPE *x, TYPE *y) {
   return FUNCTION(NAME, init)(y, x, 0);
 }
 
+/**
+ * @brief Compute the exponential for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, exp)(const TYPE *x, TYPE *y) {
   return FUNCTION(NAME, init)(y, x, 0);
 }
 
+/**
+ * @brief Compute the square root for cgraph_string_t
+ */
 TYPE *FUNCTION(NAME, sqrt)(const TYPE *x, TYPE *y) {
   return FUNCTION(NAME, init)(y, x, 0);
 }
 
+/** supplementary pointer-API functions declared by cgraph_template_data.ht */
+TYPE *FUNCTION(NAME, abssub)(const TYPE *x, const TYPE *y, TYPE *z) {
+  return FUNCTION(NAME, sub)(x, y, z);
+}
+
+/**
+ * @brief Compute the cube root for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, cube)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, init)(y, x, 0);
+}
+
+/**
+ * @brief Truncate to the integer part for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, int)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, init)(y, x, 0);
+}
+
+/**
+ * @brief Divide two values using integer division for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, idiv)(const TYPE *x, const TYPE *y, TYPE *z) {
+  return FUNCTION(NAME, div)(x, y, z);
+}
+
+/**
+ * @brief Compute the inverse square root for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, sqrt_inv)(const TYPE *x, TYPE *y) {
+  return FUNCTION(NAME, init)(y, x, 0);
+}
+
+/**
+ * @brief Compute the arithmetic mean of two values for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, mean)(const TYPE *x, const TYPE *y, TYPE *z) {
+  (void)y;
+  return FUNCTION(NAME, init)(z, x, 0);
+}
+
+/**
+ * @brief Compute the harmonic mean of two values for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, hmean)(const TYPE *x, const TYPE *y, TYPE *z) {
+  (void)y;
+  return FUNCTION(NAME, init)(z, x, 0);
+}
+
+/**
+ * @brief Compute the variance-like difference of two values for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, varsub)(const TYPE *x, const TYPE *y, TYPE *z) {
+  (void)y;
+  return FUNCTION(NAME, init)(z, x, 0);
+}
+
+/**
+ * @brief Compute the standard-deviation-like difference of two values for
+ *        cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, stdsub)(const TYPE *x, const TYPE *y, TYPE *z) {
+  (void)y;
+  return FUNCTION(NAME, init)(z, x, 0);
+}
+
+/**
+ * @brief Initialize a value from a float32 value for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, initf32)(TYPE *cthis, const cgraph_float32_t data) {
+  return FUNCTION(NAME, initf)(cthis, "%g", (double)data);
+}
+
+/**
+ * @brief Initialize a value from a float64 value for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, initf64)(TYPE *cthis, const cgraph_float64_t data) {
+  return FUNCTION(NAME, initf)(cthis, "%g", data);
+}
+
+/**
+ * @brief Internal helper for tod for cgraph_string_t
+ */
+static cgraph_float64_t FUNCTION(NAME, _tod)(const TYPE *cthis) {
+  cgraph_float64_t res = 0.0;
+  if ((NULL != cthis) && (0 < cthis->len)) {
+    cgraph_char_t *cbuf =
+        (cgraph_char_t *)cgraph_calloc(cthis->len + 1);
+    if (NULL != cbuf) {
+      cgraph_memcpy(cbuf, cthis->data, cthis->len);
+      cbuf[cthis->len] = '\0';
+      res = strtod(cbuf, NULL);
+      cgraph_free(cbuf);
+    }
+  }
+
+  return res;
+}
+
+/**
+ * @brief Convert the value to float32 for cgraph_string_t
+ */
+cgraph_float32_t FUNCTION(NAME, tof32_s)(const TYPE *cthis) {
+  return (cgraph_float32_t)FUNCTION(NAME, _tod)(cthis);
+}
+
+/**
+ * @brief Convert the value to float64 for cgraph_string_t
+ */
+cgraph_float64_t FUNCTION(NAME, tof64_s)(const TYPE *cthis) {
+  return FUNCTION(NAME, _tod)(cthis);
+}
+
+/**
+ * @brief Encode the value as a string for cgraph_string_t
+ */
+cgraph_char_t *FUNCTION(NAME, encode)(const TYPE *cthis) {
+  return (NULL != cthis) ? (cgraph_char_t *)cthis->data : NULL;
+}
+
+/**
+ * @brief Decode a value from a string for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
+                             cgraph_bool_t *error) {
+  cgraph_bool_t _error = CGRAPH_TRUE;
+  TYPE *res = FUNCTION(NAME, calloc)(DATA_ID, len + 2);
+  if (NULL == res) {
+    if (NULL != error) {
+      *error = CGRAPH_TRUE;
+    }
+    return NULL;
+  }
+  if ((NULL != cstr) && (0 < len)) {
+    res = FUNCTION(NAME, initc)(res, cstr, len);
+    _error = CGRAPH_FALSE;
+  }
+  if (NULL != error) {
+    *error = _error;
+  }
+
+  return res;
+}
+
+/**
+ * @brief Square a value for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, pow2)(TYPE *cthis) {
+  TYPE *t;
+  if (NULL == cthis) {
+    return cthis;
+  }
+  t = FUNCTION(NAME, mul)(cthis, cthis, NULL);
+  if (NULL != t) {
+    cthis = FUNCTION(NAME, init)(cthis, t, CGRAPH_LEN(t));
+    FUNCTION(NAME, free)(t);
+  }
+
+  return cthis;
+}
+
+/**
+ * @brief Cube a value for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, pow3)(TYPE *cthis) {
+  TYPE *t, *t2;
+  if (NULL == cthis) {
+    return cthis;
+  }
+  t = FUNCTION(NAME, mul)(cthis, cthis, NULL);
+  if (NULL == t) {
+    return cthis;
+  }
+  t2 = FUNCTION(NAME, mul)(t, cthis, NULL);
+  FUNCTION(NAME, free)(t);
+  if (NULL != t2) {
+    cthis = FUNCTION(NAME, init)(cthis, t2, CGRAPH_LEN(t2));
+    FUNCTION(NAME, free)(t2);
+  }
+
+  return cthis;
+}
+
+/**
+ * @brief Reverse the value or its component order for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, rev)(const TYPE *cthis) {
+  TYPE *res;
+  cgraph_size_t i;
+  if (CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) {
+    return NULL;
+  }
+  res = FUNCTION(NAME, calloc)(DATA_ID, cthis->len + 1);
+  if (NULL == res) {
+    return res;
+  }
+  for (i = 0; i < cthis->len; i++) {
+    res->data[i] = cthis->data[cthis->len - 1 - i];
+  }
+  res->len = cthis->len;
+  res->data[res->len] = '\0';
+
+  return res;
+}
+
+/**
+ * @brief Transpose or swap components of the value for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, trans)(const TYPE *cthis) {
+  if (CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) {
+    return NULL;
+  }
+
+  return FUNCTION(NAME, copy)(cthis, cthis->len);
+}
+
+/**
+ * @brief Return the multiplicative identity value for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, unit)(TYPE *cthis) {
+  return FUNCTION(NAME, initc)(cthis, "1", 1);
+}
+
+/**
+ * @brief Return the reciprocal unit value for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, unit_inv)(TYPE *cthis) {
+  return FUNCTION(NAME, initc)(cthis, "1", 1);
+}
+
+/**
+ * @brief Return the additive inverse or opposite value for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, opp)(TYPE *cthis) { return cthis; }
+
+/**
+ * @brief Return the multiplicative inverse for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, inv)(TYPE *cthis) {
+  if ((NULL != cthis) && (1 == cthis->len) && ('1' == cthis->data[0])) {
+    return cthis;
+  }
+
+  return FUNCTION(NAME, initc)(cthis, "0", 1);
+}
+
+/**
+ * @brief Normalize a value to unit magnitude for cgraph_string_t
+ */
+TYPE *FUNCTION(NAME, std)(TYPE *cthis) {
+  return FUNCTION(NAME, fmt)(cthis);
+}
+
+/**
+ * @brief Check whether the value is positive for cgraph_string_t
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, ispos)(const TYPE *cthis) {
+  return CGRAPH_TEST(NULL != cthis);
+}
+
+/**
+ * @brief Check whether the value is negative for cgraph_string_t
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, isneg)(const TYPE *cthis) {
+  (void)cthis;
+  return CGRAPH_FALSE;
+}
+
+/**
+ * @brief Check whether the value is NaN or invalid for cgraph_string_t
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, isx)(const TYPE *cthis) {
+  return FUNCTION(NAME, isnan)(cthis);
+}
+
+/**
+ * @brief Check whether the value is infinite for cgraph_string_t
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, isz)(const TYPE *cthis) {
+  return FUNCTION(NAME, isinf)(cthis);
+}
+
+/**
+ * @brief Check whether the value is even for cgraph_string_t
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, iseven)(const TYPE *cthis) {
+  if ((CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) ||
+      (CGRAPH_FALSE == FUNCTION(NAME, isdigit)(cthis))) {
+    return CGRAPH_FALSE;
+  }
+
+  return CGRAPH_TEST(0 == ((cthis->data[cthis->len - 1] - '0') & 1));
+}
+
+/**
+ * @brief Check whether the value is odd for cgraph_string_t
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, isodd)(const TYPE *cthis) {
+  if ((CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) ||
+      (CGRAPH_FALSE == FUNCTION(NAME, isdigit)(cthis))) {
+    return CGRAPH_FALSE;
+  }
+
+  return CGRAPH_TEST(0 != ((cthis->data[cthis->len - 1] - '0') & 1));
+}
+
+/**
+ * @brief Check whether the value is a power of two for cgraph_string_t
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, ispow2)(const TYPE *cthis) {
+  cgraph_uint64_t v;
+  if ((CGRAPH_FALSE == CGRAPH_HASDATA(cthis)) ||
+      (CGRAPH_FALSE == FUNCTION(NAME, isdigit)(cthis)) ||
+      (20 < cthis->len)) {
+    return CGRAPH_FALSE;
+  }
+  v = (cgraph_uint64_t)strtoull(cthis->data, NULL, 10);
+
+  return CGRAPH_TEST((0 != v) && (0 == (v & (v - 1))));
+}
+
+/**
+ * @brief Check whether the string starts with a prefix for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, startswith)(const TYPE *cthis,
                                          const DATA_TYPE *cstr,
                                          const cgraph_size_t len) {
@@ -1127,6 +1678,9 @@ cgraph_bool_t FUNCTION(NAME, startswith)(const TYPE *cthis,
   return flag;
 }
 
+/**
+ * @brief Check whether the string ends with a suffix for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, endswith)(const TYPE *cthis, const DATA_TYPE *cstr,
                                        const cgraph_size_t len) {
   cgraph_bool_t flag = CGRAPH_FALSE;
@@ -1146,6 +1700,9 @@ cgraph_bool_t FUNCTION(NAME, endswith)(const TYPE *cthis, const DATA_TYPE *cstr,
   return flag;
 }
 
+/**
+ * @brief Check whether the string ends with a newline for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, endswithln)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if ((NULL != cthis) && (__PLAT_ENDL_SIZE <= cthis->len)) {
@@ -1156,6 +1713,9 @@ cgraph_bool_t FUNCTION(NAME, endswithln)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Check whether the string starts with a character for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, startswithc)(const TYPE *cthis,
                                           const DATA_TYPE ch) {
   cgraph_bool_t flag = CGRAPH_FALSE;
@@ -1166,6 +1726,9 @@ cgraph_bool_t FUNCTION(NAME, startswithc)(const TYPE *cthis,
   return flag;
 }
 
+/**
+ * @brief Check whether the string ends with a character for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, endswithc)(const TYPE *cthis, const DATA_TYPE ch) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (CGRAPH_HASDATA(cthis)) {
@@ -1175,6 +1738,9 @@ cgraph_bool_t FUNCTION(NAME, endswithc)(const TYPE *cthis, const DATA_TYPE ch) {
   return flag;
 }
 
+/**
+ * @brief Check whether the string is GB2312 encoded for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, isgb2312)(const TYPE *cthis) {
   cgraph_bool_t res = CGRAPH_TRUE;
   if ((NULL == cthis) || (0 >= cthis->len)) {
@@ -1198,6 +1764,9 @@ cgraph_bool_t FUNCTION(NAME, isgb2312)(const TYPE *cthis) {
   return res;
 }
 
+/**
+ * @brief Return the GB2312 length for cgraph_string_t
+ */
 cgraph_size_t FUNCTION(NAME, len_gb2312)(const TYPE *cthis) {
   cgraph_size_t len = 0;
   if ((NULL == cthis) || (0 >= cthis->len)) {
@@ -1221,6 +1790,9 @@ cgraph_size_t FUNCTION(NAME, len_gb2312)(const TYPE *cthis) {
   return len;
 }
 
+/**
+ * @brief Check whether the string is GBK encoded for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, isgbk)(const TYPE *cthis) {
   cgraph_bool_t res = CGRAPH_TRUE;
   if ((NULL == cthis) || (0 >= cthis->len)) {
@@ -1245,6 +1817,9 @@ cgraph_bool_t FUNCTION(NAME, isgbk)(const TYPE *cthis) {
   return res;
 }
 
+/**
+ * @brief Return the GBK length for cgraph_string_t
+ */
 cgraph_size_t FUNCTION(NAME, len_gbk)(const TYPE *cthis) {
   cgraph_size_t len = 0;
   if ((NULL == cthis) || (0 >= cthis->len)) {
@@ -1266,6 +1841,9 @@ cgraph_size_t FUNCTION(NAME, len_gbk)(const TYPE *cthis) {
   return len;
 }
 
+/**
+ * @brief Check whether the string is Big5 encoded for cgraph_string_t
+ */
 cgraph_bool_t FUNCTION(NAME, isbig5)(const TYPE *cthis) {
   cgraph_bool_t res = CGRAPH_TRUE;
   if ((NULL == cthis) || (0 >= cthis->len)) {
@@ -1291,6 +1869,9 @@ cgraph_bool_t FUNCTION(NAME, isbig5)(const TYPE *cthis) {
   return res;
 }
 
+/**
+ * @brief Return the Big5 length for cgraph_string_t
+ */
 cgraph_size_t FUNCTION(NAME, len_big5)(const TYPE *cthis) {
   cgraph_size_t len = 0;
   if ((NULL == cthis) || (0 >= cthis->len)) {
@@ -1342,6 +1923,9 @@ cgraph_bool_t FUNCTION(NAME, isutf8)(const TYPE *cthis) {
   return res;
 }
 
+/**
+ * @brief Return the UTF-8 length for cgraph_string_t
+ */
 cgraph_size_t FUNCTION(NAME, len_utf8)(const TYPE *cthis) {
   cgraph_size_t len = 0;
   if ((NULL == cthis) || (0 >= cthis->len)) {

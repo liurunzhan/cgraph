@@ -3,6 +3,9 @@
 
 static cgraph_size_t cgraph_cmdarg_memlen(int argc, char *argv[]);
 
+/**
+ * @brief Compute the storage size needed for the program name and arguments
+ */
 cgraph_size_t cgraph_cmdarg_memlen(int argc, char *argv[]) {
   cgraph_size_t len = argc + 1;
   CGRAPH_LOOP(i, 0, argc)
@@ -12,6 +15,9 @@ cgraph_size_t cgraph_cmdarg_memlen(int argc, char *argv[]) {
   return len;
 }
 
+/**
+ * @brief Allocate and copy the command-line argument structure
+ */
 cgraph_cmdarg_t *cgraph_cmdarg_calloc(int argc, char *argv[]) {
   cgraph_cmdarg_t *cmdarg =
       (cgraph_cmdarg_t *)cgraph_calloc(sizeof(cgraph_cmdarg_t));
@@ -50,6 +56,9 @@ fail:
   return cmdarg;
 }
 
+/**
+ * @brief Release the command-line argument structure
+ */
 void cgraph_cmdarg_free(cgraph_cmdarg_t *cthis) {
   if (NULL != cthis) {
     cgraph_free(cthis->argv);
@@ -58,14 +67,23 @@ void cgraph_cmdarg_free(cgraph_cmdarg_t *cthis) {
   }
 }
 
+/**
+ * @brief Return the program name
+ */
 cgraph_char_t *cgraph_cmdarg_nam(const cgraph_cmdarg_t *cthis) {
   return ((NULL != cthis) ? cthis->name : NULL);
 }
 
+/**
+ * @brief Return the program name length
+ */
 cgraph_size_t cgraph_cmdarg_namlen(const cgraph_cmdarg_t *cthis) {
   return ((NULL != cthis) ? (cthis->argv[0] - cthis->name) : 0);
 }
 
+/**
+ * @brief Check whether an argument equals the given string
+ */
 cgraph_bool_t cgraph_cmdarg_isarg(const cgraph_cmdarg_t *cthis,
                                   const cgraph_char_t *arg) {
   cgraph_bool_t flag = CGRAPH_FALSE;
@@ -82,6 +100,9 @@ cgraph_bool_t cgraph_cmdarg_isarg(const cgraph_cmdarg_t *cthis,
   return flag;
 }
 
+/**
+ * @brief Return the index of the first matching argument, or -1
+ */
 cgraph_size_t cgraph_cmdarg_argnum(const cgraph_cmdarg_t *cthis,
                                    const cgraph_char_t *arg) {
   cgraph_size_t num = -1;
@@ -98,6 +119,9 @@ cgraph_size_t cgraph_cmdarg_argnum(const cgraph_cmdarg_t *cthis,
   return num;
 }
 
+/**
+ * @brief Return the argument string at the given index
+ */
 cgraph_char_t *cgraph_cmdarg_argnam(const cgraph_cmdarg_t *cthis,
                                     const cgraph_size_t argnum) {
   return (((NULL != cthis) && (argnum < cthis->argc) && (0 <= argnum))
@@ -105,6 +129,9 @@ cgraph_char_t *cgraph_cmdarg_argnam(const cgraph_cmdarg_t *cthis,
               : NULL);
 }
 
+/**
+ * @brief Return the length of the argument at the given index
+ */
 cgraph_size_t cgraph_cmdarg_arglen(const cgraph_cmdarg_t *cthis,
                                    const cgraph_size_t argnum) {
   return (((NULL != cthis) && (argnum < cthis->argc) && (0 <= argnum))
@@ -112,6 +139,9 @@ cgraph_size_t cgraph_cmdarg_arglen(const cgraph_cmdarg_t *cthis,
               : 0);
 }
 
+/**
+ * @brief Print the program name and arguments to a file stream
+ */
 cgraph_size_t cgraph_cmdarg_fprintln(FILE *fp, const cgraph_cmdarg_t *cthis) {
   cgraph_size_t len = 0;
   if (NULL != cthis) {

@@ -11,8 +11,23 @@
  */
 
 extern cgraph_size_t FUNCTION(NAME, buflen)(void);
+/**
+ * @brief Clear the C buffer
+ */
 extern void FUNCTION(NAME, bufclr)(void);
+/**
+ * @brief Ensure the C buffer can hold at least the requested size
+ */
 extern void FUNCTION(NAME, bufmem)(const cgraph_size_t size);
+/**
+ * @brief Dump the C buffer as hexadecimal bytes to a file stream
+ */
 extern void FUNCTION(NAME, bufput)(FILE *fp, const cgraph_size_t len);
+/**
+ * @brief Dump the C buffer as hexadecimal bytes followed by a newline
+ */
 extern void FUNCTION(NAME, bufputln)(FILE *fp, const cgraph_size_t len);
+/**
+ * @brief Release a dynamically allocated C buffer and restore the default buffer
+ */
 extern void FUNCTION(NAME, bufdel)(void);

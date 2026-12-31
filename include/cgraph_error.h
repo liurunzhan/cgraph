@@ -46,12 +46,24 @@ typedef enum {
 #define CGRAPH_ERROR_DEFAULT CGRAPH_ERROR_ERROR
 #define CGRAPH_ERROR_SIZE (12)
 
+/**
+ * @brief Print an error message to standard output
+ */
 cgraph_size_t cgraph_error_print(cgraph_error_t reason,
                                  const cgraph_size_t line, cgraph_char_t *file,
                                  const cgraph_char_t *function);
 
+/**
+ * @brief Return the display name of an error reason
+ */
 extern const cgraph_char_t *cgraph_error_reason(const cgraph_error_t reason);
+/**
+ * @brief Write the error reason table to a file stream as Markdown
+ */
 extern cgraph_size_t cgraph_error_details_md(FILE *fout);
+/**
+ * @brief Write the error reason table to a file stream as CSV
+ */
 extern cgraph_size_t cgraph_error_details_csv(FILE *fout);
 
 typedef enum {
@@ -66,25 +78,49 @@ typedef enum {
 #define CGRAPH_LEVEL_DEFAULT CGRAPH_LEVEL_DEBUG
 #define CGRAPH_LEVEL_SIZE (6)
 
+/**
+ * @brief Set the file stream used for error logging
+ */
 cgraph_bool_t cgraph_error_init(FILE *fp);
+/**
+ * @brief Open a file and use it for error logging
+ */
 cgraph_bool_t cgraph_error_init_by_file(const cgraph_char_t *file);
 
+/**
+ * @brief Return the display name of an error level
+ */
 extern const cgraph_char_t *cgraph_error_level(const cgraph_level_t level);
+/**
+ * @brief Return the current time as a formatted string
+ */
 extern const cgraph_char_t *cgraph_error_time(void);
+/**
+ * @brief Format an error message and write it with a newline to standard output
+ */
 extern cgraph_size_t cgraph_error_printfln(const cgraph_char_t *file,
                                            const cgraph_char_t *function,
                                            const cgraph_size_t line,
                                            const cgraph_level_t level,
                                            const cgraph_char_t *format, ...);
+/**
+ * @brief Format an error message and write it with a newline to a file stream
+ */
 extern cgraph_size_t cgraph_error_fprintfln(FILE *fp, const cgraph_char_t *file,
                                             const cgraph_char_t *function,
                                             const cgraph_size_t line,
                                             const cgraph_level_t level,
                                             const cgraph_char_t *format, ...);
+/**
+ * @brief Format an error message into a buffer
+ */
 extern cgraph_size_t cgraph_error_snprintfln(
     cgraph_char_t *cbuf, cgraph_size_t len, const cgraph_char_t *file,
     const cgraph_char_t *function, const cgraph_size_t line,
     const cgraph_level_t level, const cgraph_char_t *format, ...);
+/**
+ * @brief Format an error message into a buffer and write it to a file stream
+ */
 extern cgraph_size_t cgraph_error_fsnprintfln(
     FILE *fp, cgraph_char_t *cbuf, cgraph_size_t len, const cgraph_char_t *file,
     const cgraph_char_t *function, const cgraph_size_t line,

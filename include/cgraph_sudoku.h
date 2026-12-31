@@ -24,11 +24,26 @@ extern "C" {
 
 #include "cgraph_matrix.h"
 
+/**
+ * @brief Allocate and initialize a Sudoku matrix
+ */
 extern cgraph_matrix_t *cgraph_sudoku_calloc(const cgraph_size_t size);
+/**
+ * @brief Release a Sudoku matrix
+ */
 extern void cgraph_sudoku_free(cgraph_matrix_t *cthis);
+/**
+ * @brief Print a Sudoku matrix to a file stream
+ */
 extern cgraph_size_t cgraph_sudoku_fprintfln(FILE *fp,
                                              const cgraph_matrix_t *cthis);
+/**
+ * @brief Fill a Sudoku matrix with a generated starting layout
+ */
 extern cgraph_matrix_t *cgraph_sudoku_random(cgraph_matrix_t *cthis);
+/**
+ * @brief Solve a Sudoku matrix in place
+ */
 extern cgraph_matrix_t *cgraph_sudoku_solve(cgraph_matrix_t *cthis);
 
 #ifdef __cplusplus

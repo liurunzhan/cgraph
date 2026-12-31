@@ -69,26 +69,56 @@ typedef struct {
 #include "cgraph_template_cbuf.ht"
 #include "cgraph_template_data.ht"
 
+/**
+ * @brief Print the value in numeric form
+ */
 extern cgraph_size_t FUNCTION(NAME, fprintn)(FILE *fp, const TYPE *cthis);
+/**
+ * @brief Print the value in scientific form
+ */
 extern cgraph_size_t FUNCTION(NAME, fprinte)(FILE *fp, const TYPE *cthis);
+/**
+ * @brief Format the value in numeric form into a buffer
+ */
 extern cgraph_size_t FUNCTION(NAME, snprintn)(cgraph_char_t *cbuf,
                                               const cgraph_size_t size,
                                               const TYPE *cthis);
+/**
+ * @brief Format the value in scientific form into a buffer
+ */
 extern cgraph_size_t FUNCTION(NAME, snprinte)(cgraph_char_t *cbuf,
                                               const cgraph_size_t size,
                                               const TYPE *cthis);
+/**
+ * @brief Initialize from a character buffer
+ */
 extern TYPE *FUNCTION(NAME, initc)(TYPE *cthis, const cgraph_char_t *data,
                                    const cgraph_size_t len);
 
+/**
+ * @brief Multiply by a power of ten
+ */
 extern TYPE *FUNCTION(NAME, mul10)(TYPE *cthis, const cgraph_size_t exp);
+/**
+ * @brief Divide by a power of ten
+ */
 extern TYPE *FUNCTION(NAME, div10)(TYPE *cthis, const cgraph_size_t exp);
 
+/**
+ * @brief Return the value of pi
+ */
 extern TYPE *FUNCTION(NAME, pi)(const cgraph_size_t size);
 
 /** global precision: when set, div and the unary transcendental functions
  *  keep exactly `point` fractional digits; 0 restores the default */
 extern void FUNCTION(NAME, setpoint)(const cgraph_size_t point);
+/**
+ * @brief Get the decimal precision point
+ */
 extern cgraph_size_t FUNCTION(NAME, getpoint)(void);
+/**
+ * @brief Clear the decimal precision point
+ */
 extern void FUNCTION(NAME, unsetpoint)(void);
 
 /** used to clear common-defined macro variables, except included only */

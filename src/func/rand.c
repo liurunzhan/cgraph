@@ -6,6 +6,9 @@
 #define CGRAPH_RAND32_DEFAULT cgraph_rand32_miller
 static cgraph_uint32_t (*cgraph_rand32_intgen)(void) = CGRAPH_RAND32_DEFAULT;
 
+/**
+ * @brief Install the callback used to generate 32-bit random values
+ */
 void cgraph_rand32_init(cgraph_uint32_t (*func)(void)) {
   if (NULL == func) {
     goto CERROR;
@@ -24,10 +27,19 @@ CERROR:
 
 static volatile cgraph_uint32_t rand32_seed = UINT32_C(1);
 
+/**
+ * @brief Set the 32-bit random seed
+ */
 void cgraph_rand32_srand(const cgraph_uint32_t seed) { rand32_seed = seed; }
 
+/**
+ * @brief Return the current 32-bit random seed
+ */
 cgraph_uint32_t cgraph_rand32_seed(void) { return rand32_seed; }
 
+/**
+ * @brief Generate the next 32-bit random value
+ */
 cgraph_uint32_t cgraph_rand32_rand(void) { return cgraph_rand32_intgen(); }
 
 /**
@@ -87,6 +99,9 @@ cgraph_uint32_t cgraph_rand32_xorshift(void) {
 static cgraph_uint32_t XOSHIRO[4] = {UINT32_C(0), UINT32_C(0), UINT32_C(0),
                                      UINT32_C(0)};
 
+/**
+ * @brief Advance the xoshiro128 state with the jump polynomial
+ */
 void cgraph_rand32_xoshiro128_jump(cgraph_uint32_t (*xoshiro128)(void)) {
   static const cgraph_uint32_t jump[4] = {
       UINT32_C(0x8764000b), UINT32_C(0xf542d2d3), UINT32_C(0x6fa035c3),
@@ -111,6 +126,9 @@ void cgraph_rand32_xoshiro128_jump(cgraph_uint32_t (*xoshiro128)(void)) {
   XOSHIRO[3] = states[3];
 }
 
+/**
+ * @brief Advance the xoshiro128 state with the long-jump polynomial
+ */
 void cgraph_rand32_xoshiro128_longjmp(cgraph_uint32_t (*xoshiro128)(void)) {
   static const cgraph_uint32_t jump[4] = {
       UINT32_C(0xb523952e), UINT32_C(0xb523952e), UINT32_C(0xb523952e),
@@ -135,6 +153,9 @@ void cgraph_rand32_xoshiro128_longjmp(cgraph_uint32_t (*xoshiro128)(void)) {
   XOSHIRO[3] = states[3];
 }
 
+/**
+ * @brief Generate a 32-bit random value with xoshiro128++
+ */
 cgraph_uint32_t cgraph_rand32_xoshiro128pp(void) {
   cgraph_uint32_t res = XOSHIRO_ROTL(XOSHIRO[0] + XOSHIRO[3], 7) + XOSHIRO[0];
   const cgraph_uint32_t t = XOSHIRO[1] << 9;
@@ -149,6 +170,9 @@ cgraph_uint32_t cgraph_rand32_xoshiro128pp(void) {
   return res;
 }
 
+/**
+ * @brief Generate a 32-bit random value with xoshiro128**
+ */
 cgraph_uint32_t cgraph_rand32_xoshiro128ss(void) {
   cgraph_uint32_t res = XOSHIRO_ROTL(XOSHIRO[1] * 5, 7) * 9;
   const cgraph_uint32_t t = XOSHIRO[1] << 9;
@@ -206,6 +230,9 @@ cgraph_uint32_t cgraph_rand32_xoshiro128ss(void) {
 static cgraph_uint32_t MT19937[MT19937_N];
 static cgraph_size_t mt19937_index = MT19937_N;
 
+/**
+ * @brief Initialize the 32-bit MT19937 state
+ */
 void cgraph_rand32_mt19937_init(void) {
   MT19937[0] = MT19937_SEED;
   CGRAPH_LOOP(i, 1, MT19937_N)
@@ -216,6 +243,9 @@ void cgraph_rand32_mt19937_init(void) {
   mt19937_index = MT19937_N;
 }
 
+/**
+ * @brief Generate a 32-bit random value with MT19937
+ */
 cgraph_uint32_t cgraph_rand32_mt19937(void) {
   cgraph_uint32_t seed;
   if (MT19937_N <= mt19937_index) {
@@ -281,6 +311,9 @@ cgraph_uint32_t cgraph_rand32_pcg(void) {
 #undef PCG_INC
 }
 
+/**
+ * @brief Generate a 32-bit value uniformly in [min, max)
+ */
 cgraph_uint32_t cgraph_rand32_uniform(const cgraph_uint32_t min,
                                       const cgraph_uint32_t max) {
   return cgraph_rand32_intgen() % (max - min) + min;
@@ -314,6 +347,9 @@ cgraph_float32_t cgraph_rand32_normal(const cgraph_float32_t mu,
 #define CGRAPH_RAND64_DEFAULT cgraph_rand64_mmix
 static cgraph_uint64_t (*cgraph_rand64_intgen)(void) = CGRAPH_RAND64_DEFAULT;
 
+/**
+ * @brief Install the callback used to generate 64-bit random values
+ */
 void cgraph_rand64_init(cgraph_uint64_t (*func)(void)) {
   if (NULL == func) {
     goto CERROR;
@@ -332,10 +368,19 @@ CERROR:
 
 static volatile cgraph_uint64_t rand64_seed = UINT64_C(1);
 
+/**
+ * @brief Set the 64-bit random seed
+ */
 void cgraph_rand64_srand(const cgraph_uint64_t seed) { rand64_seed = seed; }
 
+/**
+ * @brief Return the current 64-bit random seed
+ */
 cgraph_uint64_t cgraph_rand64_seed(void) { return rand64_seed; }
 
+/**
+ * @brief Generate the next 64-bit random value
+ */
 cgraph_uint64_t cgraph_rand64_rand(void) { return cgraph_rand64_intgen(); }
 
 /**
@@ -425,6 +470,9 @@ cgraph_uint64_t cgraph_rand64_xorshift128p(void) {
 static cgraph_uint64_t XOSHIRO[4] = {UINT64_C(0), UINT64_C(0), UINT64_C(0),
                                      UINT64_C(0)};
 
+/**
+ * @brief Advance the xoshiro256 state with the jump polynomial
+ */
 void cgraph_rand64_xoshiro256_jump(cgraph_uint64_t (*xoshiro256)(void)) {
   static const cgraph_uint64_t jump[4] = {
       UINT64_C(0x180ec6d33cfd0aba), UINT64_C(0xd5a61266f0c9392c),
@@ -449,6 +497,9 @@ void cgraph_rand64_xoshiro256_jump(cgraph_uint64_t (*xoshiro256)(void)) {
   XOSHIRO[3] = states[3];
 }
 
+/**
+ * @brief Advance the xoshiro256 state with the long-jump polynomial
+ */
 void cgraph_rand64_xoshiro256_longjmp(cgraph_uint64_t (*xoshiro256)(void)) {
   static const cgraph_uint64_t jump[4] = {
       UINT64_C(0x76e15d3efefdcbbf), UINT64_C(0xc5004e441c522fb3),
@@ -473,6 +524,9 @@ void cgraph_rand64_xoshiro256_longjmp(cgraph_uint64_t (*xoshiro256)(void)) {
   XOSHIRO[3] = states[3];
 }
 
+/**
+ * @brief Generate a 64-bit random value with xoshiro256++
+ */
 cgraph_uint64_t cgraph_rand64_xoshiro256pp(void) {
   cgraph_uint64_t res = XOSHIRO_ROTL(XOSHIRO[0] + XOSHIRO[3], 23) + XOSHIRO[0];
   const uint64_t t = XOSHIRO[1] << 17;
@@ -487,6 +541,9 @@ cgraph_uint64_t cgraph_rand64_xoshiro256pp(void) {
   return res;
 }
 
+/**
+ * @brief Generate a 64-bit random value with xoshiro256**
+ */
 cgraph_uint64_t cgraph_rand64_xoshiro256ss(void) {
   cgraph_uint64_t res = XOSHIRO_ROTL(XOSHIRO[1] * 5, 7) * 9;
   const uint64_t t = XOSHIRO[1] << 17;
@@ -543,6 +600,9 @@ cgraph_uint64_t cgraph_rand64_xoshiro256ss(void) {
 
 static cgraph_uint64_t MT19937[MT19937_N];
 
+/**
+ * @brief Initialize the 64-bit MT19937 state
+ */
 void cgraph_rand64_mt19937_init(void) {
   MT19937[0] = MT19937_SEED;
   CGRAPH_LOOP(i, 1, MT19937_N)
@@ -552,6 +612,9 @@ void cgraph_rand64_mt19937_init(void) {
   CGRAPH_LOOP_END
 }
 
+/**
+ * @brief Generate a 64-bit random value with MT19937
+ */
 cgraph_uint64_t cgraph_rand64_mt19937(void) {
   static cgraph_size_t index = MT19937_N;
   cgraph_uint64_t seed;
@@ -599,6 +662,9 @@ cgraph_uint64_t cgraph_rand64_mt19937(void) {
 #undef MT19937_L
 #undef MT19937_A_OR
 
+/**
+ * @brief Generate a 64-bit random value with PCG XSH-RR
+ */
 cgraph_uint64_t cgraph_rand64_pcg(void) {
 #define PCG_BITS (64)
 #define PCG_ROTR(x, k) (((x) >> (k)) | ((x) << (PCG_BITS - (k))))
@@ -619,6 +685,9 @@ cgraph_uint64_t cgraph_rand64_pcg(void) {
 #undef PCG_INC1
 }
 
+/**
+ * @brief Generate a 64-bit value uniformly in [min, max)
+ */
 cgraph_uint64_t cgraph_rand64_uniform(const cgraph_uint64_t min,
                                       const cgraph_uint64_t max) {
   return cgraph_rand64_intgen() % (max - min) + min;
@@ -647,10 +716,16 @@ cgraph_float64_t cgraph_rand64_normal(const cgraph_float64_t mu,
   return Z * sigma + mu;
 }
 
+/**
+ * @brief Generate a random boolean value
+ */
 cgraph_bool_t cgraph_rand_bool(void) {
   return cgraph_rand32_intgen() & CGRAPH_BOOL_MASK;
 }
 
+/**
+ * @brief Generate a random logic value
+ */
 cgraph_logic_t cgraph_rand_logic(void) {
   return cgraph_rand32_intgen() & CGRAPH_LOGIC_MASK;
 }

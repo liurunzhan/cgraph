@@ -12,28 +12,82 @@
 
 #include "cgraph_template_struct.ht"
 
+/**
+ * @brief Create a matrix with the requested dimensions
+ */
 extern TYPE *FUNCTION(NAME, create)(const cgraph_type_t type,
                                     const cgraph_size_t index_i,
                                     const cgraph_size_t index_j,
                                     const cgraph_size_t index_k);
+/**
+ * @brief Change the element type of a matrix
+ */
 extern TYPE *FUNCTION(NAME, retype)(TYPE *cthis, const cgraph_type_t type);
+/**
+ * @brief Resize the object storage
+ */
 extern TYPE *FUNCTION(NAME, resize)(TYPE *cthis, const cgraph_type_t type,
                                     const cgraph_size_t index_i,
                                     const cgraph_size_t index_j,
                                     const cgraph_size_t index_k);
+/**
+ * @brief Return the first matrix index
+ */
 extern cgraph_size_t FUNCTION(NAME, index_i)(const TYPE *cthis);
+/**
+ * @brief Return the second matrix index
+ */
 extern cgraph_size_t FUNCTION(NAME, index_j)(const TYPE *cthis);
+/**
+ * @brief Return the third matrix index
+ */
 extern cgraph_size_t FUNCTION(NAME, index_k)(const TYPE *cthis);
+/**
+ * @brief Return the product of the first two matrix indices
+ */
 extern cgraph_size_t FUNCTION(NAME, size_ij)(const TYPE *cthis);
+/**
+ * @brief Return the product of the first and third matrix indices
+ */
 extern cgraph_size_t FUNCTION(NAME, size_ik)(const TYPE *cthis);
+/**
+ * @brief Return the product of the second and third matrix indices
+ */
 extern cgraph_size_t FUNCTION(NAME, size_jk)(const TYPE *cthis);
+/**
+ * @brief Return the total 3D matrix size
+ */
 extern cgraph_size_t FUNCTION(NAME, size_ijk)(const TYPE *cthis);
 
+/**
+ * @brief Check whether the matrix is square
+ */
 extern cgraph_bool_t FUNCTION(NAME, issquare)(const TYPE *cthis);
+/**
+ * @brief Check whether the value is matrix3d i
+ */
 extern cgraph_bool_t FUNCTION(NAME, ismatrix3d_i)(const TYPE *cthis);
+/**
+ * @brief Check whether the value is matrix3d j
+ */
 extern cgraph_bool_t FUNCTION(NAME, ismatrix3d_j)(const TYPE *cthis);
+/**
+ * @brief Check whether the value is matrix3d k
+ */
 extern cgraph_bool_t FUNCTION(NAME, ismatrix3d_k)(const TYPE *cthis);
+/**
+ * @brief Check whether the value is matrix3d ij
+ */
 extern cgraph_bool_t FUNCTION(NAME, ismatrix3d_ij)(const TYPE *cthis);
+/**
+ * @brief Check whether the value is matrix3d ik
+ */
 extern cgraph_bool_t FUNCTION(NAME, ismatrix3d_ik)(const TYPE *cthis);
+/**
+ * @brief Check whether the value is matrix3d jk
+ */
 extern cgraph_bool_t FUNCTION(NAME, ismatrix3d_jk)(const TYPE *cthis);
+/**
+ * @brief Check whether the value is a 3D matrix
+ */
 extern cgraph_bool_t FUNCTION(NAME, ismatrix3d)(const TYPE *cthis);

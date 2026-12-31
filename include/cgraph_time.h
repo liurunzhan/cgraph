@@ -168,95 +168,287 @@ typedef struct {
 
 /** apis of TYPE 0 in cgraph_time_t */
 extern cgraph_size_t FUNCTION(NAME, hash0)(const TYPE cthis);
+/**
+ * @brief Print a time type 0 value to a file stream
+ */
 extern cgraph_size_t FUNCTION(NAME, fprint0)(FILE *fp, const TYPE cthis);
+/**
+ * @brief Print a time type 0 value to standard output
+ */
 extern cgraph_size_t FUNCTION(NAME, print0)(const TYPE cthis);
+/**
+ * @brief Print a time type 0 value with newline
+ */
 extern cgraph_size_t FUNCTION(NAME, fprintln0)(FILE *fp, const TYPE cthis);
+/**
+ * @brief Print a time type 0 value with newline
+ */
 extern cgraph_size_t FUNCTION(NAME, println0)(const TYPE cthis);
+/**
+ * @brief Format a time type 0 value into a buffer
+ */
 extern cgraph_size_t FUNCTION(NAME, snprint0)(cgraph_char_t *cbuf,
                                               const cgraph_size_t size,
                                               const TYPE cthis);
 
+/**
+ * @brief Initialize a time type 0 value
+ */
 extern TYPE FUNCTION(NAME, init0)(const DATA_TYPE time0, const DATA_TYPE time1);
 
+/**
+ * @brief Return the unit value for time type 0
+ */
 extern TYPE FUNCTION(NAME, unit0)(void);
+/**
+ * @brief Return the zero value for time type 0
+ */
 extern TYPE FUNCTION(NAME, zero0)(void);
+/**
+ * @brief Return the one value for time type 0
+ */
 extern TYPE FUNCTION(NAME, one0)(void);
+/**
+ * @brief Return the ones value for time type 0
+ */
 extern TYPE FUNCTION(NAME, ones0)(void);
+/**
+ * @brief Generate a random time value of type 0
+ */
 extern TYPE FUNCTION(NAME, rand0)(void);
 
+/**
+ * @brief Return the sign bit of a time type 0 value
+ */
 extern cgraph_int_t FUNCTION(NAME, signbit0)(const TYPE cthis);
 
+/**
+ * @brief Validate a time type 0 value
+ */
 extern cgraph_bool_t FUNCTION(NAME, check0)(const TYPE cthis);
+/**
+ * @brief Check whether a time type 0 value is zero
+ */
 extern cgraph_bool_t FUNCTION(NAME, iszero0)(const TYPE cthis);
+/**
+ * @brief Check whether a time type 0 value is one
+ */
 extern cgraph_bool_t FUNCTION(NAME, isone0)(const TYPE cthis);
 
+/**
+ * @brief Compare two time type 0 values for equality
+ */
 extern cgraph_bool_t FUNCTION(NAME, eq0)(const TYPE x, const TYPE y);
+/**
+ * @brief Compare two time type 0 values for inequality
+ */
 extern cgraph_bool_t FUNCTION(NAME, ne0)(const TYPE x, const TYPE y);
+/**
+ * @brief Check time type 0 greater-than order
+ */
 extern cgraph_bool_t FUNCTION(NAME, gr0)(const TYPE x, const TYPE y);
+/**
+ * @brief Check time type 0 greater-than-or-equal order
+ */
 extern cgraph_bool_t FUNCTION(NAME, ge0)(const TYPE x, const TYPE y);
+/**
+ * @brief Check time type 0 less-than order
+ */
 extern cgraph_bool_t FUNCTION(NAME, ls0)(const TYPE x, const TYPE y);
+/**
+ * @brief Check time type 0 less-than-or-equal order
+ */
 extern cgraph_bool_t FUNCTION(NAME, le0)(const TYPE x, const TYPE y);
 
+/**
+ * @brief Add a scalar to a time type 0 value
+ */
 extern TYPE FUNCTION(NAME, add0i)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Subtract a scalar from a time type 0 value
+ */
 extern TYPE FUNCTION(NAME, sub0i)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Multiply a time type 0 value by a scalar
+ */
 extern TYPE FUNCTION(NAME, mul0i)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Divide a time type 0 value by a scalar
+ */
 extern TYPE FUNCTION(NAME, div0i)(const TYPE x, const DATA_TYPE y);
 
+/**
+ * @brief Negate a time type 0 value
+ */
 extern TYPE FUNCTION(NAME, opp0)(const TYPE x);
+/**
+ * @brief Add two time type 0 values
+ */
 extern TYPE FUNCTION(NAME, add0)(const TYPE x, const TYPE y);
+/**
+ * @brief Subtract two time type 0 values
+ */
 extern TYPE FUNCTION(NAME, sub0)(const TYPE x, const TYPE y);
+/**
+ * @brief Multiply two time type 0 values
+ */
 extern TYPE FUNCTION(NAME, mul0)(const TYPE x, const TYPE y);
+/**
+ * @brief Divide two time type 0 values
+ */
 extern TYPE FUNCTION(NAME, div0)(const TYPE x, const TYPE y);
 
+/**
+ * @brief Return the current time as a type 0 value
+ */
 extern TYPE FUNCTION(NAME, localtime0)(void);
 
 /** apis of TYPE 1 in cgraph_time_t */
 extern cgraph_size_t FUNCTION(NAME, hash1)(const TYPE cthis);
+/**
+ * @brief Print a time type 1 value to a file stream
+ */
 extern cgraph_size_t FUNCTION(NAME, fprint1)(FILE *fp, const TYPE cthis);
+/**
+ * @brief Print a time type 1 value to standard output
+ */
 extern cgraph_size_t FUNCTION(NAME, print1)(const TYPE cthis);
+/**
+ * @brief Print a time type 1 value with newline
+ */
 extern cgraph_size_t FUNCTION(NAME, fprintln1)(FILE *fp, const TYPE cthis);
+/**
+ * @brief Print a time type 1 value with newline
+ */
 extern cgraph_size_t FUNCTION(NAME, println1)(const TYPE cthis);
+/**
+ * @brief Format a time type 1 value into a buffer
+ */
 extern cgraph_size_t FUNCTION(NAME, snprint1)(cgraph_char_t *cbuf,
                                               const cgraph_size_t size,
                                               const TYPE cthisx);
+/**
+ * @brief Initialize a time type 1 value
+ */
 extern TYPE FUNCTION(NAME, init1)(const DATA_TYPE year, const DATA_TYPE month,
                                   const DATA_TYPE day, const DATA_TYPE hour,
                                   const DATA_TYPE minute,
                                   const DATA_TYPE second);
 
+/**
+ * @brief Return the unit value for time type 1
+ */
 extern TYPE FUNCTION(NAME, unit1)(void);
+/**
+ * @brief Return the zero value for time type 1
+ */
 extern TYPE FUNCTION(NAME, zero1)(void);
+/**
+ * @brief Return the one value for time type 1
+ */
 extern TYPE FUNCTION(NAME, one1)(void);
+/**
+ * @brief Return the ones value for time type 1
+ */
 extern TYPE FUNCTION(NAME, ones1)(void);
+/**
+ * @brief Generate a random time value of type 1
+ */
 extern TYPE FUNCTION(NAME, rand1)(void);
 
+/**
+ * @brief Return the sign bit of a time type 1 value
+ */
 extern cgraph_int_t FUNCTION(NAME, signbit1)(const TYPE cthis);
 
+/**
+ * @brief Validate a time type 1 value
+ */
 extern cgraph_bool_t FUNCTION(NAME, check1)(const TYPE cthis);
+/**
+ * @brief Check whether a time type 1 value is zero
+ */
 extern cgraph_bool_t FUNCTION(NAME, iszero1)(const TYPE cthis);
+/**
+ * @brief Check whether a time type 1 value is one
+ */
 extern cgraph_bool_t FUNCTION(NAME, isone1)(const TYPE cthis);
 
+/**
+ * @brief Compare two time type 1 values for equality
+ */
 extern cgraph_bool_t FUNCTION(NAME, eq1)(const TYPE x, const TYPE y);
+/**
+ * @brief Compare two time type 1 values for inequality
+ */
 extern cgraph_bool_t FUNCTION(NAME, ne1)(const TYPE x, const TYPE y);
+/**
+ * @brief Check time type 1 greater-than order
+ */
 extern cgraph_bool_t FUNCTION(NAME, gr1)(const TYPE x, const TYPE y);
+/**
+ * @brief Check time type 1 greater-than-or-equal order
+ */
 extern cgraph_bool_t FUNCTION(NAME, ge1)(const TYPE x, const TYPE y);
+/**
+ * @brief Check time type 1 less-than order
+ */
 extern cgraph_bool_t FUNCTION(NAME, ls1)(const TYPE x, const TYPE y);
+/**
+ * @brief Check time type 1 less-than-or-equal order
+ */
 extern cgraph_bool_t FUNCTION(NAME, le1)(const TYPE x, const TYPE y);
 
+/**
+ * @brief Add a scalar to a time type 1 value
+ */
 extern TYPE FUNCTION(NAME, add1i)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Subtract a scalar from a time type 1 value
+ */
 extern TYPE FUNCTION(NAME, sub1i)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Multiply a time type 1 value by a scalar
+ */
 extern TYPE FUNCTION(NAME, mul1i)(const TYPE x, const DATA_TYPE y);
+/**
+ * @brief Divide a time type 1 value by a scalar
+ */
 extern TYPE FUNCTION(NAME, div1i)(const TYPE x, const DATA_TYPE y);
 
+/**
+ * @brief Negate a time type 1 value
+ */
 extern TYPE FUNCTION(NAME, opp1)(const TYPE x);
+/**
+ * @brief Add two time type 1 values
+ */
 extern TYPE FUNCTION(NAME, add1)(const TYPE x, const TYPE y);
+/**
+ * @brief Subtract two time type 1 values
+ */
 extern TYPE FUNCTION(NAME, sub1)(const TYPE x, const TYPE y);
+/**
+ * @brief Multiply two time type 1 values
+ */
 extern TYPE FUNCTION(NAME, mul1)(const TYPE x, const TYPE y);
+/**
+ * @brief Divide two time type 1 values
+ */
 extern TYPE FUNCTION(NAME, div1)(const TYPE x, const TYPE y);
 
+/**
+ * @brief Return the current time as a type 1 value
+ */
 extern TYPE FUNCTION(NAME, localtime1)(void);
 
+/**
+ * @brief Return the current local time
+ */
 extern TYPE FUNCTION(NAME, localtime)(void);
+/**
+ * @brief Initialize from a character buffer
+ */
 extern TYPE FUNCTION(NAME, initc)(cgraph_char_t *cthis,
                                   const cgraph_char_t *sep);
 

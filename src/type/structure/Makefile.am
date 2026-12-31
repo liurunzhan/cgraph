@@ -5,7 +5,7 @@ type_dir      = $(src_dir)/type
 
 MATRIX_SOURCES = vector.c matrix.c matrix3d.c bigmat.c bigmat3d.c spamat.c spamat3d.c
 
-STRUCTURE_SOURCES = dframe.c dict.c list.c queue.c set.c tree.c
+STRUCTURE_SOURCES = dframe.c dict.c list.c queue.c set.c stack.c tree.c
 
 SOURCES = $(MATRIX_SOURCES) $(STRUCTURE_SOURCES)
 

@@ -2,12 +2,21 @@
 #include "cgraph_math.h"
 #include "cgraph_memory.h"
 
+/**
+ * @brief Convert the value to logic
+ */
 cgraph_logic_t cgraph_bool_to_logic(const cgraph_bool_t x) { return x; }
 
+/**
+ * @brief Convert the value to bool
+ */
 cgraph_bool_t cgraph_logic_to_bool(const cgraph_logic_t x) {
   return (CGRAPH_L1 == x) ? CGRAPH_TRUE : CGRAPH_FALSE;
 }
 
+/**
+ * @brief Convert the value to string
+ */
 cgraph_string_t *cgraph_bool_to_string(const cgraph_bool_t x) {
 
   cgraph_char_t *data = cgraph_bool_encode(x);
@@ -21,6 +30,9 @@ cgraph_string_t *cgraph_bool_to_string(const cgraph_bool_t x) {
   return cthis;
 }
 
+/**
+ * @brief Convert the value to bool
+ */
 cgraph_bool_t cgraph_string_to_bool(const cgraph_string_t *cthis) {
   cgraph_bool_t res = CGRAPH_FALSE;
   if (NULL != cthis) {
@@ -30,6 +42,9 @@ cgraph_bool_t cgraph_string_to_bool(const cgraph_string_t *cthis) {
   return res;
 }
 
+/**
+ * @brief Convert the value to string
+ */
 cgraph_string_t *cgraph_bigint_to_string(const cgraph_bigint_t *cthis) {
   cgraph_string_t *string = NULL;
   if ((NULL != cthis) &&
@@ -41,6 +56,9 @@ cgraph_string_t *cgraph_bigint_to_string(const cgraph_bigint_t *cthis) {
   return string;
 }
 
+/**
+ * @brief Convert the value to bigint
+ */
 cgraph_bigint_t *cgraph_string_to_bigint(const cgraph_string_t *cthis) {
   cgraph_bigint_t *bigint = NULL;
   cgraph_string_t *tmp = NULL;
@@ -69,11 +87,17 @@ const cgraph_char_t _cgraph_base64_array_[64] = {
     'n', 'o', 'p', 'q', 'r', 's', 't', 'u', 'v', 'w', 'x', 'y', 'z',
     '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '+', '/'};
 
+/**
+ * @brief Convert the value to string base64 encode
+ */
 cgraph_string_t *cgraph_bitset_to_string_base64_encode(const cgraph_bitset_t *x,
                                                        cgraph_string_t *y) {
   return y;
 }
 
+/**
+ * @brief Convert the value to bignum
+ */
 cgraph_bignum_t *cgraph_bigint_to_bignum(const cgraph_bigint_t *cthis) {
   cgraph_bignum_t *bignum = NULL;
   if ((NULL != cthis) &&
@@ -86,6 +110,9 @@ cgraph_bignum_t *cgraph_bigint_to_bignum(const cgraph_bigint_t *cthis) {
   return bignum;
 }
 
+/**
+ * @brief Convert the value to bigint
+ */
 cgraph_bigint_t *cgraph_bignum_to_bigint(const cgraph_bignum_t *cthis) {
   cgraph_bigint_t *bigint = NULL;
   if ((NULL != cthis) &&
@@ -97,6 +124,9 @@ cgraph_bigint_t *cgraph_bignum_to_bigint(const cgraph_bignum_t *cthis) {
   return bigint;
 }
 
+/**
+ * @brief Convert the value to bitset
+ */
 cgraph_bitset_t *cgraph_bigint_to_bitset(const cgraph_bigint_t *cthis) {
   cgraph_bitset_t *bitset = NULL;
   if ((NULL != cthis) &&
@@ -108,6 +138,9 @@ cgraph_bitset_t *cgraph_bigint_to_bitset(const cgraph_bigint_t *cthis) {
   return bitset;
 }
 
+/**
+ * @brief Convert the value to bigint
+ */
 cgraph_bigint_t *cgraph_bitset_to_bigint(const cgraph_bitset_t *cthis) {
   cgraph_bigint_t *bigint = NULL;
   if ((NULL != cthis) &&
@@ -119,6 +152,9 @@ cgraph_bigint_t *cgraph_bitset_to_bigint(const cgraph_bitset_t *cthis) {
   return bigint;
 }
 
+/**
+ * @brief Compute the MD5 digest of a string as a big integer
+ */
 cgraph_bigint_t *cgraph_string_md5(const cgraph_string_t *cthis) {
 #define MD5_A UINT32_C(0x67452301)
 #define MD5_B UINT32_C(0xEFCDAB89)
@@ -176,6 +212,9 @@ cgraph_bigint_t *cgraph_string_md5(const cgraph_string_t *cthis) {
 #undef MD5_II
 }
 
+/**
+ * @brief Compute the SHA-1 digest of a string as a big integer
+ */
 cgraph_bigint_t *cgraph_string_sha1(const cgraph_string_t *cthis) {
 #define SHA1_K_0_19 UINT32_C(0x5A827999)
 #define SHA1_K_20_39 UINT32_C(0x6ED9EBA1)
@@ -219,70 +258,121 @@ cgraph_point3d_t cgraph_complex_to_point3d(const cgraph_complex_t x) {
   return res;
 }
 
+/**
+ * @brief Convert the value to float16
+ */
 cgraph_float16_t cgraph_float8_to_float16(const cgraph_float8_t x) {
   return cgraph_float16_initf64(cgraph_float8_tof64(x));
 }
 
+/**
+ * @brief Convert the value to float32
+ */
 cgraph_float32_t cgraph_float8_to_float32(const cgraph_float8_t x) {
   return (cgraph_float32_t)cgraph_float8_tof64(x);
 }
 
+/**
+ * @brief Convert the value to float64
+ */
 cgraph_float64_t cgraph_float8_to_float64(const cgraph_float8_t x) {
   return cgraph_float8_tof64(x);
 }
 
+/**
+ * @brief Convert the value to float128
+ */
 cgraph_float128_t cgraph_float8_to_float128(const cgraph_float8_t x) {
   return (cgraph_float128_t)cgraph_float8_tof64(x);
 }
 
+/**
+ * @brief Convert the value to float8
+ */
 cgraph_float8_t cgraph_float16_to_float8(const cgraph_float16_t x) {
   return cgraph_float8_initf64(cgraph_float16_tof64(x));
 }
 
+/**
+ * @brief Convert the value to float32
+ */
 cgraph_float32_t cgraph_float16_to_float32(const cgraph_float16_t x) {
   return (cgraph_float32_t)cgraph_float16_tof64(x);
 }
 
+/**
+ * @brief Convert the value to float64
+ */
 cgraph_float64_t cgraph_float16_to_float64(const cgraph_float16_t x) {
   return cgraph_float16_tof64(x);
 }
 
+/**
+ * @brief Convert the value to float128
+ */
 cgraph_float128_t cgraph_float16_to_float128(const cgraph_float16_t x) {
   return (cgraph_float128_t)cgraph_float16_tof64(x);
 }
 
+/**
+ * @brief Convert the value to float8
+ */
 cgraph_float8_t cgraph_float32_to_float8(const cgraph_float32_t x) {
   return cgraph_float8_initf64((cgraph_float64_t)x);
 }
 
+/**
+ * @brief Convert the value to float16
+ */
 cgraph_float16_t cgraph_float32_to_float16(const cgraph_float32_t x) {
   return cgraph_float16_initf64((cgraph_float64_t)x);
 }
 
+/**
+ * @brief Convert the value to float64
+ */
 cgraph_float64_t cgraph_float32_to_float64(const cgraph_float32_t x) {
   return (cgraph_float64_t)x;
 }
 
+/**
+ * @brief Convert the value to float128
+ */
 cgraph_float128_t cgraph_float32_to_float128(const cgraph_float32_t x) {
   return (cgraph_float128_t)x;
 }
 
+/**
+ * @brief Convert the value to float8
+ */
 cgraph_float8_t cgraph_float64_to_float8(const cgraph_float64_t x) {
   return cgraph_float8_initf64(x);
 }
 
+/**
+ * @brief Convert the value to float16
+ */
 cgraph_float16_t cgraph_float64_to_float16(const cgraph_float64_t x) {
   return cgraph_float16_initf64(x);
 }
 
+/**
+ * @brief Convert the value to float32
+ */
 cgraph_float32_t cgraph_float64_to_float32(const cgraph_float64_t x) {
   return (cgraph_float32_t)x;
 }
 
+/**
+ * @brief Convert the value to float128
+ */
 cgraph_float128_t cgraph_float64_to_float128(const cgraph_float64_t x) {
   return (cgraph_float128_t)x;
 }
 
+/**
+ * @brief Compute the 2D dot product and store it in the z component of a 3D point
+ */
 cgraph_point3d_t cgraph_point2d_xmul(const cgraph_point2d_t x,
                                      const cgraph_point2d_t y) {
   cgraph_point3d_t res = cgraph_point3d_zero();
@@ -291,6 +381,9 @@ cgraph_point3d_t cgraph_point2d_xmul(const cgraph_point2d_t x,
   return res;
 }
 
+/**
+ * @brief Convert the value to point3d
+ */
 cgraph_point3d_t cgraph_point2d_to_point3d(const cgraph_point2d_t x) {
   cgraph_point3d_t res = cgraph_point3d_zero();
   POINT3D_X(res) = POINT2D_X(x);
@@ -318,6 +411,9 @@ cgraph_point3d_t cgraph_point2d_to_point3d_sc(const cgraph_point2d_t x,
   return res;
 }
 
+/**
+ * @brief Convert the value to point2d
+ */
 cgraph_point2d_t cgraph_point3d_to_point2d(const cgraph_point3d_t x) {
   const cgraph_float64_t z_1 = -1.0 * POINT3D_Z(x);
   cgraph_point2d_t res;

@@ -5,6 +5,9 @@
 #include "cgraph_float8.h"
 #include "cgraph_assert.h"
 
+/**
+ * @brief Test program entry point
+ */
 int main(int argc, char *argv[]) {
   CGRAPH_ASSERT_BEGIN("float8");
   TYPE zero = FUNCTION(NAME, zero)();

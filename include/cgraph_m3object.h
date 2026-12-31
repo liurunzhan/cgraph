@@ -28,6 +28,7 @@ except in <cgraph.h> and <cgraph_struct.h>
 
 #include "cgraph_config.h"
 
+/** @brief vtable lookup table for m3object types */
 extern cgraph_vtable_t *CGRAPH_OBJECTS_NAME(m3object)[];
 #define CGRAPH_M3OBJECT(type, opt) ((CGRAPH_OBJECTS_NAME(m3object)[type])->opt)
 
@@ -59,8 +60,17 @@ typedef struct {
 /** template module */
 #include "cgraph_template_object.ht"
 
+/**
+ * @brief Return the first matrix index
+ */
 extern cgraph_size_t FUNCTION(NAME, index_i)(const TYPE *cthis);
+/**
+ * @brief Return the second matrix index
+ */
 extern cgraph_size_t FUNCTION(NAME, index_j)(const TYPE *cthis);
+/**
+ * @brief Return the third matrix index
+ */
 extern cgraph_size_t FUNCTION(NAME, index_k)(const TYPE *cthis);
 
 /** used to clear common-defined macro variables, except included only */

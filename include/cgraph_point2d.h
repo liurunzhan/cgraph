@@ -90,15 +90,39 @@ typedef struct {
 /** template module */
 #include "cgraph_template_point.ht"
 
+/**
+ * @brief d = 2d*argsin( sqrt( sin((lat2-lat1)/2)^2 +
+ *        cos(lat2)cos(lat1)sin((lon2-lon1)/2)^2 ) )
+ */
 extern DATA_TYPE FUNCTION(NAME, havedist)(const TYPE x, const TYPE y);
+/**
+ * @brief distance in spherical coordinate cos<x, y> = sin(x.x) * sin(y.x) +
+ *        cos(x.x) * cos(y.x) * cos(y.y - x.y)
+ */
 extern DATA_TYPE FUNCTION(NAME, scdist)(const TYPE x, const TYPE y);
+/**
+ * @brief det det(x, y) = |[[x1, y1], [x2, y2]]| = x1*y2 - x2*y1
+ */
 extern DATA_TYPE FUNCTION(NAME, det)(const TYPE x, const TYPE y);
 
+/**
+ * @brief Park Transfer: alpha-beta to d-q [ud, uq] = m*[[cos(angle), sin(angle)],
+ *        [-sin(angle), cos(angle)]] * [ua, ub]
+ */
 extern TYPE FUNCTION(NAME, park)(const TYPE x, const DATA_TYPE m,
                                  const DATA_TYPE angle);
+/**
+ * @brief Park Inverse Transfer: d-q to alpha-beta [ua, ub] = m*[[cos(angle),
+ *        -sin(angle)], [sin(angle), cos(angle)]] * [ud, uq]
+ */
 extern TYPE FUNCTION(NAME, park_inv)(const TYPE x, const DATA_TYPE m,
                                      const DATA_TYPE angle);
 
+/**
+ * @brief Line Equation Given P1(x1, y1) and P2(x2, y2), the line between P1 and
+ *        P2 can be defined as Ax + By + C = 0 where A = y2 - y1 B = x1 - x2 C =
+ *        x2*y1 - x1*y2
+ */
 extern TYPE FUNCTION(NAME, line)(const TYPE x, const TYPE y, DATA_TYPE *z);
 
 /** used to clear common-defined macro variables, except included only */

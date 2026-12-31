@@ -1,5 +1,10 @@
+#include <stdlib.h>
+
 #include "template_data.ct"
 
+/**
+ * @brief Validate the internal state of the value
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, check)(const TYPE cthis) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return CGRAPH_TEST(0 == (cthis & (~MASK)));
@@ -63,6 +68,9 @@ cgraph_size_t FUNCTION(NAME, hash)(const TYPE cthis) {
   return hash;
 }
 
+/**
+ * @brief Print the value to a file stream
+ */
 cgraph_size_t FUNCTION(NAME, fprint)(FILE *fp, const TYPE cthis) {
   return cgraph_file_fprintf(fp, OUT_FMT,
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC) || defined(TYPE_INT128)
@@ -73,6 +81,9 @@ cgraph_size_t FUNCTION(NAME, fprint)(FILE *fp, const TYPE cthis) {
   );
 }
 
+/**
+ * @brief Format the value into a character buffer
+ */
 cgraph_size_t FUNCTION(NAME, snprint)(cgraph_char_t *cbuf,
                                       const cgraph_size_t size,
                                       const TYPE cthis) {
@@ -86,16 +97,31 @@ cgraph_size_t FUNCTION(NAME, snprint)(cgraph_char_t *cbuf,
   );
 }
 
+/**
+ * @brief Return the sign bit information
+ */
 __INLINE__ cgraph_int_t FUNCTION(NAME, signbit)(const TYPE x) {
   return CGRAPH_BFLAG(x, BITS);
 }
 
+/**
+ * @brief Return the zero value
+ */
 __INLINE__ TYPE FUNCTION(NAME, zero)(void) { return ZERO; }
 
+/**
+ * @brief Return the one value
+ */
 __INLINE__ TYPE FUNCTION(NAME, one)(void) { return ONE; }
 
+/**
+ * @brief Return a value filled with ones
+ */
 __INLINE__ TYPE FUNCTION(NAME, ones)(void) { return ONES; }
 
+/**
+ * @brief Generate a random value
+ */
 TYPE FUNCTION(NAME, rand)(void) {
 #if defined(TYPE_INT128)
   /* fill every byte with random bits: correct for both a real 128-bit type
@@ -116,28 +142,61 @@ TYPE FUNCTION(NAME, rand)(void) {
 #endif
 }
 
+/**
+ * @brief Generate an unsigned random value
+ */
 UTYPE FUNCTION(NAME, urand)(void) { return (UTYPE)FUNCTION(NAME, rand)(); }
 
+/**
+ * @brief Return the multiplicative inverse
+ */
 __INLINE__ TYPE FUNCTION(NAME, inv)(const TYPE x) {
   return (ONE == x) ? ONE : ZERO;
 }
 
+/**
+ * @brief Return the multiplicative identity value
+ */
 __INLINE__ TYPE FUNCTION(NAME, unit)(void) { return ONE; }
 
+/**
+ * @brief Return the reciprocal unit value
+ */
 __INLINE__ TYPE FUNCTION(NAME, unit_inv)(void) { return ONE; }
 
+/**
+ * @brief Return the minimum representable value
+ */
 __INLINE__ TYPE FUNCTION(NAME, min)(void) { return MIN; }
 
+/**
+ * @brief Return the maximum representable value
+ */
 __INLINE__ TYPE FUNCTION(NAME, max)(void) { return MAX; }
 
+/**
+ * @brief Return a NaN value
+ */
 __INLINE__ TYPE FUNCTION(NAME, nan)(void) { return NAN; }
 
+/**
+ * @brief Return an infinite value
+ */
 __INLINE__ TYPE FUNCTION(NAME, inf)(void) { return MAX; }
 
+/**
+ * @brief Return positive infinity
+ */
 __INLINE__ TYPE FUNCTION(NAME, pinf)(void) { return MAX; }
 
+/**
+ * @brief Return negative infinity
+ */
 __INLINE__ TYPE FUNCTION(NAME, ninf)(void) { return MIN; }
 
+/**
+ * @brief Initialize an array from variadic arguments
+ */
 TYPE *FUNCTION(NAME, initargs)(TYPE *cthis, const cgraph_size_t size,
                                const TYPE first, ...) {
   cgraph_size_t i = 1;
@@ -155,6 +214,9 @@ TYPE *FUNCTION(NAME, initargs)(TYPE *cthis, const cgraph_size_t size,
   return cthis;
 }
 
+/**
+ * @brief Compute the greatest common divisor
+ */
 TYPE FUNCTION(NAME, gcd)(const TYPE x, const TYPE y) {
   UTYPE _x = CGRAPH_ABS(x), _y = CGRAPH_ABS(y);
   if (1 >= _x) {
@@ -187,6 +249,9 @@ TYPE FUNCTION(NAME, gcd)(const TYPE x, const TYPE y) {
   return (TYPE)_x;
 }
 
+/**
+ * @brief Compute the least common multiple
+ */
 TYPE FUNCTION(NAME, lcm)(const TYPE x, const TYPE y) {
   TYPE gcd = FUNCTION(NAME, gcd)(x, y);
   return ((0 == gcd) ? 0 : ((1 == gcd) ? (x * y) : (x / gcd * y)));
@@ -194,6 +259,9 @@ TYPE FUNCTION(NAME, lcm)(const TYPE x, const TYPE y) {
 
 #define IN_BRANGE(x) ((BITS > (x)) && (0 <= (x)))
 
+/**
+ * @brief Compute a power-of-two modulus
+ */
 __INLINE__ TYPE FUNCTION(NAME, mod2)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return (CGRAPH_FALSE != y) ? x : CGRAPH_FALSE;
@@ -209,18 +277,33 @@ __INLINE__ TYPE FUNCTION(NAME, mod2)(const TYPE x, const TYPE y) {
 #endif
 }
 
+/**
+ * @brief Round up to the nearest integer
+ */
 __INLINE__ TYPE FUNCTION(NAME, ceil)(const TYPE x) { return x; }
 
+/**
+ * @brief Round down to the nearest integer
+ */
 __INLINE__ TYPE FUNCTION(NAME, floor)(const TYPE x) { return x; }
 
+/**
+ * @brief Compute ceiling division
+ */
 __INLINE__ TYPE FUNCTION(NAME, ceil2x)(const TYPE x, const TYPE y) {
   return (x + y - 1) / y;
 }
 
+/**
+ * @brief Compute floor division
+ */
 __INLINE__ TYPE FUNCTION(NAME, floor2x)(const TYPE x, const TYPE y) {
   return x / y;
 }
 
+/**
+ * @brief Swap two bits
+ */
 __INLINE__ TYPE FUNCTION(NAME, bitswap)(const TYPE x, const cgraph_size_t bit0,
                                         const cgraph_size_t bit1) {
   return ((bit0 != bit1) && IN_BRANGE(bit0) && IN_BRANGE(bit1))
@@ -229,32 +312,53 @@ __INLINE__ TYPE FUNCTION(NAME, bitswap)(const TYPE x, const cgraph_size_t bit0,
              : x;
 }
 
+/**
+ * @brief Round a bit count up to a storage boundary
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, bitceil)(const cgraph_size_t bits) {
   return (0 < bits) ? ((bits + BITS - 1) & (~(BITS - 1))) : SIZE_C(0);
 }
 
+/**
+ * @brief Round an unsigned bit count up to a storage boundary
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, ubitceil)(const cgraph_size_t bits) {
   return (bits + BITS - 1) & (~(BITS - 1));
 }
 
+/**
+ * @brief Convert a bit count to whole storage units
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, bitfloor)(const cgraph_size_t bits) {
   return (0 < bits) ? (bits >> L2BITS) : SIZE_C(0);
 }
 
+/**
+ * @brief Convert an unsigned bit count to whole storage units
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, ubitfloor)(const cgraph_size_t bits) {
   return bits >> L2BITS;
 }
 
+/**
+ * @brief Compute the bit position within a storage unit
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, bitmod)(const cgraph_size_t bits) {
   return bits & (BITS - 1);
 }
 
+/**
+ * @brief Compute the unsigned bit position within a storage unit
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, ubitmod)(const cgraph_size_t bits) {
   return bits & (BITS - 1);
 }
 
 #undef IN_BRANGE
 
+/**
+ * @brief Check whether a value lies within the given range
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, inrange)(const TYPE start,
                                                  const TYPE end,
                                                  const TYPE num) {
@@ -262,6 +366,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, inrange)(const TYPE start,
                        : CGRAPH_TEST((UTYPE)(num - end) < (start - end));
 }
 
+/**
+ * @brief Convert in to ranges
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME,
                                   in2ranges)(const TYPE start0, const TYPE end0,
                                              const TYPE start1, const TYPE end1,
@@ -270,6 +377,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME,
          FUNCTION(NAME, inrange)(start1, end1, num);
 }
 
+/**
+ * @brief Check whether a value lies within any of three ranges
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME,
                                   in3ranges)(const TYPE start0, const TYPE end0,
                                              const TYPE start1, const TYPE end1,
@@ -280,6 +390,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME,
          FUNCTION(NAME, inrange)(start2, end2, num);
 }
 
+/**
+ * @brief Count leading zero bits
+ */
 cgraph_size_t FUNCTION(NAME, startswith0)(const TYPE x) {
   cgraph_size_t cnt = 0;
   UTYPE mask = MSB;
@@ -289,6 +402,9 @@ cgraph_size_t FUNCTION(NAME, startswith0)(const TYPE x) {
   return cnt;
 }
 
+/**
+ * @brief Count leading one bits
+ */
 cgraph_size_t FUNCTION(NAME, startswith1)(const TYPE x) {
   cgraph_size_t cnt = 0;
   UTYPE mask = MSB;
@@ -298,6 +414,9 @@ cgraph_size_t FUNCTION(NAME, startswith1)(const TYPE x) {
   return cnt;
 }
 
+/**
+ * @brief Count trailing zero bits
+ */
 cgraph_size_t FUNCTION(NAME, endswith0)(const TYPE x) {
   cgraph_size_t cnt = 0;
   UTYPE mask = LSB;
@@ -307,6 +426,9 @@ cgraph_size_t FUNCTION(NAME, endswith0)(const TYPE x) {
   return cnt;
 }
 
+/**
+ * @brief Count trailing one bits
+ */
 cgraph_size_t FUNCTION(NAME, endswith1)(const TYPE x) {
   cgraph_size_t cnt = 0;
   UTYPE mask = LSB;
@@ -316,6 +438,9 @@ cgraph_size_t FUNCTION(NAME, endswith1)(const TYPE x) {
   return cnt;
 }
 
+/**
+ * @brief Return the longest run of zero bits
+ */
 cgraph_size_t FUNCTION(NAME, max0)(const TYPE x) {
   cgraph_size_t cnt = 0, len = 0;
   UTYPE mask = LSB;
@@ -332,6 +457,9 @@ cgraph_size_t FUNCTION(NAME, max0)(const TYPE x) {
   return len;
 }
 
+/**
+ * @brief Return the longest run of one bits
+ */
 cgraph_size_t FUNCTION(NAME, max1)(const TYPE x) {
   cgraph_size_t cnt = 0, len = 0;
   UTYPE mask = LSB;
@@ -348,6 +476,9 @@ cgraph_size_t FUNCTION(NAME, max1)(const TYPE x) {
   return len;
 }
 
+/**
+ * @brief Return the shortest run of zero bits
+ */
 cgraph_size_t FUNCTION(NAME, min0)(const TYPE x) {
   cgraph_size_t cnt = 0, len = BITS;
   UTYPE mask = LSB;
@@ -364,6 +495,9 @@ cgraph_size_t FUNCTION(NAME, min0)(const TYPE x) {
   return len;
 }
 
+/**
+ * @brief Return the shortest run of one bits
+ */
 cgraph_size_t FUNCTION(NAME, min1)(const TYPE x) {
   cgraph_size_t cnt = 0, len = BITS;
   UTYPE mask = LSB;
@@ -380,6 +514,9 @@ cgraph_size_t FUNCTION(NAME, min1)(const TYPE x) {
   return len;
 }
 
+/**
+ * @brief Return the significant bit length
+ */
 cgraph_size_t FUNCTION(NAME, abitlen)(const UTYPE data) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return 1;
@@ -395,16 +532,25 @@ cgraph_size_t FUNCTION(NAME, abitlen)(const UTYPE data) {
 #endif
 }
 
+/**
+ * @brief Shift the value left by the given count
+ */
 __INLINE__ TYPE FUNCTION(NAME, shl)(const TYPE x, const cgraph_size_t len) {
   const UTYPE ux = ABS(x), sign = (0 <= x) ? ZERO : MSB;
 
   return ((0 <= len) ? (ux << len) : (ux >> (-len))) | sign;
 }
 
+/**
+ * @brief Shift the value right by the given count
+ */
 __INLINE__ TYPE FUNCTION(NAME, shr)(const TYPE x, const cgraph_size_t len) {
   return FUNCTION(NAME, shl)(x, -len);
 }
 
+/**
+ * @brief Rotate the value left by the given count
+ */
 __INLINE__ TYPE FUNCTION(NAME, rol)(const TYPE x, const cgraph_size_t len) {
   const UTYPE ux = ABS(x), sign = (0 <= x) ? ZERO : MSB, len_mod = len % BITS;
 
@@ -413,54 +559,90 @@ __INLINE__ TYPE FUNCTION(NAME, rol)(const TYPE x, const cgraph_size_t len) {
          sign;
 }
 
+/**
+ * @brief Rotate the value right by the given count
+ */
 __INLINE__ TYPE FUNCTION(NAME, ror)(const TYPE x, const cgraph_size_t len) {
   return FUNCTION(NAME, rol)(x, -len);
 }
 
+/**
+ * @brief Compute the bitwise AND
+ */
 __INLINE__ UTYPE FUNCTION(NAME, and)(const UTYPE x, const UTYPE y) {
   return AND(x, y);
 }
 
+/**
+ * @brief Compute the bitwise OR
+ */
 __INLINE__ UTYPE FUNCTION(NAME, or)(const UTYPE x, const UTYPE y) {
   return OR(x, y);
 }
 
+/**
+ * @brief Compute the bitwise NOT
+ */
 __INLINE__ UTYPE FUNCTION(NAME, not )(const UTYPE x) { return NOT(x); }
 
+/**
+ * @brief Compute the bitwise XOR
+ */
 __INLINE__ UTYPE FUNCTION(NAME, xor)(const UTYPE x, const UTYPE y) {
   return XOR(x, y);
 }
 
+/**
+ * @brief Compute the bitwise XNOR
+ */
 __INLINE__ UTYPE FUNCTION(NAME, xnor)(const UTYPE x, const UTYPE y) {
   return XNOR(x, y);
 }
 
+/**
+ * @brief Rotate the unsigned value left
+ */
 __INLINE__ UTYPE FUNCTION(NAME, rotl)(const UTYPE x, const cgraph_size_t bits) {
   return CGRAPH_ROTL(x, BITS, bits);
 }
 
+/**
+ * @brief Rotate the unsigned value right
+ */
 __INLINE__ UTYPE FUNCTION(NAME, rotr)(const UTYPE x, const cgraph_size_t bits) {
   return CGRAPH_ROTR(x, BITS, bits);
 }
 
+/**
+ * @brief Read one bit
+ */
 __INLINE__ UTYPE FUNCTION(NAME, bit)(const UTYPE x,
                                      const cgraph_size_t position) {
   cgraph_size_t _position = CGRAPH_POS(position, BITS);
   return (BITS < _position) ? CGRAPH_BIT(x, _position) : 0;
 }
 
+/**
+ * @brief Set one bit
+ */
 __INLINE__ UTYPE FUNCTION(NAME, set)(const UTYPE x,
                                      const cgraph_size_t position) {
   cgraph_size_t _position = CGRAPH_POS(position, BITS);
   return (BITS < _position) ? CGRAPH_BSET(x, _position) : x;
 }
 
+/**
+ * @brief Clear one bit
+ */
 __INLINE__ UTYPE FUNCTION(NAME, clr)(const UTYPE x,
                                      const cgraph_size_t position) {
   cgraph_size_t _position = CGRAPH_POS(position, BITS);
   return (BITS < _position) ? CGRAPH_BCLR(x, _position) : x;
 }
 
+/**
+ * @brief Extract an inclusive bit range
+ */
 __INLINE__ UTYPE FUNCTION(NAME, bits)(const UTYPE x, const cgraph_size_t from,
                                       const cgraph_size_t to) {
   cgraph_size_t _from = CGRAPH_POS(from, BITS), _to = CGRAPH_POS(to, BITS);
@@ -469,6 +651,9 @@ __INLINE__ UTYPE FUNCTION(NAME, bits)(const UTYPE x, const cgraph_size_t from,
                                          : ((x >> from) & ONE)));
 }
 
+/**
+ * @brief Set an inclusive bit range
+ */
 __INLINE__ UTYPE FUNCTION(NAME, sets)(const UTYPE x, const cgraph_size_t from,
                                       const cgraph_size_t to) {
   cgraph_size_t _from = CGRAPH_POS(from, BITS), _to = CGRAPH_POS(to, BITS);
@@ -477,6 +662,9 @@ __INLINE__ UTYPE FUNCTION(NAME, sets)(const UTYPE x, const cgraph_size_t from,
                                         : (x | (ONE << from)));
 }
 
+/**
+ * @brief Clear an inclusive bit range
+ */
 __INLINE__ UTYPE FUNCTION(NAME, clrs)(const UTYPE x, const cgraph_size_t from,
                                       const cgraph_size_t to) {
   cgraph_size_t _from = CGRAPH_POS(from, BITS), _to = CGRAPH_POS(to, BITS);
@@ -488,6 +676,9 @@ __INLINE__ UTYPE FUNCTION(NAME, clrs)(const UTYPE x, const cgraph_size_t from,
 #define RANGE_ROTR(x, mask, bits)                                              \
   (((x) & (mask)) >> (bits)) | (((x) & ~(mask)) << (bits))
 
+/**
+ * @brief Reverse the order of all bits
+ */
 __INLINE__ UTYPE FUNCTION(NAME, swapbit1)(const UTYPE x) {
   UTYPE res = x;
 #if BITS >= 8
@@ -508,6 +699,9 @@ __INLINE__ UTYPE FUNCTION(NAME, swapbit1)(const UTYPE x) {
   return res;
 }
 
+/**
+ * @brief Reverse the order of bytes
+ */
 __INLINE__ UTYPE FUNCTION(NAME, swapbit8)(const UTYPE x) {
   UTYPE res = x;
 #if BITS >= 16
@@ -523,6 +717,9 @@ __INLINE__ UTYPE FUNCTION(NAME, swapbit8)(const UTYPE x) {
   return res;
 }
 
+/**
+ * @brief Reverse the order of 16-bit units
+ */
 __INLINE__ UTYPE FUNCTION(NAME, swapbit16)(const UTYPE x) {
   UTYPE res = x;
 #if BITS >= 32
@@ -535,6 +732,9 @@ __INLINE__ UTYPE FUNCTION(NAME, swapbit16)(const UTYPE x) {
   return res;
 }
 
+/**
+ * @brief Reverse the order of 32-bit units
+ */
 __INLINE__ UTYPE FUNCTION(NAME, swapbit32)(const UTYPE x) {
   UTYPE res = x;
 #if BITS >= 64
@@ -546,6 +746,9 @@ __INLINE__ UTYPE FUNCTION(NAME, swapbit32)(const UTYPE x) {
 
 #undef RANGE_ROTR
 
+/**
+ * @brief Check whether the value is zero
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, iszero)(const TYPE x) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return CGRAPH_TEST((CGRAPH_FALSE == x));
@@ -554,6 +757,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, iszero)(const TYPE x) {
 #endif
 }
 
+/**
+ * @brief Check whether the value is one
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, isone)(const TYPE x) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return CGRAPH_TEST((CGRAPH_TRUE == x));
@@ -562,46 +768,79 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, isone)(const TYPE x) {
 #endif
 }
 
+/**
+ * @brief Check whether the value is odd
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, isodd)(const TYPE x) {
   return CGRAPH_TEST(x & LSB);
 }
 
+/**
+ * @brief Check whether the value is even
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, iseven)(const TYPE x) {
   return CGRAPH_TEST((~x) & LSB);
 }
 
+/**
+ * @brief Check whether the value is a power of two
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ispow2)(const TYPE x) {
   return CGRAPH_TEST(!(x & (x - 1)));
 }
 
+/**
+ * @brief Check whether the value is positive
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ispos)(const TYPE x) {
   return CGRAPH_TEST((~x) & MSB);
 }
 
+/**
+ * @brief Check whether the value is negative
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, isneg)(const TYPE x) {
   return CGRAPH_TEST(x & MSB);
 }
 
+/**
+ * @brief Check whether the value is the minimum value
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismin)(const TYPE x) {
   return CGRAPH_TEST((MIN == x));
 }
 
+/**
+ * @brief Check whether the value is the maximum value
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismax)(const TYPE x) {
   return CGRAPH_TEST((MAX == x));
 }
 
+/**
+ * @brief Check whether the value is infinite
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, isinf)(const TYPE x) {
   return CGRAPH_FALSE;
 }
 
+/**
+ * @brief Check whether the value is positive infinity
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ispinf)(const TYPE x) {
   return CGRAPH_FALSE;
 }
 
+/**
+ * @brief Check whether the value is negative infinity
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, isninf)(const TYPE x) {
   return CGRAPH_FALSE;
 }
 
+/**
+ * @brief Check whether the value is NaN or invalid
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, isx)(const TYPE x) {
 #if defined(TYPE_LOGIC)
   return CGRAPH_TEST((CGRAPH_LX == x));
@@ -610,6 +849,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, isx)(const TYPE x) {
 #endif
 }
 
+/**
+ * @brief Check whether the value is infinite
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, isz)(const TYPE x) {
 #if defined(TYPE_LOGIC)
   return CGRAPH_TEST((CGRAPH_LZ == x));
@@ -618,6 +860,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, isz)(const TYPE x) {
 #endif
 }
 
+/**
+ * @brief Check whether the value is NaN
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, isnan)(const TYPE x) {
 #if defined(TYPE_LOGIC)
   return CGRAPH_TEST(DATA_ISNAN(x));
@@ -626,38 +871,65 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, isnan)(const TYPE x) {
 #endif
 }
 
+/**
+ * @brief Compare two values for equality
+ */
 cgraph_bool_t FUNCTION(NAME, eq)(const TYPE x, const TYPE y) {
   return EQ(x, y);
 }
 
+/**
+ * @brief Check whether the first value is greater than the second
+ */
 cgraph_bool_t FUNCTION(NAME, gt)(const TYPE x, const TYPE y) {
   return GT(x, y);
 }
 
+/**
+ * @brief Add two values
+ */
 __INLINE__ TYPE FUNCTION(NAME, add)(const TYPE x, const TYPE y) {
   return ADD(x, y);
 }
 
+/**
+ * @brief Subtract one value from another
+ */
 __INLINE__ TYPE FUNCTION(NAME, sub)(const TYPE x, const TYPE y) {
   return SUB(x, y);
 }
 
+/**
+ * @brief Multiply two values
+ */
 __INLINE__ TYPE FUNCTION(NAME, mul)(const TYPE x, const TYPE y) {
   return MUL(x, y);
 }
 
+/**
+ * @brief Divide one value by another
+ */
 __INLINE__ TYPE FUNCTION(NAME, div)(const TYPE x, const TYPE y) {
   return DIV(x, y);
 }
 
+/**
+ * @brief Raise a value to the given power
+ */
 __INLINE__ TYPE FUNCTION(NAME, pow)(const TYPE x, const TYPE y) {
   return POW(x, y);
 }
 
+/**
+ * @brief Compute the remainder of a division
+ */
 __INLINE__ TYPE FUNCTION(NAME, mod)(const TYPE x, const TYPE y) {
   return MOD(x, y);
 }
 
+/**
+ * @brief Compute the arithmetic mean of two values
+ */
 __INLINE__ TYPE FUNCTION(NAME, mean)(const TYPE x, const TYPE y) {
   return (x + y) / 2;
 }
@@ -667,14 +939,23 @@ __INLINE__ TYPE FUNCTION(NAME, hmean)(const TYPE x, const TYPE y) {
   return (x * y) / (x + y);
 }
 
+/**
+ * @brief Check for addition overflow
+ */
 cgraph_bool_t FUNCTION(NAME, addovfl)(const TYPE x, const TYPE y) {
   return (ZERO < x) ? (y > (MAX - x)) : CGRAPH_FALSE;
 }
 
+/**
+ * @brief Check for subtraction overflow
+ */
 cgraph_bool_t FUNCTION(NAME, subovfl)(const TYPE x, const TYPE y) {
   return (ZERO > x) ? (y > (MAX + x)) : CGRAPH_FALSE;
 }
 
+/**
+ * @brief Check for multiplication overflow
+ */
 cgraph_bool_t FUNCTION(NAME, mulovfl)(const TYPE x, const TYPE y) {
   if ((ZERO == x) || (ZERO == y)) {
     return CGRAPH_FALSE;
@@ -683,14 +964,23 @@ cgraph_bool_t FUNCTION(NAME, mulovfl)(const TYPE x, const TYPE y) {
          (y > (MAX / x));
 }
 
+/**
+ * @brief Check for addition underflow
+ */
 cgraph_bool_t FUNCTION(NAME, addudf)(const TYPE x, const TYPE y) {
   return (ZERO > x) ? (y < (MIN - x)) : CGRAPH_FALSE;
 }
 
+/**
+ * @brief Check for subtraction underflow
+ */
 cgraph_bool_t FUNCTION(NAME, subudf)(const TYPE x, const TYPE y) {
   return (ZERO < x) ? (y < (MIN + x)) : CGRAPH_FALSE;
 }
 
+/**
+ * @brief Check for multiplication underflow
+ */
 cgraph_bool_t FUNCTION(NAME, muludf)(const TYPE x, const TYPE y) {
   if (ZERO == x) {
     return CGRAPH_FALSE;
@@ -698,6 +988,9 @@ cgraph_bool_t FUNCTION(NAME, muludf)(const TYPE x, const TYPE y) {
   return (y < (MIN / x));
 }
 
+/**
+ * @brief Count set bits
+ */
 cgraph_size_t FUNCTION(NAME, cntones)(const UTYPE x) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return CGRAPH_TEST(x);
@@ -712,6 +1005,9 @@ cgraph_size_t FUNCTION(NAME, cntones)(const UTYPE x) {
 #endif
 }
 
+/**
+ * @brief Count clear bits
+ */
 cgraph_size_t FUNCTION(NAME, cntzeros)(const UTYPE x) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return CGRAPH_NTEST(x);
@@ -730,6 +1026,9 @@ cgraph_size_t FUNCTION(NAME, cntzeros)(const UTYPE x) {
 #endif
 }
 
+/**
+ * @brief Compute a linear-feedback shift register step
+ */
 UTYPE FUNCTION(NAME, lsfr)(const UTYPE data, const UTYPE poly) {
   cgraph_size_t i;
   UTYPE msb = (data >> (BITS - 1)) ^ 1, bit, result = 0;
@@ -747,6 +1046,9 @@ UTYPE FUNCTION(NAME, lsfr)(const UTYPE data, const UTYPE poly) {
   return result;
 }
 
+/**
+ * @brief Compute a cyclic redundancy check value
+ */
 UTYPE FUNCTION(NAME, crc)(const UTYPE init, const UTYPE data,
                           const UTYPE poly) {
   UTYPE res = init, temp = (data & res);
@@ -759,3 +1061,364 @@ UTYPE FUNCTION(NAME, crc)(const UTYPE init, const UTYPE data,
 }
 
 #include "template_int_soft.ct"
+
+/** supplementary scalar APIs declared by cgraph_template_data.ht */
+__INLINE__ TYPE FUNCTION(NAME, abs)(const TYPE x) { return ABS(x); }
+
+/**
+ * @brief Return the additive inverse or opposite value
+ */
+__INLINE__ TYPE FUNCTION(NAME, opp)(const TYPE x) {
+#if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
+  return NOT(x);
+#else
+  return (TYPE)(-x);
+#endif
+}
+
+/**
+ * @brief Reverse the value or its component order
+ */
+__INLINE__ TYPE FUNCTION(NAME, rev)(const TYPE x) { return x; }
+
+/**
+ * @brief Transpose or swap components of the value
+ */
+__INLINE__ TYPE FUNCTION(NAME, trans)(const TYPE x) { return x; }
+
+/**
+ * @brief Truncate to the integer part
+ */
+__INLINE__ TYPE FUNCTION(NAME, int)(const TYPE x) { return x; }
+
+/**
+ * @brief Normalize the representation of the value
+ */
+TYPE FUNCTION(NAME, fmt)(const TYPE x) {
+#if defined(TYPE_BOOL)
+  return DATA_ISBOOL(x) ? x : CGRAPH_FALSE;
+#elif defined(TYPE_LOGIC)
+  return DATA_ISLOGIC(x) ? x : CGRAPH_LX;
+#else
+  return x;
+#endif
+}
+
+/**
+ * @brief Return a comparison length of 1 when the limit is positive, otherwise 0
+ */
+__INLINE__ cgraph_size_t FUNCTION(NAME, cmplen)(const TYPE cthis,
+                                                const cgraph_size_t len) {
+  (void)cthis;
+
+  return (0 < len) ? 1 : 0;
+}
+
+/**
+ * @brief Return the number of storage units for a bit count
+ */
+__INLINE__ cgraph_size_t FUNCTION(NAME, bitlen)(const cgraph_size_t bits) {
+  return (0 < bits) ? ((bits + BITS - 1) >> L2BITS) : 0;
+}
+
+/**
+ * @brief Compute the absolute difference of two values
+ */
+__INLINE__ TYPE FUNCTION(NAME, abssub)(const TYPE x, const TYPE y) {
+  return FUNCTION(NAME, abs)(FUNCTION(NAME, sub)(x, y));
+}
+
+/**
+ * @brief Square a value
+ */
+__INLINE__ TYPE FUNCTION(NAME, pow2)(const TYPE x) {
+  return FUNCTION(NAME, mul)(x, x);
+}
+
+/**
+ * @brief Cube a value
+ */
+__INLINE__ TYPE FUNCTION(NAME, pow3)(const TYPE x) {
+  return FUNCTION(NAME, mul)(FUNCTION(NAME, mul)(x, x), x);
+}
+
+/**
+ * @brief Compute the square root
+ */
+__INLINE__ TYPE FUNCTION(NAME, sqrt)(const TYPE x) {
+  return FUNCTION(NAME, sqrt_s)(x);
+}
+
+/**
+ * @brief Compute the cube root
+ */
+__INLINE__ TYPE FUNCTION(NAME, cube)(const TYPE x) {
+  return FUNCTION(NAME, cube_s)(x);
+}
+
+/**
+ * @brief Compute the inverse square root
+ */
+__INLINE__ TYPE FUNCTION(NAME, sqrt_inv)(const TYPE x) {
+  return FUNCTION(NAME, sqrt_inv_s)(x);
+}
+
+/**
+ * @brief Divide two values using integer division
+ */
+__INLINE__ TYPE FUNCTION(NAME, idiv)(const TYPE x, const TYPE y) {
+  return FUNCTION(NAME, div)(x, y);
+}
+
+/**
+ * @brief Multiply values component-wise
+ */
+__INLINE__ TYPE FUNCTION(NAME, dmul)(const TYPE x, const TYPE y) {
+  return FUNCTION(NAME, mul)(x, y);
+}
+
+/**
+ * @brief Divide values component-wise
+ */
+__INLINE__ TYPE FUNCTION(NAME, ddiv)(const TYPE x, const TYPE y) {
+  return FUNCTION(NAME, div)(x, y);
+}
+
+/**
+ * @brief Raise values component-wise to a power
+ */
+__INLINE__ TYPE FUNCTION(NAME, dpow)(const TYPE x, const TYPE y) {
+  return FUNCTION(NAME, pow)(x, y);
+}
+
+/**
+ * @brief Normalize a value to unit magnitude
+ */
+__INLINE__ TYPE FUNCTION(NAME, std)(const TYPE x) {
+#if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
+  return x;
+#else
+  TYPE a = FUNCTION(NAME, abs)(x);
+  return (ZERO == a) ? ZERO : FUNCTION(NAME, div)(x, a);
+#endif
+}
+
+#if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
+/**
+ * @brief Compute the variance-like difference of two values
+ */
+__INLINE__ TYPE FUNCTION(NAME, varsub)(const TYPE x, const TYPE y) {
+  (void)x;
+  (void)y;
+
+  return ZERO;
+}
+
+/**
+ * @brief Compute the standard-deviation-like difference of two values
+ */
+__INLINE__ TYPE FUNCTION(NAME, stdsub)(const TYPE x, const TYPE y) {
+  (void)x;
+  (void)y;
+
+  return ZERO;
+}
+#else
+/**
+ * @brief Compute the variance-like difference of two values
+ */
+__INLINE__ TYPE FUNCTION(NAME, varsub)(const TYPE x, const TYPE y) {
+  TYPE m = FUNCTION(NAME, mean)(x, y);
+  TYPE dx = FUNCTION(NAME, sub)(x, m);
+  TYPE dy = FUNCTION(NAME, sub)(y, m);
+  TYPE sum = FUNCTION(NAME, add)(FUNCTION(NAME, mul)(dx, dx),
+                                 FUNCTION(NAME, mul)(dy, dy));
+
+  return FUNCTION(NAME, div)(sum, (TYPE)2);
+}
+
+/**
+ * @brief Compute the standard-deviation-like difference of two values
+ */
+__INLINE__ TYPE FUNCTION(NAME, stdsub)(const TYPE x, const TYPE y) {
+  return FUNCTION(NAME, sqrt)(FUNCTION(NAME, varsub)(x, y));
+}
+#endif
+
+/**
+ * @brief Compute the sine
+ */
+__INLINE__ TYPE FUNCTION(NAME, sin)(const TYPE x) {
+  return (TYPE)sin((double)x);
+}
+
+/**
+ * @brief Compute the cosine
+ */
+__INLINE__ TYPE FUNCTION(NAME, cos)(const TYPE x) {
+  return (TYPE)cos((double)x);
+}
+
+/**
+ * @brief Compute the tangent
+ */
+__INLINE__ TYPE FUNCTION(NAME, tan)(const TYPE x) {
+  return (TYPE)tan((double)x);
+}
+
+/**
+ * @brief Compute the arcsine
+ */
+__INLINE__ TYPE FUNCTION(NAME, asin)(const TYPE x) {
+  return (TYPE)asin((double)x);
+}
+
+/**
+ * @brief Compute the arccosine
+ */
+__INLINE__ TYPE FUNCTION(NAME, acos)(const TYPE x) {
+  return (TYPE)acos((double)x);
+}
+
+/**
+ * @brief Compute the arctangent
+ */
+__INLINE__ TYPE FUNCTION(NAME, atan)(const TYPE x) {
+  return (TYPE)atan((double)x);
+}
+
+/**
+ * @brief Compute the hyperbolic sine
+ */
+__INLINE__ TYPE FUNCTION(NAME, sinh)(const TYPE x) {
+  return (TYPE)sinh((double)x);
+}
+
+/**
+ * @brief Compute the hyperbolic cosine
+ */
+__INLINE__ TYPE FUNCTION(NAME, cosh)(const TYPE x) {
+  return (TYPE)cosh((double)x);
+}
+
+/**
+ * @brief Compute the hyperbolic tangent
+ */
+__INLINE__ TYPE FUNCTION(NAME, tanh)(const TYPE x) {
+  return (TYPE)tanh((double)x);
+}
+
+/**
+ * @brief Compute the natural logarithm
+ */
+__INLINE__ TYPE FUNCTION(NAME, log)(const TYPE x) {
+  return (TYPE)log((double)x);
+}
+
+/**
+ * @brief Compute the base-2 logarithm
+ */
+__INLINE__ TYPE FUNCTION(NAME, log2)(const TYPE x) {
+  return (TYPE)(log((double)x) / log(2.0));
+}
+
+/**
+ * @brief Compute the base-10 logarithm
+ */
+__INLINE__ TYPE FUNCTION(NAME, log10)(const TYPE x) {
+  return (TYPE)log10((double)x);
+}
+
+/**
+ * @brief Compute the exponential
+ */
+__INLINE__ TYPE FUNCTION(NAME, exp)(const TYPE x) {
+  return (TYPE)exp((double)x);
+}
+
+/**
+ * @brief Initialize a value from a float32 value
+ */
+__INLINE__ TYPE FUNCTION(NAME, initf32)(const cgraph_float32_t x) {
+  return (TYPE)x;
+}
+
+/**
+ * @brief Initialize a value from a float64 value
+ */
+__INLINE__ TYPE FUNCTION(NAME, initf64)(const cgraph_float64_t x) {
+  return (TYPE)x;
+}
+
+/**
+ * @brief Convert the value to float32
+ */
+__INLINE__ cgraph_float32_t FUNCTION(NAME, tof32)(const TYPE x) {
+  return (cgraph_float32_t)x;
+}
+
+/**
+ * @brief Convert the value to float64
+ */
+__INLINE__ cgraph_float64_t FUNCTION(NAME, tof64)(const TYPE x) {
+  return (cgraph_float64_t)x;
+}
+
+/** declared with the historical spelling in cgraph_template_int.ht */
+cgraph_bool_t FUNCTION(NAME, addovlf)(const TYPE x, const TYPE y) {
+  return FUNCTION(NAME, addovfl)(x, y);
+}
+
+/**
+ * @brief Check for subtraction overflow
+ */
+cgraph_bool_t FUNCTION(NAME, subovlf)(const TYPE x, const TYPE y) {
+  return FUNCTION(NAME, subovfl)(x, y);
+}
+
+/**
+ * @brief Check for multiplication overflow
+ */
+cgraph_bool_t FUNCTION(NAME, mulovlf)(const TYPE x, const TYPE y) {
+  return FUNCTION(NAME, mulovfl)(x, y);
+}
+
+#if !defined(TYPE_BOOL) && !defined(TYPE_LOGIC) && !defined(TYPE_INT128)
+/**
+ * @brief Encode the value as a string
+ */
+cgraph_char_t *FUNCTION(NAME, encode)(const TYPE cthis) {
+  static cgraph_char_t cbuf[64];
+  cgraph_file_snprintf(cbuf, sizeof(cbuf), OUT_FMT, cthis);
+
+  return cbuf;
+}
+
+/**
+ * @brief Decode a value from a string
+ */
+TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
+                            cgraph_bool_t *error) {
+  TYPE res = ZERO;
+  cgraph_bool_t _error = CGRAPH_TRUE;
+  cgraph_char_t *cbuf;
+  if ((NULL == cstr) || (0 >= len)) {
+    goto done;
+  }
+  cbuf = (cgraph_char_t *)cgraph_calloc(len + 1);
+  if (NULL == cbuf) {
+    goto done;
+  }
+  cgraph_memcpy(cbuf, cstr, len);
+  cbuf[len] = '\0';
+  res = (TYPE)strtol(cbuf, NULL, 10);
+  cgraph_free(cbuf);
+  _error = CGRAPH_FALSE;
+done:
+  if (NULL != error) {
+    *error = _error;
+  }
+
+  return res;
+}
+#endif

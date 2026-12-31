@@ -24,12 +24,18 @@ static const cgraph_char_t *__cgraph_error_strings__[CGRAPH_ERROR_SIZE] = {
     "OBJECT HANDLE EMPTY",
     "OBJECT HANDLE ERROR"};
 
+/**
+ * @brief Return the display name of an error reason
+ */
 const cgraph_char_t *cgraph_error_reason(const cgraph_error_t reason) {
   return (((0 <= reason) && (CGRAPH_ERROR_SIZE > reason))
               ? __cgraph_error_strings__[reason]
               : NULL);
 }
 
+/**
+ * @brief Print an error message to standard output
+ */
 cgraph_size_t cgraph_error_print(cgraph_error_t reason,
                                  const cgraph_size_t line, cgraph_char_t *file,
                                  const cgraph_char_t *function) {
@@ -58,6 +64,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Write the error reason table to a file stream as Markdown
+ */
 cgraph_size_t cgraph_error_details_md(FILE *fp) {
   cgraph_size_t len = 0;
   if (CGRAPH_ISNFILE(fp)) {
@@ -80,6 +89,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Write the error reason table to a file stream as CSV
+ */
 cgraph_size_t cgraph_error_details_csv(FILE *fp) {
   cgraph_size_t len = 0;
   if (CGRAPH_ISNFILE(fp)) {
@@ -113,6 +125,9 @@ static const cgraph_char_t *__cgraph_level_reasons__[CGRAPH_LEVEL_SIZE] = {
     "FATAL"   /** LEVEL 5 : FATAL */
 };
 
+/**
+ * @brief Return the display name of an error level
+ */
 const cgraph_char_t *cgraph_error_level(const cgraph_level_t level) {
   return (((CGRAPH_LEVEL_SIZE > level) && (0 <= level))
               ? __cgraph_level_reasons__[level]
@@ -121,6 +136,9 @@ const cgraph_char_t *cgraph_error_level(const cgraph_level_t level) {
 
 static cgraph_char_t __cgraph_time_cbuf__[CGRAPH_TIME_CBUF_SIZE];
 
+/**
+ * @brief Return the current time as a formatted string
+ */
 const cgraph_char_t *cgraph_error_time(void) {
   time_t local_time;
   time(&local_time);
@@ -131,6 +149,9 @@ const cgraph_char_t *cgraph_error_time(void) {
 
 static FILE *cgraph_error_ptr = NULL;
 
+/**
+ * @brief Set the file stream used for error logging
+ */
 cgraph_bool_t cgraph_error_init(FILE *fp) {
   cgraph_bool_t res = CGRAPH_FALSE;
   if (CGRAPH_ISNFILE(fp)) {
@@ -142,6 +163,9 @@ cgraph_bool_t cgraph_error_init(FILE *fp) {
   return res;
 }
 
+/**
+ * @brief Open a file and use it for error logging
+ */
 cgraph_bool_t cgraph_error_init_by_file(const cgraph_char_t *file) {
   cgraph_bool_t res = CGRAPH_FALSE;
   FILE *fp;
@@ -162,6 +186,9 @@ cgraph_bool_t cgraph_error_init_by_file(const cgraph_char_t *file) {
 
 static cgraph_char_t __cgraph_log_cbuf__[CGRAPH_LOG_CBUF_SIZE];
 
+/**
+ * @brief Format an error message and write it with a newline to standard output
+ */
 cgraph_size_t cgraph_error_printfln(const cgraph_char_t *file,
                                     const cgraph_char_t *function,
                                     const cgraph_size_t line,
@@ -204,6 +231,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Format an error message and write it with a newline to a file stream
+ */
 cgraph_size_t cgraph_error_fprintfln(FILE *fp, const cgraph_char_t *file,
                                      const cgraph_char_t *function,
                                      const cgraph_size_t line,
@@ -245,6 +275,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Format an error message into a buffer
+ */
 cgraph_size_t cgraph_error_snprintfln(cgraph_char_t *cbuf, cgraph_size_t size,
                                       const cgraph_char_t *file,
                                       const cgraph_char_t *function,
@@ -288,6 +321,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Format an error message into a buffer and write it to a file stream
+ */
 cgraph_size_t cgraph_error_fsnprintfln(FILE *fp, cgraph_char_t *cbuf,
                                        cgraph_size_t size,
                                        const cgraph_char_t *file,

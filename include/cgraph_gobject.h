@@ -30,6 +30,7 @@ except in <cgraph.h> and <cgraph_struct.h>
 
 #include "cgraph_config.h"
 
+/** @brief vtable lookup table for gobject types */
 extern cgraph_vtable_t *CGRAPH_OBJECTS_NAME(gobject)[];
 #define CGRAPH_GOBJECT(type, opt) ((CGRAPH_OBJECTS_NAME(gobject)[type])->opt)
 
@@ -66,11 +67,29 @@ typedef struct {
 /** template module */
 #include "cgraph_template_object.ht"
 
+/**
+ * @brief Check whether graph keys are integer identifiers
+ */
 extern cgraph_bool_t FUNCTION(NAME, keyisid)(const TYPE *cthis);
+/**
+ * @brief Check whether the graph is directed
+ */
 extern cgraph_bool_t FUNCTION(NAME, directed)(const TYPE *cthis);
+/**
+ * @brief Check whether the graph is weighted
+ */
 extern cgraph_bool_t FUNCTION(NAME, weighted)(const TYPE *cthis);
+/**
+ * @brief Check whether the graph allows multiple edges
+ */
 extern cgraph_bool_t FUNCTION(NAME, multiple)(const TYPE *cthis);
+/**
+ * @brief Check whether the graph is a hypergraph
+ */
 extern cgraph_bool_t FUNCTION(NAME, hyper)(const TYPE *cthis);
+/**
+ * @brief Check whether the graph is dynamic
+ */
 extern cgraph_bool_t FUNCTION(NAME, dynamic)(const TYPE *cthis);
 
 /** used to clear common-defined macro variables, except included only */

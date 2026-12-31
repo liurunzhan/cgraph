@@ -2,6 +2,9 @@
 
 cgraph_size_t FUNCTION(NAME, size_ijk)(const TYPE *cthis);
 
+/**
+ * @brief Create a matrix with the requested dimensions
+ */
 TYPE *FUNCTION(NAME, create)(const cgraph_type_t type,
                              const cgraph_size_t index_i,
                              const cgraph_size_t index_j,
@@ -17,6 +20,9 @@ TYPE *FUNCTION(NAME, create)(const cgraph_type_t type,
   return cthis;
 }
 
+/**
+ * @brief Change the element type of a matrix
+ */
 TYPE *FUNCTION(NAME, retype)(TYPE *cthis, const cgraph_type_t type) {
   cgraph_bool_t error = CGRAPH_FALSE;
 
@@ -24,6 +30,9 @@ TYPE *FUNCTION(NAME, retype)(TYPE *cthis, const cgraph_type_t type) {
                                  CGRAPH_SIZE(cthis), &error);
 }
 
+/**
+ * @brief Resize the object storage
+ */
 TYPE *FUNCTION(NAME, resize)(TYPE *cthis, const cgraph_type_t type,
                              const cgraph_size_t index_i,
                              const cgraph_size_t index_j,
@@ -41,34 +50,58 @@ TYPE *FUNCTION(NAME, resize)(TYPE *cthis, const cgraph_type_t type,
   return cthis;
 }
 
+/**
+ * @brief Return the first matrix index
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, index_i)(const TYPE *cthis) {
   return CGRAPH_MATRIX3D_INDEX_I(cthis);
 }
 
+/**
+ * @brief Return the second matrix index
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, index_j)(const TYPE *cthis) {
   return CGRAPH_MATRIX3D_INDEX_J(cthis);
 }
 
+/**
+ * @brief Return the third matrix index
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, index_k)(const TYPE *cthis) {
   return CGRAPH_MATRIX3D_INDEX_K(cthis);
 }
 
+/**
+ * @brief Return the product of the first two matrix indices
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, size_ij)(const TYPE *cthis) {
   return CGRAPH_MATRIX3D_SIZE_IJ(cthis);
 }
 
+/**
+ * @brief Return the product of the first and third matrix indices
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, size_ik)(const TYPE *cthis) {
   return CGRAPH_MATRIX3D_SIZE_IK(cthis);
 }
 
+/**
+ * @brief Return the product of the second and third matrix indices
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, size_jk)(const TYPE *cthis) {
   return CGRAPH_MATRIX3D_SIZE_JK(cthis);
 }
 
+/**
+ * @brief Return the total 3D matrix size
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, size_ijk)(const TYPE *cthis) {
   return CGRAPH_MATRIX3D_SIZE(cthis);
 }
 
+/**
+ * @brief Check whether the object is empty
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, isempty)(const TYPE *cthis) {
   if (NULL == cthis) {
     return CGRAPH_TRUE;
@@ -78,6 +111,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, isempty)(const TYPE *cthis) {
          (0 == MATRIX3D_INDEX_K(cthis));
 }
 
+/**
+ * @brief Check whether the object represents a number
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, isnumber)(const TYPE *cthis) {
   if (NULL == cthis) {
     return CGRAPH_FALSE;
@@ -87,6 +123,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, isnumber)(const TYPE *cthis) {
          (1 == MATRIX3D_INDEX_K(cthis));
 }
 
+/**
+ * @brief Check whether the matrix is square
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, issquare)(const TYPE *cthis) {
   if (NULL == cthis) {
     return CGRAPH_FALSE;
@@ -97,6 +136,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, issquare)(const TYPE *cthis) {
          (1 < MATRIX3D_INDEX_I(cthis));
 }
 
+/**
+ * @brief Check whether the value is matrix3d i
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_i)(const TYPE *cthis) {
   if (NULL == cthis) {
     return CGRAPH_FALSE;
@@ -106,6 +148,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_i)(const TYPE *cthis) {
          (1 < MATRIX3D_INDEX_I(cthis));
 }
 
+/**
+ * @brief Check whether the value is matrix3d j
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_j)(const TYPE *cthis) {
   if (NULL == cthis) {
     return CGRAPH_FALSE;
@@ -115,6 +160,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_j)(const TYPE *cthis) {
          (1 == MATRIX3D_INDEX_K(cthis) && (1 < MATRIX3D_INDEX_J(cthis)));
 }
 
+/**
+ * @brief Check whether the value is matrix3d k
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_k)(const TYPE *cthis) {
   if (NULL == cthis) {
     return CGRAPH_FALSE;
@@ -124,6 +172,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_k)(const TYPE *cthis) {
          (1 < MATRIX3D_INDEX_K(cthis));
 }
 
+/**
+ * @brief Check whether the value is matrix3d ij
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_ij)(const TYPE *cthis) {
   if (NULL == cthis) {
     return CGRAPH_FALSE;
@@ -133,6 +184,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_ij)(const TYPE *cthis) {
          (1 < MATRIX3D_INDEX_J(cthis));
 }
 
+/**
+ * @brief Check whether the value is matrix3d ik
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_ik)(const TYPE *cthis) {
   if (NULL == cthis) {
     return CGRAPH_FALSE;
@@ -142,6 +196,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_ik)(const TYPE *cthis) {
          (1 < MATRIX3D_INDEX_K(cthis));
 }
 
+/**
+ * @brief Check whether the value is matrix3d jk
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_jk)(const TYPE *cthis) {
   if (NULL == cthis) {
     return CGRAPH_FALSE;
@@ -151,6 +208,9 @@ __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d_jk)(const TYPE *cthis) {
          (1 < MATRIX3D_INDEX_K(cthis));
 }
 
+/**
+ * @brief Check whether the value is a 3D matrix
+ */
 __INLINE__ cgraph_bool_t FUNCTION(NAME, ismatrix3d)(const TYPE *cthis) {
   if (NULL == cthis) {
     return CGRAPH_FALSE;

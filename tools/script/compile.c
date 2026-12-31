@@ -25,6 +25,10 @@ extern char **environ;
 
 int judge_platform_is_windows(void);
 
+/**
+ * @brief Detect a Windows platform from the PATH environment variable.
+ * @return TRUE when the PATH uses backslash separators, otherwise FALSE.
+ */
 int judge_platform_is_windows(void) {
   char **env = environ;
   const char *path = "PATH";
@@ -53,6 +57,10 @@ int judge_platform_is_windows(void) {
   return is_windows;
 }
 
+/**
+ * @brief Entry point of the standalone compile helper script.
+ * @return 0 on completion.
+ */
 int main(int argc, char *argv[]) {
   const int is_windows = judge_platform_is_windows();
   const char *PRO = "cgraph";

@@ -7,6 +7,9 @@
 /** template module */
 #include "template_struct.ct"
 
+/**
+ * @brief Compare two values for equality for cgraph_dict_t
+ */
 cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   cgraph_type_t type;

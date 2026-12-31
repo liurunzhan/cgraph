@@ -1,9 +1,15 @@
 #include "template_data.ct"
 
+/**
+ * @brief Return the mean of components
+ */
 DATA_TYPE FUNCTION(NAME, dmean)(const TYPE x) {
   return 1.0 / DATA_INUM * FUNCTION(NAME, dsum)(x);
 }
 
+/**
+ * @brief Return the variance of components
+ */
 DATA_TYPE FUNCTION(NAME, dvarsub)(const TYPE x) {
   DATA_TYPE mean = FUNCTION(NAME, dmean)(x);
   TYPE res = FUNCTION(NAME, subf)(x, mean);
@@ -11,34 +17,58 @@ DATA_TYPE FUNCTION(NAME, dvarsub)(const TYPE x) {
   return 1.0 / DATA_INUM * FUNCTION(NAME, mag2)(res);
 }
 
+/**
+ * @brief Return the standard deviation of components
+ */
 DATA_TYPE FUNCTION(NAME, dstdsub)(const TYPE x) {
   return FUNCTION(DATA_NAME, sqrt)(FUNCTION(NAME, dvarsub)(x));
 }
 
+/**
+ * @brief Shift the value right by the given count
+ */
 TYPE FUNCTION(NAME, shr)(const TYPE x, const cgraph_size_t len) {
   return FUNCTION(NAME, shl)(x, -len);
 }
 
+/**
+ * @brief Rotate the value right by the given count
+ */
 TYPE FUNCTION(NAME, ror)(const TYPE x, const cgraph_size_t len) {
   return FUNCTION(NAME, rol)(x, -len);
 }
 
+/**
+ * @brief Compute the arithmetic mean of two values
+ */
 TYPE FUNCTION(NAME, mean)(const TYPE x, const TYPE y) {
   return FUNCTION(NAME, mulf)(FUNCTION(NAME, add)(x, y), 1.0 / DATA_INUM);
 }
 
+/**
+ * @brief Compute the absolute difference of two values
+ */
 TYPE FUNCTION(NAME, abssub)(const TYPE x, const TYPE y) {
   return FUNCTION(NAME, abs)(FUNCTION(NAME, sub)(x, y));
 }
 
+/**
+ * @brief Compute the squared difference of two values
+ */
 TYPE FUNCTION(NAME, sub2)(const TYPE x, const TYPE y) {
   return FUNCTION(NAME, pow2)(FUNCTION(NAME, sub)(x, y));
 }
 
+/**
+ * @brief Compute the mean squared difference of two values
+ */
 TYPE FUNCTION(NAME, sub2mean)(const TYPE x, const TYPE y) {
   return FUNCTION(NAME, mulf)(FUNCTION(NAME, sub2)(x, y), 1.0 / DATA_INUM);
 }
 
+/**
+ * @brief Compute the variance-like difference of two values
+ */
 TYPE FUNCTION(NAME, varsub)(const TYPE x, const TYPE y) {
   TYPE mean = FUNCTION(NAME, mean)(x, y), x_mean = FUNCTION(NAME, sub)(x, mean),
        y_mean = FUNCTION(NAME, sub)(y, mean);
@@ -46,6 +76,9 @@ TYPE FUNCTION(NAME, varsub)(const TYPE x, const TYPE y) {
   return FUNCTION(NAME, sub2mean)(x_mean, y_mean);
 }
 
+/**
+ * @brief Compute the standard-deviation-like difference of two values
+ */
 TYPE FUNCTION(NAME, stdsub)(const TYPE x, const TYPE y) {
   return FUNCTION(NAME, sqrt)(FUNCTION(NAME, varsub)(x, y));
 }
@@ -105,6 +138,9 @@ DATA_TYPE FUNCTION(NAME, cosidist)(const TYPE x, const TYPE y) {
   return FUNCTION(NAME, fdot)(x, y) / FUNCTION(NAME, mag)(x) /
          FUNCTION(NAME, mag)(y);
 }
+/**
+ * @brief Compare two values for equality
+ */
 cgraph_bool_t FUNCTION(NAME, eq)(const TYPE x, const TYPE y) {
   return EQ(x, y);
 }

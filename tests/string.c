@@ -12,6 +12,9 @@
     FUNCTION(NAME, initc)((s), _text, cgraph_strlen(_text));                   \
   } while (0)
 
+/**
+ * @brief Test program entry point
+ */
 int main(int argc, char *argv[]) {
   CGRAPH_ASSERT_BEGIN("string");
   TYPE *string = FUNCTION(NAME, calloc)(ID, 256);

@@ -4,6 +4,9 @@
 
 static const cgraph_char_t *cgraph_version_string = PACKAGE_VERSION;
 
+/**
+ * @brief Parse the library version string into numeric components
+ */
 void cgraph_version_parse(cgraph_char_t **version, cgraph_int_t *major,
                           cgraph_int_t *minor, cgraph_int_t *subminor,
                           cgraph_int_t *patch) {
@@ -28,15 +31,24 @@ void cgraph_version_parse(cgraph_char_t **version, cgraph_int_t *major,
   }
 }
 
+/**
+ * @brief Print the library version to a file stream
+ */
 __INLINE__ cgraph_size_t cgraph_version_fprint(FILE *fp) {
   return cgraph_file_fprintf(fp,
                              "Version of Library CGRAPH is " PACKAGE_VERSION);
 }
 
+/**
+ * @brief Print the library version to standard output
+ */
 cgraph_size_t cgraph_version_print(void) {
   return cgraph_version_fprint(stdout);
 }
 
+/**
+ * @brief Print the library version and a newline to a file stream
+ */
 cgraph_size_t cgraph_version_fprintln(FILE *fp) {
   cgraph_size_t len = cgraph_version_fprint(fp);
   if (0 < len) {
@@ -46,6 +58,9 @@ cgraph_size_t cgraph_version_fprintln(FILE *fp) {
   return len;
 }
 
+/**
+ * @brief Print the library version and a newline to standard output
+ */
 cgraph_size_t cgraph_version_println(void) {
   return cgraph_version_fprintln(stdout);
 }
@@ -87,17 +102,27 @@ static const cgraph_char_t *__cgraph_types__[] = {
     "CGRAPH_SET_T", /**< TYPE 33 : CGRAPH_SET_T */
     "CGRAPH_LIST_T", /**< TYPE 34 : CGRAPH_LIST_T */
     "CGRAPH_QUEUE_T", /**< TYPE 35 : CGRAPH_QUEUE_T */
-    "CGRAPH_TREE_T/CGRAPH_MAX_T" /**< TYPE 36/MX : CGRAPH_TREE_T/CGRAPH_MAX_T */
+    "CGRAPH_TREE_T", /**< TYPE 36 : CGRAPH_TREE_T */
+    "CGRAPH_STACK_T" /**< TYPE 37 : CGRAPH_STACK_T */
 };
 
+/**
+ * @brief Return the table of supported type names
+ */
 const cgraph_char_t **cgraph_version_types(void) { return __cgraph_types__; }
 
+/**
+ * @brief Return the name of a type index
+ */
 const cgraph_char_t *cgraph_version_tname(const cgraph_size_t type) {
   return ((CGRAPH_MIN_T <= type) && (CGRAPH_MAX_T > type))
              ? __cgraph_types__[type]
              : NULL;
 }
 
+/**
+ * @brief Print all supported type names to standard output
+ */
 cgraph_size_t cgraph_version_tprintln(const cgraph_char_t *sep) {
   cgraph_size_t len = 0;
   CGRAPH_LOOP(i, CGRAPH_MIN_T, CGRAPH_MAX_T)
@@ -107,6 +132,9 @@ cgraph_size_t cgraph_version_tprintln(const cgraph_char_t *sep) {
   return len;
 }
 
+/**
+ * @brief Print all supported type names to a file stream
+ */
 cgraph_size_t cgraph_version_tfprintln(FILE *fp, const cgraph_char_t *sep) {
   cgraph_size_t len = 0;
   CGRAPH_LOOP(i, CGRAPH_MIN_T, CGRAPH_MAX_T)

@@ -12,22 +12,70 @@
 
 #include "cgraph_template.ht"
 
+/**
+ * @brief Print type details
+ */
 extern void FUNCTION(NAME, details)(void);
 
+/**
+ * @brief Find an element in the structure
+ */
 extern cgraph_bool_t FUNCTION(NAME, find)(const TYPE *cthis, const void *x);
+/**
+ * @brief Push an element onto the structure
+ */
 extern TYPE *FUNCTION(NAME, push)(TYPE *cthis, const void *x);
+/**
+ * @brief Pop an element from the structure
+ */
 extern void *FUNCTION(NAME, pop)(TYPE *cthis);
+/**
+ * @brief Remove the first matching element without freeing pointer elements
+ */
 extern TYPE *FUNCTION(NAME, disable)(TYPE *cthis, const void *x);
+/**
+ * @brief Delete an element from the structure
+ */
 extern TYPE *FUNCTION(NAME, delete)(TYPE *cthis, const void *x);
 
+/**
+ * @brief Add two structure objects element-wise
+ */
 extern TYPE *FUNCTION(NAME, add)(const TYPE *x, const TYPE *y, TYPE *z);
+/**
+ * @brief Subtract one value from another
+ */
 extern TYPE *FUNCTION(NAME, sub)(const TYPE *x, const TYPE *y, TYPE *z);
+/**
+ * @brief Multiply two values
+ */
 extern TYPE *FUNCTION(NAME, mul)(const TYPE *x, const TYPE *y, TYPE *z);
+/**
+ * @brief Divide one value by another
+ */
 extern TYPE *FUNCTION(NAME, div)(const TYPE *x, const TYPE *y, TYPE *z);
 
+/**
+ * @brief Compare two values for equality
+ */
 extern cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y);
+/**
+ * @brief Compare two values for inequality
+ */
 extern cgraph_bool_t FUNCTION(NAME, ne)(const TYPE *x, const TYPE *y);
+/**
+ * @brief Check whether the first value is greater than the second
+ */
 extern cgraph_bool_t FUNCTION(NAME, gt)(const TYPE *x, const TYPE *y);
+/**
+ * @brief Check whether the first value is greater than or equal to the second
+ */
 extern cgraph_bool_t FUNCTION(NAME, ge)(const TYPE *x, const TYPE *y);
+/**
+ * @brief Check whether the first value is less than the second
+ */
 extern cgraph_bool_t FUNCTION(NAME, lt)(const TYPE *x, const TYPE *y);
+/**
+ * @brief Check whether the first value is less than or equal to the second
+ */
 extern cgraph_bool_t FUNCTION(NAME, le)(const TYPE *x, const TYPE *y);

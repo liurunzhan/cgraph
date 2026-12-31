@@ -32,12 +32,21 @@ typedef struct {
 #define SIR_I(t) (t).i
 #define SIR_R(t) (t).r
 
+/**
+ * @brief Initialize an SIR model state
+ */
 extern cgraph_sir_t cgraph_sir_init(const cgraph_float64_t s,
                                     const cgraph_float64_t i,
                                     const cgraph_float64_t r);
+/**
+ * @brief Advance an SIR model by one step
+ */
 extern cgraph_sir_t cgraph_sir_next(const cgraph_sir_t current,
                                     const cgraph_float64_t beta,
                                     const cgraph_float64_t gamma);
+/**
+ * @brief Fill a time series by iterating an SIR model
+ */
 extern cgraph_sir_t *cgraph_sir_series(cgraph_sir_t *data,
                                        const cgraph_size_t len,
                                        const cgraph_float64_t beta,
@@ -52,15 +61,24 @@ typedef struct {
 #define SEIR_I(t) (t).i
 #define SEIR_R(t) (t).r
 
+/**
+ * @brief Initialize an SEIR model state
+ */
 extern cgraph_seir_t cgraph_seir_init(const cgraph_float64_t s,
                                       const cgraph_float64_t e,
                                       const cgraph_float64_t i,
                                       const cgraph_float64_t r);
+/**
+ * @brief Advance an SEIR model by one step
+ */
 extern cgraph_seir_t cgraph_seir_next(const cgraph_seir_t current,
                                       const cgraph_float64_t alpha,
                                       const cgraph_float64_t beta,
                                       const cgraph_float64_t gamma,
                                       const cgraph_float64_t delta);
+/**
+ * @brief Fill a time series by iterating an SEIR model
+ */
 extern cgraph_seir_t *
 cgraph_seir_series(cgraph_seir_t *data, const cgraph_size_t len,
                    const cgraph_float64_t alpha, const cgraph_float64_t beta,
@@ -76,15 +94,24 @@ typedef struct {
 #define SEIRD_R(t) (t).r
 #define SEIRD_D(t) (t).d
 
+/**
+ * @brief Initialize an SEIRD model state
+ */
 extern cgraph_seird_t cgraph_seird_init(const cgraph_float64_t s,
                                         const cgraph_float64_t e,
                                         const cgraph_float64_t i,
                                         const cgraph_float64_t r,
                                         const cgraph_float64_t d);
+/**
+ * @brief Advance an SEIRD model by one step
+ */
 extern cgraph_seird_t
 cgraph_seird_next(const cgraph_seird_t current, const cgraph_float64_t alpha,
                   const cgraph_float64_t beta, const cgraph_float64_t gamma,
                   const cgraph_float64_t delta, const cgraph_float64_t lambda);
+/**
+ * @brief Fill a time series by iterating an SEIRD model
+ */
 extern cgraph_seird_t *
 cgraph_seird_series(cgraph_seird_t *data, const cgraph_size_t len,
                     const cgraph_float64_t alpha, const cgraph_float64_t beta,

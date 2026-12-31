@@ -2,13 +2,22 @@
 #include "cgraph_math.h"
 #include "cgraph_sudoku.h"
 
+/**
+ * @brief Allocate and initialize a Sudoku matrix
+ */
 cgraph_matrix_t *cgraph_sudoku_calloc(const cgraph_size_t size) {
   cgraph_matrix_t *cthis = cgraph_matrix_create(CGRAPH_INT_T, size, size);
   return cgraph_sudoku_random(cthis);
 }
 
+/**
+ * @brief Release a Sudoku matrix
+ */
 void cgraph_sudoku_free(cgraph_matrix_t *cthis) { cgraph_matrix_free(cthis); }
 
+/**
+ * @brief Print a Sudoku matrix to a file stream
+ */
 cgraph_size_t cgraph_sudoku_fprintfln(FILE *fp, const cgraph_matrix_t *cthis) {
   cgraph_size_t len = 0;
   if (NULL != cthis) {
@@ -24,6 +33,9 @@ cgraph_size_t cgraph_sudoku_fprintfln(FILE *fp, const cgraph_matrix_t *cthis) {
   return len;
 }
 
+/**
+ * @brief Fill a Sudoku matrix with a generated starting layout
+ */
 cgraph_matrix_t *cgraph_sudoku_random(cgraph_matrix_t *cthis) {
   if (NULL != cthis) {
     cgraph_int_t *data = (cgraph_int_t *)cthis->data;
@@ -39,6 +51,9 @@ cgraph_matrix_t *cgraph_sudoku_random(cgraph_matrix_t *cthis) {
   return cthis;
 }
 
+/**
+ * @brief Solve a Sudoku matrix in place
+ */
 cgraph_matrix_t *cgraph_sudoku_solve(cgraph_matrix_t *cthis) {
   if (NULL != cthis) {
   }

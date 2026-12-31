@@ -28,6 +28,7 @@ except in <cgraph.h> and <cgraph_struct.h>
 
 #include "cgraph_config.h"
 
+/** @brief vtable lookup table for object types */
 extern cgraph_vtable_t *CGRAPH_OBJECTS_NAME(object)[];
 #define CGRAPH_OBJECT(type, opt) ((CGRAPH_OBJECTS_NAME(object)[type])->opt)
 

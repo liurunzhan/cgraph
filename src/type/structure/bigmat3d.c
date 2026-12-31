@@ -7,6 +7,9 @@
 /** template module */
 #include "template_matrix3d.ct"
 
+/**
+ * @brief Compare two values for equality for cgraph_bigmat3d_t
+ */
 cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if ((NULL != x) && (NULL != y) &&

@@ -19,11 +19,17 @@ static const cgraph_size_t __cgraph_sfalse_size__
     __attribute__((unused)) =
     (CGRAPH_BOOL_SFALSE_LEN + 1);
 
+/**
+ * @brief Encode the value as a string for cgraph_bool_t
+ */
 cgraph_char_t *FUNCTION(NAME, encode)(const TYPE cthis) {
   return (CGRAPH_FALSE == cthis) ? (cgraph_char_t *)__cgraph_sfalse__
                                  : (cgraph_char_t *)__cgraph_strue__;
 }
 
+/**
+ * @brief Decode a value from a string for cgraph_bool_t
+ */
 TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
                             cgraph_bool_t *error) {
   TYPE res = CGRAPH_FALSE;
@@ -54,6 +60,9 @@ done:
   return res;
 }
 
+/**
+ * @brief Decode a value case-insensitively for cgraph_bool_t
+ */
 TYPE FUNCTION(NAME, decodenc)(const cgraph_char_t *cstr,
                               const cgraph_size_t len, cgraph_bool_t *error) {
   cgraph_char_t cstr_ic[CGRAPH_BOOL_SFALSE_LEN];

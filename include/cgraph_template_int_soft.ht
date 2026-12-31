@@ -12,55 +12,175 @@
 
 /** software-defined unsigned integer number functions */
 extern UTYPE FUNCTION(NAME, ushl_s)(const UTYPE x, const cgraph_size_t bits);
+/**
+ * @brief Perform unsigned safe right shift
+ */
 extern UTYPE FUNCTION(NAME, ushr_s)(const UTYPE x, const cgraph_size_t bits);
+/**
+ * @brief Perform unsigned safe bitwise AND
+ */
 extern UTYPE FUNCTION(NAME, uand_s)(const UTYPE x, const UTYPE y);
+/**
+ * @brief Perform unsigned safe bitwise OR
+ */
 extern UTYPE FUNCTION(NAME, uor_s)(const UTYPE x, const UTYPE y);
+/**
+ * @brief Perform unsigned safe bitwise NOT
+ */
 extern UTYPE FUNCTION(NAME, unot_s)(const UTYPE x);
+/**
+ * @brief Perform unsigned safe bitwise XOR
+ */
 extern UTYPE FUNCTION(NAME, uxor_s)(const UTYPE x, const UTYPE y);
+/**
+ * @brief Perform unsigned safe bitwise XNOR
+ */
 extern UTYPE FUNCTION(NAME, uxnor_s)(const UTYPE x, const UTYPE y);
+/**
+ * @brief Perform unsigned safe absolute value
+ */
 extern UTYPE FUNCTION(NAME, uabs_s)(const UTYPE x);
 
+/**
+ * @brief Perform unsigned safe addition
+ */
 extern UTYPE FUNCTION(NAME, uadd_s)(const UTYPE x, const UTYPE y);
+/**
+ * @brief Perform unsigned safe subtraction
+ */
 extern UTYPE FUNCTION(NAME, usub_s)(const UTYPE x, const UTYPE y);
+/**
+ * @brief Perform unsigned safe multiplication
+ */
 extern UTYPE FUNCTION(NAME, umul_s)(const UTYPE x, const UTYPE y);
+/**
+ * @brief Perform unsigned safe modular multiplication
+ */
 extern UTYPE FUNCTION(NAME, umul_mod_s)(const UTYPE x, const UTYPE y,
                                         const UTYPE mod);
+/**
+ * @brief Perform unsigned safe division
+ */
 extern UTYPE FUNCTION(NAME, udiv_s)(const UTYPE x, const UTYPE y);
+/**
+ * @brief Perform unsigned safe exponentiation
+ */
 extern UTYPE FUNCTION(NAME, upow_s)(const UTYPE x, const UTYPE y);
+/**
+ * @brief Perform unsigned modular exponentiation
+ */
 extern UTYPE FUNCTION(NAME, upow_mod_s)(const UTYPE x, const UTYPE n,
                                         const UTYPE mod);
+/**
+ * @brief Compute an unsigned integer square root
+ */
 extern UTYPE FUNCTION(NAME, usqrt_s)(const UTYPE x);
+/**
+ * @brief Compute an unsigned integer inverse square root
+ */
 extern UTYPE FUNCTION(NAME, usqrt_inv_s)(const UTYPE x);
+/**
+ * @brief Compute an unsigned square-root modulus
+ */
 extern UTYPE FUNCTION(NAME, usqrt_mod_s)(const UTYPE x, const UTYPE y);
+/**
+ * @brief Compute an unsigned modular square root
+ */
 extern UTYPE FUNCTION(NAME, usqrt_modp_s)(const UTYPE x, const UTYPE p);
+/**
+ * @brief Compute an unsigned integer cube root
+ */
 extern UTYPE FUNCTION(NAME, ucube_s)(const UTYPE x);
 
+/**
+ * @brief Compute an unsigned central binomial coefficient
+ */
 extern UTYPE FUNCTION(NAME, ucomb2_s)(const UTYPE x);
+/**
+ * @brief Compute an unsigned binomial coefficient
+ */
 extern UTYPE FUNCTION(NAME, ucomb_s)(const UTYPE x, const UTYPE y);
+/**
+ * @brief Compute an unsigned factorial
+ */
 extern UTYPE FUNCTION(NAME, ufact_s)(const UTYPE x);
 
 /** software_defined signed integer number functions */
 extern TYPE FUNCTION(NAME, shl_s)(const TYPE x, const cgraph_size_t bits);
+/**
+ * @brief Safely shift right
+ */
 extern TYPE FUNCTION(NAME, shr_s)(const TYPE x, const cgraph_size_t bits);
+/**
+ * @brief Safely compute the bitwise AND
+ */
 extern TYPE FUNCTION(NAME, and_s)(const TYPE x, const TYPE y);
+/**
+ * @brief Safely compute the bitwise OR
+ */
 extern TYPE FUNCTION(NAME, or_s)(const TYPE x, const TYPE y);
+/**
+ * @brief Safely compute the bitwise NOT
+ */
 extern TYPE FUNCTION(NAME, not_s)(const TYPE x);
+/**
+ * @brief Safely compute the bitwise XOR
+ */
 extern TYPE FUNCTION(NAME, xor_s)(const TYPE x, const TYPE y);
+/**
+ * @brief Safely compute the absolute value
+ */
 extern TYPE FUNCTION(NAME, abs_s)(const TYPE x);
 
+/**
+ * @brief Safely add two values
+ */
 extern TYPE FUNCTION(NAME, add_s)(const TYPE x, const TYPE y);
+/**
+ * @brief Safely subtract one value from another
+ */
 extern TYPE FUNCTION(NAME, sub_s)(const TYPE x, const TYPE y);
+/**
+ * @brief Safely multiply two values
+ */
 extern TYPE FUNCTION(NAME, mul_s)(const TYPE x, const TYPE y);
+/**
+ * @brief Safely compute a product modulo mod
+ */
 extern TYPE FUNCTION(NAME, mul_mod_s)(const TYPE x, const TYPE y,
                                       const TYPE mod);
+/**
+ * @brief Safely divide one value by another
+ */
 extern TYPE FUNCTION(NAME, div_s)(const TYPE x, const TYPE y);
+/**
+ * @brief Compute modular division
+ */
 extern TYPE FUNCTION(NAME, div_mod_s)(const TYPE x, const TYPE y,
                                       const TYPE mod);
+/**
+ * @brief Safely compute a power-of-two modulus
+ */
 extern TYPE FUNCTION(NAME, mod2_s)(const TYPE x, const TYPE y);
+/**
+ * @brief Safely raise a value to a power
+ */
 extern TYPE FUNCTION(NAME, pow_s)(const TYPE x, const TYPE n);
+/**
+ * @brief Compute modular exponentiation
+ */
 extern TYPE FUNCTION(NAME, pow_mod_s)(const TYPE x, const TYPE n,
                                       const TYPE mod);
 
+/**
+ * @brief Compute the safe square root
+ */
 extern TYPE FUNCTION(NAME, sqrt_s)(const TYPE x);
+/**
+ * @brief Compute the safe inverse square root
+ */
 extern TYPE FUNCTION(NAME, sqrt_inv_s)(const TYPE x);
+/**
+ * @brief Compute the safe cube root
+ */
 extern TYPE FUNCTION(NAME, cube_s)(const TYPE x);

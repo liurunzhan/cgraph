@@ -7,6 +7,9 @@
 /** template module */
 #include "template_struct.ct"
 
+/**
+ * @brief Compare two values for equality for cgraph_vector_t
+ */
 cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   cgraph_type_t type;
@@ -28,6 +31,9 @@ cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
   return flag;
 }
 
+/**
+ * @brief Generate all primes below the given limit for cgraph_vector_t
+ */
 TYPE *FUNCTION(NAME, primes)(const cgraph_int_t data) {
   TYPE *primes = FUNCTION(NAME, calloc)(CGRAPH_INT_T, data);
   TYPE *isprime = FUNCTION(NAME, calloc)(CGRAPH_BOOL_T, data);

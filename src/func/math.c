@@ -3,6 +3,9 @@
 #include "cgraph_math.h"
 #include "cgraph_memory.h"
 
+/**
+ * @brief Remove occurrences of a character from a buffer
+ */
 cgraph_size_t cgraph_math_subc(cgraph_char_t *x, const cgraph_size_t len,
                                const cgraph_char_t ch) {
   cgraph_size_t _len = len;
@@ -46,6 +49,9 @@ cgraph_size_t *cgraph_math_kmpnext(const cgraph_char_t *y, cgraph_size_t *next,
   return next;
 }
 
+/**
+ * @brief Count occurrences of a pattern with a precomputed KMP table
+ */
 cgraph_size_t cgraph_math_kmpcnt(const cgraph_char_t *x,
                                  const cgraph_size_t size,
                                  const cgraph_char_t *y,
@@ -71,6 +77,9 @@ cgraph_size_t cgraph_math_kmpcnt(const cgraph_char_t *x,
   return cnt;
 }
 
+/**
+ * @brief Remove occurrences of a pattern with a precomputed KMP table
+ */
 cgraph_size_t cgraph_math_kmpsub(const cgraph_char_t *x, cgraph_char_t *z,
                                  const cgraph_size_t size,
                                  const cgraph_char_t *y,
@@ -104,18 +113,30 @@ cgraph_size_t cgraph_math_kmpsub(const cgraph_char_t *x, cgraph_char_t *z,
   return _len;
 }
 
+/**
+ * @brief Check whether the value is numeric (mathematical)
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isnum(const cgraph_char_t data) {
   return CGRAPH_TEST(isdigit(data));
 }
 
+/**
+ * @brief Check whether the value is alphanumeric (mathematical)
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isalnum(const cgraph_char_t data) {
   return CGRAPH_TEST(isalnum(data));
 }
 
+/**
+ * @brief Check whether the value is alphabetic (mathematical)
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isalpha(const cgraph_char_t data) {
   return CGRAPH_TEST(isalpha(data));
 }
 
+/**
+ * @brief Check whether the value is blank (mathematical)
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isblank(const cgraph_char_t data) {
 #if __STDC_VERSION__ >= 199901L
   return CGRAPH_TEST(isblank(data));
@@ -124,34 +145,58 @@ __INLINE__ cgraph_bool_t cgraph_math_isblank(const cgraph_char_t data) {
 #endif
 }
 
+/**
+ * @brief Check whether the value is lowercase (mathematical)
+ */
 __INLINE__ cgraph_bool_t cgraph_math_islower(const cgraph_char_t data) {
   return CGRAPH_TEST(islower(data));
 }
 
+/**
+ * @brief Check whether the value is printable (mathematical)
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isprint(const cgraph_char_t data) {
   return CGRAPH_TEST(isprint(data));
 }
 
+/**
+ * @brief Check whether the value is whitespace (mathematical)
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isspace(const cgraph_char_t data) {
   return CGRAPH_TEST(isspace(data));
 }
 
+/**
+ * @brief Check whether the value is uppercase (mathematical)
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isupper(const cgraph_char_t data) {
   return CGRAPH_TEST(isupper(data));
 }
 
+/**
+ * @brief Convert the value to upper (mathematical)
+ */
 __INLINE__ cgraph_char_t cgraph_math_toupper(const cgraph_char_t data) {
   return toupper(data);
 }
 
+/**
+ * @brief Convert the value to lower (mathematical)
+ */
 __INLINE__ cgraph_char_t cgraph_math_tolower(const cgraph_char_t data) {
   return tolower(data);
 }
 
+/**
+ * @brief Check whether a character is the platform path separator
+ */
 __INLINE__ cgraph_bool_t cgraph_math_ispsep(const cgraph_char_t data) {
   return CGRAPH_TEST(__PLAT_PSEP_C == data);
 }
 
+/**
+ * @brief Check whether two characters begin a platform newline sequence
+ */
 __INLINE__ cgraph_int_t cgraph_math_isendlx(const cgraph_char_t datax,
                                             const cgraph_char_t datay) {
 #ifdef __CGRAPH_PLAT_WINDOWS
@@ -161,6 +206,9 @@ __INLINE__ cgraph_int_t cgraph_math_isendlx(const cgraph_char_t datax,
 #endif
 }
 
+/**
+ * @brief Check whether two characters end a platform newline sequence
+ */
 __INLINE__ cgraph_int_t cgraph_math_isendly(const cgraph_char_t datax,
                                             const cgraph_char_t datay) {
 #ifdef __CGRAPH_PLAT_WINDOWS
@@ -172,6 +220,9 @@ __INLINE__ cgraph_int_t cgraph_math_isendly(const cgraph_char_t datax,
 #endif
 }
 
+/**
+ * @brief Compare two characters while ignoring ASCII letter case
+ */
 __INLINE__ cgraph_bool_t cgraph_math_casematch(const cgraph_char_t datax,
                                                const cgraph_char_t datay) {
   cgraph_int_t delta = datax - datay;
@@ -181,183 +232,315 @@ __INLINE__ cgraph_bool_t cgraph_math_casematch(const cgraph_char_t datax,
                      (('a' - 'A') == delta || ('A' - 'a') == delta)));
 }
 
+/**
+ * @brief Check whether the value is logic (mathematical)
+ */
 __INLINE__ cgraph_bool_t cgraph_math_islogic(const cgraph_char_t data) {
   return CGRAPH_TEST(('0' == data) || ('1' == data) || ('x' == data) ||
                      ('X' == data) || ('z' == data) || ('Z' == data));
 }
 
+/**
+ * @brief Check whether the value is binary (mathematical)
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isbin(const cgraph_char_t data) {
   return CGRAPH_TEST(('0' == data) || ('1' == data));
 }
 
+/**
+ * @brief Check whether the value is octal (mathematical)
+ */
 __INLINE__ extern cgraph_bool_t cgraph_math_isoct(const cgraph_char_t data) {
   return CGRAPH_TEST(('0' <= data) && ('7' >= data));
 }
 
+/**
+ * @brief Check whether the value is decimal (mathematical)
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isdec(const cgraph_char_t data) {
   return CGRAPH_TEST(isdigit(data));
 }
 
+/**
+ * @brief Check whether the value is hexadecimal (mathematical)
+ */
 __INLINE__ cgraph_bool_t cgraph_math_ishex(const cgraph_char_t data) {
   return CGRAPH_TEST(isxdigit(data));
 }
 
+/**
+ * @brief Check for leading whitespace or zero before a binary token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isbinhd(const cgraph_char_t data) {
   return CGRAPH_TEST(isspace(data) || ('0' == data));
 }
 
+/**
+ * @brief Check for the first significant character of a binary token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isbinst(const cgraph_char_t data) {
   return CGRAPH_TEST('1' == data);
 }
 
+/**
+ * @brief Check for an interior character of a binary token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isbinmd(const cgraph_char_t data) {
   return CGRAPH_TEST(('0' == data) || ('1' == data));
 }
 
+/**
+ * @brief Check for a trailing character of a binary token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isbined(const cgraph_char_t data) {
   return CGRAPH_TEST(('0' == data) || ('1' == data));
 }
 
+/**
+ * @brief Check for trailing whitespace after a binary token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isbintl(const cgraph_char_t data) {
   return CGRAPH_TEST(isspace(data));
 }
 
+/**
+ * @brief Check for leading whitespace or zero before an octal token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isocthd(const cgraph_char_t data) {
   return CGRAPH_TEST(isspace(data) || ('0' == data));
 }
 
+/**
+ * @brief Check for the first significant character of an octal token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isoctst(const cgraph_char_t data) {
   return CGRAPH_TEST(('1' <= data) && ('7' >= data));
 }
 
+/**
+ * @brief Check for an interior character of an octal token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isoctmd(const cgraph_char_t data) {
   return CGRAPH_TEST(('0' <= data) && ('7' >= data));
 }
 
+/**
+ * @brief Check for a trailing character of an octal token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isocted(const cgraph_char_t data) {
   return CGRAPH_TEST(('0' <= data) && ('7' >= data));
 }
 
+/**
+ * @brief Check for trailing whitespace after an octal token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isocttl(const cgraph_char_t data) {
   return CGRAPH_TEST(isspace(data));
 }
 
+/**
+ * @brief Check for leading whitespace or zero before a decimal token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isdechd(const cgraph_char_t data) {
   return CGRAPH_TEST(isspace(data) || ('0' == data));
 }
 
+/**
+ * @brief Check for the first significant character of a decimal token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isdecst(const cgraph_char_t data) {
   return CGRAPH_TEST(('0' != data) && isdigit(data));
 }
 
+/**
+ * @brief Check for an interior character of a decimal token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isdecmd(const cgraph_char_t data) {
   return CGRAPH_TEST(isdigit(data));
 }
 
+/**
+ * @brief Check for a trailing character of a decimal token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isdeced(const cgraph_char_t data) {
   return CGRAPH_TEST(isdigit(data));
 }
 
+/**
+ * @brief Check for trailing whitespace after a decimal token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isdectl(const cgraph_char_t data) {
   return CGRAPH_TEST(isspace(data));
 }
 
+/**
+ * @brief Check for leading whitespace or zero before a hexadecimal token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_ishexhd(const cgraph_char_t data) {
   return CGRAPH_TEST(isspace(data) || ('0' == data));
 }
 
+/**
+ * @brief Check for the first significant character of a hexadecimal token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_ishexst(const cgraph_char_t data) {
   return CGRAPH_TEST(('0' != data) && isxdigit(data));
 }
 
+/**
+ * @brief Check for an interior character of a hexadecimal token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_ishexmd(const cgraph_char_t data) {
   return CGRAPH_TEST(isxdigit(data));
 }
 
+/**
+ * @brief Check for a trailing character of a hexadecimal token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_ishexed(const cgraph_char_t data) {
   return CGRAPH_TEST(isxdigit(data));
 }
 
+/**
+ * @brief Check for trailing whitespace after a hexadecimal token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_ishextl(const cgraph_char_t data) {
   return CGRAPH_TEST(isspace(data));
 }
 
+/**
+ * @brief Check for leading whitespace or zero before a numeric token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isnumhd(const cgraph_char_t data) {
   return CGRAPH_TEST(isspace(data) || ('0' == data));
 }
 
+/**
+ * @brief Check for the first significant character of a numeric token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isnumst(const cgraph_char_t data) {
   return CGRAPH_TEST(('0' != data) && isdigit(data));
 }
 
+/**
+ * @brief Check for an interior character of a numeric token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isnummd(const cgraph_char_t data) {
   return CGRAPH_TEST(isdigit(data) || ('.' == data));
 }
 
+/**
+ * @brief Check for a trailing character of a numeric token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isnumed(const cgraph_char_t data) {
   return CGRAPH_TEST(('0' != data) && isdigit(data));
 }
 
+/**
+ * @brief Check for trailing whitespace after a numeric token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isnumtl(const cgraph_char_t data) {
   return CGRAPH_TEST(isspace(data) || ('0' == data));
 }
 
+/**
+ * @brief Check for leading whitespace before an identifier token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isnamhd(const cgraph_char_t data) {
   return CGRAPH_TEST(isspace(data));
 }
 
+/**
+ * @brief Check for the first significant character of an identifier token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isnamst(const cgraph_char_t data) {
   return CGRAPH_TEST(isalpha(data) || ('_' == data));
 }
 
+/**
+ * @brief Check for an interior character of an identifier token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isnammd(const cgraph_char_t data) {
   return CGRAPH_TEST(isalnum(data) || ('_' == data));
 }
 
+/**
+ * @brief Check for a trailing character of an identifier token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isnamed(const cgraph_char_t data) {
   return CGRAPH_TEST(isalnum(data) || ('_' == data));
 }
 
+/**
+ * @brief Check for trailing whitespace after an identifier token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isnamtl(const cgraph_char_t data) {
   return CGRAPH_TEST(isspace(data));
 }
 
+/**
+ * @brief Check whether a character can start a numeric token
+ */
 __INLINE__ cgraph_bool_t cgraph_math_iscopt(const cgraph_char_t data) {
   return cgraph_math_isnamst(data) ? CGRAPH_FALSE : cgraph_math_isnumst(data);
 }
 
+/**
+ * @brief Check whether two characters form a comment delimiter
+ */
 __INLINE__ cgraph_bool_t cgraph_math_iscdoc(const cgraph_char_t datax,
                                             const cgraph_char_t datay) {
   return CGRAPH_TEST((('/' == datax) && (('/' == datay) || ('*' == datay))) ||
                      (('*' == datax) && ('/' == datay)));
 }
 
+/**
+ * @brief Check whether a character is an opening bracket or quote
+ */
 __INLINE__ cgraph_bool_t cgraph_math_isclpair(const cgraph_char_t data) {
   return CGRAPH_TEST(('(' == data) || ('[' == data) || ('{' == data) ||
                      ('\'' == data) || ('\"' == data));
 }
 
+/**
+ * @brief Check whether a character is a closing bracket or quote
+ */
 __INLINE__ cgraph_bool_t cgraph_math_iscrpair(const cgraph_char_t data) {
   return CGRAPH_TEST((')' == data) || (']' == data) || ('}' == data) ||
                      ('\'' == data) || ('\"' == data));
 }
 
+/**
+ * @brief Check whether a character is any bracket or quote
+ */
 __INLINE__ cgraph_bool_t cgraph_math_iscpair(const cgraph_char_t data) {
   return cgraph_math_isclpair(data) ? CGRAPH_TRUE : cgraph_math_iscrpair(data);
 }
 
+/**
+ * @brief Convert a binary character to a bit value
+ */
 __INLINE__ cgraph_int_t cgraph_math_bin2dec(const cgraph_char_t data) {
   return ('0' == data) ? 0 : 1;
 }
 
+/**
+ * @brief Convert a bit value to a binary character
+ */
 __INLINE__ cgraph_char_t cgraph_math_dec2bin(const cgraph_int_t data) {
   return (0 == data) ? '0' : '1';
 }
 
+/**
+ * @brief Convert a decimal digit character to its numeric value
+ */
 __INLINE__ cgraph_int_t cgraph_math_dec2dec(const cgraph_char_t data) {
   return (('0' <= data) && ('9' >= data)) ? (data - '0') : MATH_ERROR;
 }
 
+/**
+ * @brief Convert a hexadecimal digit character to its numeric value
+ */
 __INLINE__ cgraph_int_t cgraph_math_hex2dec(const cgraph_char_t data) {
   cgraph_int_t res = MATH_ERROR;
   if (('0' <= data) && ('9' >= data)) {
@@ -381,6 +564,9 @@ static const cgraph_char_t __cgraph_math_dec2hex_upper__[16] = {
     '0', '1', '2', '3', '4', '5', '6', '7',
     '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
 
+/**
+ * @brief Convert a value below 16 to an uppercase hexadecimal character
+ */
 __INLINE__ cgraph_char_t cgraph_math_dec2uhex(const cgraph_int_t data) {
   return (data >= 0 && data < 16) ? __cgraph_math_dec2hex_upper__[data] : '\0';
 }
@@ -389,10 +575,16 @@ static const cgraph_char_t __cgraph_math_dec2hex_lower__[16] = {
     '0', '1', '2', '3', '4', '5', '6', '7',
     '8', '9', 'a', 'b', 'c', 'd', 'e', 'f'};
 
+/**
+ * @brief Convert a value below 16 to a lowercase hexadecimal character
+ */
 __INLINE__ cgraph_char_t cgraph_math_dec2lhex(const cgraph_int_t data) {
   return (data >= 0 && data < 16) ? __cgraph_math_dec2hex_lower__[data] : '\0';
 }
 
+/**
+ * @brief Measure the length of a binary literal at the start of a string
+ */
 cgraph_size_t cgraph_math_binlen(const cgraph_char_t *data,
                                  const cgraph_size_t len,
                                  cgraph_char_t **start) {
@@ -416,6 +608,9 @@ cgraph_size_t cgraph_math_binlen(const cgraph_char_t *data,
   return _len;
 }
 
+/**
+ * @brief Measure the length of a decimal literal at the start of a string
+ */
 cgraph_size_t cgraph_math_declen(const cgraph_char_t *data,
                                  const cgraph_size_t len,
                                  cgraph_char_t **start) {
@@ -439,6 +634,9 @@ cgraph_size_t cgraph_math_declen(const cgraph_char_t *data,
   return _len;
 }
 
+/**
+ * @brief Measure the length of a hexadecimal literal at the start of a string
+ */
 cgraph_size_t cgraph_math_hexlen(const cgraph_char_t *data,
                                  const cgraph_size_t len,
                                  cgraph_char_t **start) {
@@ -462,6 +660,9 @@ cgraph_size_t cgraph_math_hexlen(const cgraph_char_t *data,
   return _len;
 }
 
+/**
+ * @brief Measure the length of a numeric literal at the start of a string
+ */
 cgraph_size_t cgraph_math_numlen(const cgraph_char_t *data,
                                  const cgraph_size_t len,
                                  cgraph_char_t **start) {
@@ -485,6 +686,9 @@ cgraph_size_t cgraph_math_numlen(const cgraph_char_t *data,
   return _len;
 }
 
+/**
+ * @brief Measure the length of an identifier at the start of a string
+ */
 cgraph_size_t cgraph_math_namlen(const cgraph_char_t *data,
                                  const cgraph_size_t len,
                                  cgraph_char_t **start) {
@@ -508,6 +712,9 @@ cgraph_size_t cgraph_math_namlen(const cgraph_char_t *data,
   return _len;
 }
 
+/**
+ * @brief Count the digits of an integer in the given base
+ */
 cgraph_size_t cgraph_math_baslen(const cgraph_int_t data,
                                  const cgraph_int_t base) {
   cgraph_size_t len = 0;
@@ -520,6 +727,9 @@ cgraph_size_t cgraph_math_baslen(const cgraph_int_t data,
   return len;
 }
 
+/**
+ * @brief Convert a number from one base to another
+ */
 cgraph_int_t cgraph_math_chbase(cgraph_int_t *old, const cgraph_size_t old_len,
                                 cgraph_int_t old_base, cgraph_int_t *new,
                                 const cgraph_size_t new_len,
@@ -555,10 +765,16 @@ __INLINE__ cgraph_size_t cgraph_math_mod2(const cgraph_size_t x) {
   return ((cgraph_usize_t)x) & USIZE_C(1);
 }
 
+/**
+ * @brief Compute a value modulo 3
+ */
 __INLINE__ cgraph_size_t cgraph_math_mod3(const cgraph_size_t x) {
   return (x % 3);
 }
 
+/**
+ * @brief Compute the greatest common divisor (mathematical)
+ */
 cgraph_uint64_t cgraph_math_gcd(const cgraph_uint64_t x,
                                 const cgraph_uint64_t y) {
   cgraph_uint64_t _x = x, _y = y;
@@ -576,12 +792,18 @@ cgraph_uint64_t cgraph_math_gcd(const cgraph_uint64_t x,
   return _x;
 }
 
+/**
+ * @brief Compute the least common multiple (mathematical)
+ */
 cgraph_uint64_t cgraph_math_lcm(const cgraph_uint64_t x,
                                 const cgraph_uint64_t y) {
   cgraph_uint64_t gcd = cgraph_math_gcd(x, y);
   return (0 == gcd) ? 0 : ((1 == gcd) ? (x * y) : (x / gcd * y));
 }
 
+/**
+ * @brief Compute a cyclic redundancy check value (mathematical)
+ */
 cgraph_uint64_t cgraph_math_crc(const cgraph_int_t bits,
                                 const cgraph_uint64_t init,
                                 const cgraph_uint64_t data,
@@ -597,36 +819,57 @@ cgraph_uint64_t cgraph_math_crc(const cgraph_int_t bits,
   return res & mask;
 }
 
+/**
+ * @brief Rotate the unsigned value right (mathematical)
+ */
 __INLINE__ cgraph_uint64_t cgraph_math_rotr(const cgraph_int_t bits,
                                             const cgraph_uint64_t data) {
   return (data >> bits) | (data << (UINT64_BITS - bits));
 }
 
+/**
+ * @brief Rotate the unsigned value left (mathematical)
+ */
 __INLINE__ cgraph_uint64_t cgraph_math_rotl(const cgraph_int_t bits,
                                             const cgraph_uint64_t data) {
   return (data << bits) | (data >> (UINT64_BITS - bits));
 }
 
+/**
+ * @brief Rotate a bit field right by one bit, inverting the wrapped bit
+ */
 __INLINE__ cgraph_uint64_t cgraph_math_roundr(const cgraph_int_t bits,
                                               const cgraph_uint64_t data) {
   return (~(UINT64_MASK << bits)) & ((data >> 1) | ((~data) << (bits - 1)));
 }
 
+/**
+ * @brief Rotate a bit field left by one bit, inverting the wrapped bit
+ */
 __INLINE__ cgraph_uint64_t cgraph_math_roundl(const cgraph_int_t bits,
                                               const cgraph_uint64_t data) {
   return (~(UINT64_MASK << bits)) & ((data << 1) | ((~data) >> (bits - 1)));
 }
 
+/**
+ * @brief Reserved helper for a right shift fold; currently returns zero
+ */
 cgraph_uint64_t cgraph_math_lsfrr(const cgraph_int_t bits,
                                   const cgraph_uint64_t data) {
   return UINT64_C(0);
 }
 
+/**
+ * @brief Reserved helper for a left shift fold; currently returns zero
+ */
 cgraph_uint64_t cgraph_math_lsfrl(const cgraph_int_t bits,
                                   const cgraph_uint64_t data) {
   return UINT64_C(0);
 }
 
+/**
+ * @brief Check whether the value is prime (mathematical)
+ */
 cgraph_bool_t cgraph_math_isprime(const cgraph_int_t data) {
   cgraph_bool_t flag = CGRAPH_TRUE;
   cgraph_int_t tmp;
@@ -649,6 +892,9 @@ cgraph_bool_t cgraph_math_isprime(const cgraph_int_t data) {
   return flag;
 }
 
+/**
+ * @brief Generate all primes below the given limit
+ */
 cgraph_size_t cgraph_math_primes(const cgraph_int_t data, cgraph_int_t *primes,
                                  cgraph_int_t *isprime) {
   cgraph_size_t counter = 0;
@@ -686,6 +932,9 @@ CERROR:
 #define CGRAPH_MATH_COLLATZ(x)                                                 \
   ((x)&UINT64_C(1) ? ((x) + ((x) << 1) + UINT64_C(1)) : ((x) >> 1))
 
+/**
+ * @brief Check whether the value follows the Collatz sequence (mathematical)
+ */
 cgraph_bool_t cgraph_math_iscollatz(const cgraph_uint64_t data,
                                     const cgraph_size_t iter) {
   const cgraph_size_t _iter =
@@ -699,6 +948,9 @@ cgraph_bool_t cgraph_math_iscollatz(const cgraph_uint64_t data,
   return CGRAPH_TEST(UINT64_C(1) == _data);
 }
 
+/**
+ * @brief Fill a buffer with the Collatz sequence of an integer
+ */
 cgraph_uint64_t *cgraph_math_collatz(const cgraph_uint64_t data,
                                      cgraph_uint64_t *buffer,
                                      const cgraph_size_t bsize) {
@@ -720,41 +972,68 @@ cgraph_uint64_t *cgraph_math_collatz(const cgraph_uint64_t data,
 }
 #undef CGRAPH_MATH_COLLATZ
 
+/**
+ * @brief Convert agl to rad (mathematical)
+ */
 __INLINE__ cgraph_float64_t cgraph_math_agl2rad(const cgraph_float64_t angle) {
   return M_PI / 180.0 * angle;
 }
 
+/**
+ * @brief Convert rad to agl (mathematical)
+ */
 __INLINE__ cgraph_float64_t cgraph_math_rad2agl(const cgraph_float64_t radian) {
   return 180.0 * M_1_PI * radian;
 }
 
+/**
+ * @brief Round up to the nearest integer (mathematical)
+ */
 __INLINE__ cgraph_float64_t cgraph_math_ceil(const cgraph_float64_t x) {
   return ceil(x);
 }
 
+/**
+ * @brief Round down to the nearest integer (mathematical)
+ */
 __INLINE__ cgraph_float64_t cgraph_math_floor(const cgraph_float64_t x) {
   return floor(x);
 }
 
+/**
+ * @brief Compute the base-2 logarithm (mathematical)
+ */
 __INLINE__ cgraph_float64_t cgraph_math_log2(const cgraph_float64_t x) {
   return M_INVLN2 * log(x);
 }
 
+/**
+ * @brief Compute the logarithm with the given base (mathematical)
+ */
 cgraph_float64_t cgraph_math_logn(const cgraph_float64_t n,
                                   const cgraph_float64_t x) {
   return log(x) / log(n);
 }
 
+/**
+ * @brief Compute the four-quadrant arctangent
+ */
 cgraph_float64_t cgraph_math_atan2(const cgraph_float64_t x,
                                    const cgraph_float64_t y) {
   return atan2(x, y);
 }
 
+/**
+ * @brief Compute the arctangent scaled by 2/pi
+ */
 cgraph_float64_t cgraph_math_2pixatan2(const cgraph_float64_t x,
                                        const cgraph_float64_t y) {
   return M_2_PI * atan2(x, y);
 }
 
+/**
+ * @brief Count occurrences of a digit in a decimal integer
+ */
 cgraph_size_t cgraph_math_deccnt(const cgraph_int_t x, const cgraph_int_t n) {
   cgraph_size_t cnt = 0;
   cgraph_int_t _x = x;
@@ -770,6 +1049,9 @@ cgraph_size_t cgraph_math_deccnt(const cgraph_int_t x, const cgraph_int_t n) {
   return cnt;
 }
 
+/**
+ * @brief Count occurrences of a digit in all numbers from 0 through x
+ */
 cgraph_size_t cgraph_math_rdeccnt(const cgraph_int_t x, const cgraph_int_t n) {
   cgraph_size_t cnt = 0;
   cgraph_int_t _x = x, base = 1;
@@ -790,6 +1072,9 @@ cgraph_size_t cgraph_math_rdeccnt(const cgraph_int_t x, const cgraph_int_t n) {
   return cnt;
 }
 
+/**
+ * @brief Return the significant bit length (mathematical)
+ */
 cgraph_int_t cgraph_math_abitlen(const cgraph_uint_t data) {
   cgraph_int_t res = 0, _data = data;
   while (_data) {
@@ -800,16 +1085,25 @@ cgraph_int_t cgraph_math_abitlen(const cgraph_uint_t data) {
   return (0 == res) ? 1 : res;
 }
 
+/**
+ * @brief Check whether an integer is a power of two
+ */
 __INLINE__ cgraph_bool_t cgraph_math_ispow2i(const cgraph_int_t x) {
   return CGRAPH_TEST((0 < x) && (0 == (x & (x - 1))));
 }
 
+/**
+ * @brief Compute two raised to the given integer power
+ */
 __INLINE__ cgraph_int_t cgraph_math_pow2i(const cgraph_int_t n) {
   return ((0 <= n) && (n < (cgraph_int_t)(8 * sizeof(cgraph_int_t) - 1)))
              ? (cgraph_int_t)((cgraph_uint_t)1 << n)
              : 0;
 }
 
+/**
+ * @brief Compute the integer base-2 logarithm
+ */
 cgraph_int_t cgraph_math_log2i(const cgraph_int_t x) {
   cgraph_int_t res = 0, _x = x;
   while (1 < _x) {
@@ -820,10 +1114,16 @@ cgraph_int_t cgraph_math_log2i(const cgraph_int_t x) {
   return res;
 }
 
+/**
+ * @brief Compute the integer power-of-two modulus
+ */
 __INLINE__ cgraph_int_t cgraph_math_mod2i(const cgraph_int_t x) {
   return (x & 0x01U);
 }
 
+/**
+ * @brief Reduce an integer modulo two raised to the given power
+ */
 __INLINE__ cgraph_int_t cgraph_math_rmod2i(const cgraph_int_t x,
                                            const cgraph_int_t n) {
   if (0 >= n) {
@@ -836,10 +1136,16 @@ __INLINE__ cgraph_int_t cgraph_math_rmod2i(const cgraph_int_t x,
   }
 }
 
+/**
+ * @brief Convert binary to gray (mathematical)
+ */
 __INLINE__ cgraph_uint_t cgraph_math_bin2gray(const cgraph_uint_t data) {
   return (data ^ (data >> 1));
 }
 
+/**
+ * @brief Convert gray to binary (mathematical)
+ */
 __INLINE__ cgraph_uint_t cgraph_math_gray2bin(const cgraph_uint_t data) {
   cgraph_uint_t res = data, shift;
   for (shift = 1; shift < UINT_BITS; shift <<= 1) {
@@ -849,6 +1155,9 @@ __INLINE__ cgraph_uint_t cgraph_math_gray2bin(const cgraph_uint_t data) {
   return res;
 }
 
+/**
+ * @brief Convert int to BCD (mathematical)
+ */
 __INLINE__ cgraph_uint_t cgraph_math_int2bcd(const cgraph_uint_t data) {
   cgraph_uint_t res = UINT_C(0), value = data;
   CGRAPH_LOOP(i, 0, UINT_BITS >> 2)
@@ -859,6 +1168,9 @@ __INLINE__ cgraph_uint_t cgraph_math_int2bcd(const cgraph_uint_t data) {
   return res;
 }
 
+/**
+ * @brief Convert BCD to int (mathematical)
+ */
 __INLINE__ cgraph_uint_t cgraph_math_bcd2int(const cgraph_uint_t data) {
   cgraph_uint_t res = UINT_C(0);
   CGRAPH_RLOOP(i, (UINT_BITS >> 2) - 1, -1)
@@ -868,6 +1180,9 @@ __INLINE__ cgraph_uint_t cgraph_math_bcd2int(const cgraph_uint_t data) {
   return res;
 }
 
+/**
+ * @brief Round a positive integer up to the next power of two
+ */
 cgraph_int_t cgraph_math_ceili_pow2(const cgraph_int_t x) {
   cgraph_int_t res = 1;
   if (0 >= x) {
@@ -883,16 +1198,25 @@ cgraph_int_t cgraph_math_ceili_pow2(const cgraph_int_t x) {
   return res;
 }
 
+/**
+ * @brief Compute the ceiling of an integer division
+ */
 __INLINE__ cgraph_int_t cgraph_math_ceili(const cgraph_int_t x,
                                           const cgraph_int_t y) {
   return (x + y - 1) / y;
 }
 
+/**
+ * @brief Compute the floor of an integer division
+ */
 __INLINE__ cgraph_int_t cgraph_math_floori(const cgraph_int_t x,
                                            const cgraph_int_t y) {
   return x / y;
 }
 
+/**
+ * @brief Raise an integer to a non-negative integer power
+ */
 cgraph_int_t cgraph_math_powi(const cgraph_int_t x, const cgraph_int_t n) {
   cgraph_int_t res = 1, _x = x, _n = n;
   while (0 < _n) {
@@ -906,6 +1230,9 @@ cgraph_int_t cgraph_math_powi(const cgraph_int_t x, const cgraph_int_t n) {
   return res;
 }
 
+/**
+ * @brief Raise an integer to a non-negative power modulo mod
+ */
 cgraph_int_t cgraph_math_powi_modi(const cgraph_int_t x, const cgraph_int_t n,
                                    const cgraph_int_t mod) {
   cgraph_int_t res = 1, _x = x, _n = n;
@@ -920,6 +1247,9 @@ cgraph_int_t cgraph_math_powi_modi(const cgraph_int_t x, const cgraph_int_t n,
   return res % mod;
 }
 
+/**
+ * @brief Multiply two integers using bitwise doubling
+ */
 cgraph_int_t cgraph_math_muli(const cgraph_int_t x, const cgraph_int_t y) {
   cgraph_int_t res = 0, _x = x, _y = y;
   while (0 < _y) {
@@ -933,6 +1263,9 @@ cgraph_int_t cgraph_math_muli(const cgraph_int_t x, const cgraph_int_t y) {
   return res;
 }
 
+/**
+ * @brief Multiply two integers modulo mod using bitwise doubling
+ */
 cgraph_int_t cgraph_math_muli_modi(const cgraph_int_t x, const cgraph_int_t y,
                                    const cgraph_int_t mod) {
   cgraph_int_t res = 0, _x = x, _y = y;
@@ -947,19 +1280,37 @@ cgraph_int_t cgraph_math_muli_modi(const cgraph_int_t x, const cgraph_int_t y,
   return res % mod;
 }
 
+/**
+ * @brief Register a NaN spelling for math parsing (currently a no-op)
+ */
 void cgraph_math_addnan(const cgraph_char_t *str) {}
 
+/**
+ * @brief Remove a registered NaN spelling (currently a no-op)
+ */
 void cgraph_math_delnan(void) {}
 
+/**
+ * @brief Check whether a string denotes NaN
+ */
 cgraph_bool_t cgraph_math_isnan(const cgraph_char_t *str) {
 
   return CGRAPH_FALSE;
 }
 
+/**
+ * @brief Register an infinity spelling for math parsing (currently a no-op)
+ */
 void cgraph_math_addinf(const cgraph_char_t *str) {}
 
+/**
+ * @brief Remove a registered infinity spelling (currently a no-op)
+ */
 void cgraph_math_delinf(void) {}
 
+/**
+ * @brief Check whether a string denotes infinity
+ */
 cgraph_bool_t cgraph_math_isinf(const cgraph_char_t *str) {
   return CGRAPH_FALSE;
 }
@@ -1065,6 +1416,9 @@ cgraph_float64_t cgraph_math_softplus(const cgraph_float64_t x) {
 #define RGB32_MASK UINT32_C(0xFFFFFFFF)
 #define RGB2TTT_MASK UINT32_C(0xFFFFFFFF)
 
+/**
+ * @brief Return the channel mask for a color format
+ */
 __INLINE__ cgraph_color_t cgraph_math_rgbmask(cgraph_ctype_t ctype) {
   cgraph_color_t mask = UINT32_C(0);
   switch (ctype) {
@@ -1095,6 +1449,9 @@ __INLINE__ cgraph_color_t cgraph_math_rgbmask(cgraph_ctype_t ctype) {
   return mask;
 }
 
+/**
+ * @brief Return the number of bits in a color format
+ */
 __INLINE__ cgraph_size_t cgraph_math_rgbbits(cgraph_ctype_t ctype) {
   cgraph_size_t bits = 0;
   switch (ctype) {
@@ -1216,16 +1573,25 @@ static struct {
     {'\0'}};
 #define CGRAPH_RGB_BUFFER ((cgraph_char_t *)&(cgraph_rgb_hex.data[0]))
 
+/**
+ * @brief Check whether a color has bits outside its format mask
+ */
 __INLINE__ cgraph_bool_t cgraph_math_colchk(const cgraph_ctype_t ctype,
                                             const cgraph_color_t color) {
   return CGRAPH_TEST((~cgraph_math_rgbmask(ctype)) & color);
 }
 
+/**
+ * @brief Mask a color to the bit width of its format
+ */
 __INLINE__ cgraph_color_t cgraph_math_colfmt(const cgraph_ctype_t ctype,
                                              const cgraph_color_t color) {
   return (cgraph_math_rgbmask(ctype) & color);
 }
 
+/**
+ * @brief Convert RGB to a (mathematical)
+ */
 __INLINE__ cgraph_color_t cgraph_math_rgb2a(const cgraph_ctype_t ctype,
                                             const cgraph_color_t color) {
 #define MATH_RGB2A(r, g, b) (((r) + (g) + (b)) / 3)
@@ -1268,6 +1634,9 @@ __INLINE__ cgraph_color_t cgraph_math_rgb2a(const cgraph_ctype_t ctype,
 #undef MATH_RGB2A
 }
 
+/**
+ * @brief Convert RGB to GBR (mathematical)
+ */
 __INLINE__ cgraph_color_t cgraph_math_rgb2gbr(const cgraph_ctype_t ctype,
                                               const cgraph_color_t color) {
   cgraph_color_t res = UINT32_C(0);
@@ -1326,6 +1695,9 @@ __INLINE__ cgraph_color_t cgraph_math_rgb2gbr(const cgraph_ctype_t ctype,
   return res;
 }
 
+/**
+ * @brief Convert RGB to BGR (mathematical)
+ */
 __INLINE__ cgraph_color_t cgraph_math_rgb2bgr(const cgraph_ctype_t ctype,
                                               const cgraph_color_t color) {
   cgraph_color_t res = UINT32_C(0);
@@ -1384,6 +1756,9 @@ __INLINE__ cgraph_color_t cgraph_math_rgb2bgr(const cgraph_ctype_t ctype,
   return res;
 }
 
+/**
+ * @brief Convert ARGB to color (mathematical)
+ */
 __INLINE__ cgraph_color_t cgraph_math_argb2col(const cgraph_ctype_t ctype,
                                                const cgraph_color_t a,
                                                const cgraph_color_t r,
@@ -1484,6 +1859,9 @@ __INLINE__ cgraph_color_t cgraph_math_rgb2argb_y(const cgraph_ctype_t ctype,
 #undef RGB_HAW
 }
 
+/**
+ * @brief Convert color to a (mathematical)
+ */
 __INLINE__ cgraph_color_t cgraph_math_col2a(const cgraph_ctype_t ctype,
                                             const cgraph_color_t color) {
   cgraph_color_t res = UINT32_C(0);
@@ -1524,6 +1902,9 @@ __INLINE__ cgraph_color_t cgraph_math_col2a(const cgraph_ctype_t ctype,
   return res;
 }
 
+/**
+ * @brief Convert color to r (mathematical)
+ */
 __INLINE__ cgraph_color_t cgraph_math_col2r(const cgraph_ctype_t ctype,
                                             const cgraph_color_t color) {
   cgraph_color_t res = UINT32_C(0);
@@ -1564,6 +1945,9 @@ __INLINE__ cgraph_color_t cgraph_math_col2r(const cgraph_ctype_t ctype,
   return res;
 }
 
+/**
+ * @brief Convert color to g (mathematical)
+ */
 __INLINE__ cgraph_color_t cgraph_math_col2g(const cgraph_ctype_t ctype,
                                             const cgraph_color_t color) {
   cgraph_color_t res = UINT32_C(0);
@@ -1604,6 +1988,9 @@ __INLINE__ cgraph_color_t cgraph_math_col2g(const cgraph_ctype_t ctype,
   return res;
 }
 
+/**
+ * @brief Convert color to b (mathematical)
+ */
 __INLINE__ cgraph_color_t cgraph_math_col2b(const cgraph_ctype_t ctype,
                                             const cgraph_color_t color) {
   cgraph_color_t res = UINT32_C(0);
@@ -1644,6 +2031,9 @@ __INLINE__ cgraph_color_t cgraph_math_col2b(const cgraph_ctype_t ctype,
   return res;
 }
 
+/**
+ * @brief Convert color to decimal (mathematical)
+ */
 const cgraph_char_t *cgraph_math_col2dec(const cgraph_ctype_t ctype,
                                          const cgraph_color_t color) {
   cgraph_char_t *cstr = CGRAPH_RGB_BUFFER;
@@ -1658,6 +2048,9 @@ const cgraph_char_t *cgraph_math_col2dec(const cgraph_ctype_t ctype,
   return CGRAPH_RGB_BUFFER;
 }
 
+/**
+ * @brief Convert color to hexadecimal (mathematical)
+ */
 const cgraph_char_t *cgraph_math_col2hex(const cgraph_ctype_t ctype,
                                          const cgraph_color_t color) {
   cgraph_char_t *cstr = CGRAPH_RGB_BUFFER;
@@ -1672,6 +2065,9 @@ const cgraph_char_t *cgraph_math_col2hex(const cgraph_ctype_t ctype,
   return CGRAPH_RGB_BUFFER;
 }
 
+/**
+ * @brief Convert decimal to color (mathematical)
+ */
 cgraph_color_t cgraph_math_dec2col(const cgraph_ctype_t ctype,
                                    const cgraph_char_t *color) {
   cgraph_color_t res = RGB_MIN;
@@ -1696,6 +2092,9 @@ cgraph_color_t cgraph_math_dec2col(const cgraph_ctype_t ctype,
   return res;
 }
 
+/**
+ * @brief Convert hexadecimal to color (mathematical)
+ */
 cgraph_color_t cgraph_math_hex2col(const cgraph_ctype_t ctype,
                                    const cgraph_char_t *color) {
   cgraph_color_t res = RGB_MIN;
@@ -1720,6 +2119,9 @@ cgraph_color_t cgraph_math_hex2col(const cgraph_ctype_t ctype,
   return res;
 }
 
+/**
+ * @brief Linearly interpolate between two colors
+ */
 cgraph_color_t cgraph_math_lerpcolor(const cgraph_ctype_t ctype,
                                      const cgraph_color_t s,
                                      const cgraph_color_t e,

@@ -12,17 +12,47 @@
 
 #include "cgraph_template_struct.ht"
 
+/**
+ * @brief Create a matrix with the requested dimensions
+ */
 extern TYPE *FUNCTION(NAME, create)(const cgraph_type_t type,
                                     const cgraph_size_t row,
                                     const cgraph_size_t column);
+/**
+ * @brief Change the element type of a matrix
+ */
 extern TYPE *FUNCTION(NAME, retype)(TYPE *cthis, const cgraph_type_t type);
+/**
+ * @brief Resize the object storage
+ */
 extern TYPE *FUNCTION(NAME, resize)(TYPE *cthis, const cgraph_type_t type,
                                     const cgraph_size_t row,
                                     const cgraph_size_t column);
+/**
+ * @brief Return the row count
+ */
 extern cgraph_size_t FUNCTION(NAME, index_row)(const TYPE *cthis);
+/**
+ * @brief Return the column count
+ */
 extern cgraph_size_t FUNCTION(NAME, index_column)(const TYPE *cthis);
+/**
+ * @brief Return the total matrix size
+ */
 extern cgraph_size_t FUNCTION(NAME, size_rowcol)(const TYPE *cthis);
+/**
+ * @brief Check whether the matrix is square
+ */
 extern cgraph_bool_t FUNCTION(NAME, issquare)(const TYPE *cthis);
+/**
+ * @brief Check whether the matrix is a row vector
+ */
 extern cgraph_bool_t FUNCTION(NAME, ismatrix_row)(const TYPE *cthis);
+/**
+ * @brief Check whether the matrix is a column vector
+ */
 extern cgraph_bool_t FUNCTION(NAME, ismatrix_column)(const TYPE *cthis);
+/**
+ * @brief Check whether the value is a matrix
+ */
 extern cgraph_bool_t FUNCTION(NAME, ismatrix)(const TYPE *cthis);

@@ -1,6 +1,9 @@
 #include <stdio.h>
 #include "cgraph_assert.h"
 
+/**
+ * @brief Test program entry point
+ */
 int main(int argc, char *argv[]) {
   CGRAPH_ASSERT_BEGIN(STRING(NAME));
   TYPE *matrix = FUNCTION(NAME, create)(CGRAPH_INT8_T, 2, 3);

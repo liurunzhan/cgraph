@@ -28,6 +28,7 @@ except in <cgraph.h> and <cgraph_struct.h>
 
 #include "cgraph_config.h"
 
+/** @brief vtable lookup table for hobject types */
 extern cgraph_vtable_t *CGRAPH_OBJECTS_NAME(hobject)[];
 #define CGRAPH_HOBJECT(type, opt) ((CGRAPH_OBJECTS_NAME(hobject)[type])->opt)
 
@@ -67,28 +68,88 @@ typedef struct {
 #define HOBJECT_INDEX(x) (HOBJECT_EXT(x).index)
 #define HOBJECT_VALUE(x) (HOBJECT_EXT(x).value)
 
+/**
+ * @brief Return the key type
+ */
 extern cgraph_type_t FUNCTION(NAME, ktype)(const TYPE *cthis);
+/**
+ * @brief Check the key access flag
+ */
 extern cgraph_bool_t FUNCTION(NAME, iskaccess)(const TYPE *cthis);
+/**
+ * @brief Check whether the key is constant
+ */
 extern cgraph_bool_t FUNCTION(NAME, iskconst)(const TYPE *cthis);
+/**
+ * @brief Check whether key hashing is enabled
+ */
 extern cgraph_bool_t FUNCTION(NAME, iskhash)(const TYPE *cthis);
 
+/**
+ * @brief Enable key access
+ */
 extern TYPE *FUNCTION(NAME, setkaccess)(TYPE *cthis);
+/**
+ * @brief Disable key access
+ */
 extern TYPE *FUNCTION(NAME, unsetkaccess)(TYPE *cthis);
+/**
+ * @brief Mark the key as constant
+ */
 extern TYPE *FUNCTION(NAME, setkconst)(TYPE *cthis);
+/**
+ * @brief Clear the key constant flag
+ */
 extern TYPE *FUNCTION(NAME, unsetkconst)(TYPE *cthis);
+/**
+ * @brief Enable key hashing
+ */
 extern TYPE *FUNCTION(NAME, setkhash)(TYPE *cthis);
+/**
+ * @brief Disable key hashing
+ */
 extern TYPE *FUNCTION(NAME, unsetkhash)(TYPE *cthis);
 
+/**
+ * @brief Return the value type
+ */
 extern cgraph_type_t FUNCTION(NAME, vtype)(const TYPE *cthis);
+/**
+ * @brief Check the value access flag
+ */
 extern cgraph_bool_t FUNCTION(NAME, isvaccess)(const TYPE *cthis);
+/**
+ * @brief Check whether the value is constant
+ */
 extern cgraph_bool_t FUNCTION(NAME, isvconst)(const TYPE *cthis);
+/**
+ * @brief Check whether value hashing is enabled
+ */
 extern cgraph_bool_t FUNCTION(NAME, isvhash)(const TYPE *cthis);
 
+/**
+ * @brief Enable value access
+ */
 extern TYPE *FUNCTION(NAME, setvaccess)(TYPE *cthis);
+/**
+ * @brief Disable value access
+ */
 extern TYPE *FUNCTION(NAME, unsetvaccess)(TYPE *cthis);
+/**
+ * @brief Mark the value as constant
+ */
 extern TYPE *FUNCTION(NAME, setvconst)(TYPE *cthis);
+/**
+ * @brief Clear the value constant flag
+ */
 extern TYPE *FUNCTION(NAME, unsetvconst)(TYPE *cthis);
+/**
+ * @brief Enable value hashing
+ */
 extern TYPE *FUNCTION(NAME, setvhash)(TYPE *cthis);
+/**
+ * @brief Disable value hashing
+ */
 extern TYPE *FUNCTION(NAME, unsetvhash)(TYPE *cthis);
 
 /** used to clear common-defined macro variables, except included only */

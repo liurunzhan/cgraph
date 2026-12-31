@@ -43,6 +43,9 @@ typedef struct {
 /** template module */
 #include "cgraph_template_struct.ht"
 
+/**
+ * @brief Generate all primes below the given limit
+ */
 extern cgraph_vector_t *FUNCTION(NAME, primes)(const cgraph_int_t data);
 
 /** used to clear common-defined macro variables, except included only */

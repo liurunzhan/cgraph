@@ -1,6 +1,9 @@
 #include "cgraph_hash.h"
 #include "cgraph_memory.h"
 
+/**
+ * @brief Compute the JS hash of a byte buffer
+ */
 cgraph_size_t cgraph_hash_js(const cgraph_uint8_t *data,
                              const cgraph_size_t len) {
   cgraph_size_t hash = 1315423911L;
@@ -11,6 +14,9 @@ cgraph_size_t cgraph_hash_js(const cgraph_uint8_t *data,
   return hash;
 }
 
+/**
+ * @brief Compute the SDBM hash of a byte buffer
+ */
 cgraph_size_t cgraph_hash_sdbm(const cgraph_uint8_t *data,
                                const cgraph_size_t len) {
   cgraph_size_t hash = 0;
@@ -21,6 +27,9 @@ cgraph_size_t cgraph_hash_sdbm(const cgraph_uint8_t *data,
   return hash;
 }
 
+/**
+ * @brief Compute the RS hash of a byte buffer
+ */
 cgraph_size_t cgraph_hash_rs(const cgraph_uint8_t *data,
                              const cgraph_size_t len) {
   cgraph_size_t hash = 0, a = 63689;
@@ -32,6 +41,9 @@ cgraph_size_t cgraph_hash_rs(const cgraph_uint8_t *data,
   return hash;
 }
 
+/**
+ * @brief Compute the ELF hash of a byte buffer
+ */
 cgraph_size_t cgraph_hash_elf(const cgraph_uint8_t *data,
                               const cgraph_size_t len) {
   cgraph_size_t hash = 0, hbyte = 0;
@@ -46,6 +58,9 @@ cgraph_size_t cgraph_hash_elf(const cgraph_uint8_t *data,
   return hash;
 }
 
+/**
+ * @brief Compute the BKDR hash of a byte buffer
+ */
 cgraph_size_t cgraph_hash_bkdr(const cgraph_uint8_t *data,
                                const cgraph_size_t len) {
   cgraph_size_t hash = 0;
@@ -244,6 +259,9 @@ static const cgraph_uint32_t sm4_ck[32];
 
 #define SM4_ROTL(x, n) (((x) << (n)) | ((x) >> (32 - (n))))
 
+/**
+ * @brief Internal helper for SM4 tau
+ */
 static cgraph_uint32_t __sm4_tau(cgraph_uint32_t a) {
   return ((cgraph_uint32_t)sm4_s[(a >> 24) & 0xFF] << 24) |
          ((cgraph_uint32_t)sm4_s[(a >> 16) & 0xFF] << 16) |
@@ -251,11 +269,17 @@ static cgraph_uint32_t __sm4_tau(cgraph_uint32_t a) {
          ((cgraph_uint32_t)sm4_s[a & 0xFF]);
 }
 
+/**
+ * @brief Internal helper for SM4 lin
+ */
 static cgraph_uint32_t __sm4_lin(cgraph_uint32_t b) {
   return b ^ SM4_ROTL(b, 2) ^ SM4_ROTL(b, 10) ^ SM4_ROTL(b, 18) ^
          SM4_ROTL(b, 24);
 }
 
+/**
+ * @brief Internal helper for SM4 keyexpand
+ */
 static void __sm4_keyexpand(const cgraph_uint8_t key[16],
                             cgraph_uint32_t rk[32]) {
   cgraph_uint32_t k[4];
@@ -275,6 +299,9 @@ static void __sm4_keyexpand(const cgraph_uint8_t key[16],
   }
 }
 
+/**
+ * @brief Internal helper for SM4 crypt
+ */
 static void __sm4_crypt(const cgraph_uint8_t in[16], cgraph_uint8_t out[16],
                         const cgraph_uint32_t rk[32]) {
   cgraph_uint32_t x[36];
@@ -292,6 +319,9 @@ static void __sm4_crypt(const cgraph_uint8_t in[16], cgraph_uint8_t out[16],
   __hash_bs32(out + 12, x[32]);
 }
 
+/**
+ * @brief Encrypt the byte buffer with SM4 and fold each block into the result
+ */
 cgraph_hash128_t cgraph_encrypt_sm4(const cgraph_uint8_t *data,
                                     const cgraph_size_t len) {
   cgraph_hash128_t res;
@@ -309,6 +339,9 @@ cgraph_hash128_t cgraph_encrypt_sm4(const cgraph_uint8_t *data,
   return res;
 }
 
+/**
+ * @brief Decrypt the byte buffer with SM4 and fold each block into the result
+ */
 cgraph_hash128_t cgraph_decrypt_sm4(const cgraph_uint8_t *data,
                                     const cgraph_size_t len) {
   cgraph_hash128_t res;
@@ -333,6 +366,9 @@ cgraph_hash128_t cgraph_decrypt_sm4(const cgraph_uint8_t *data,
 
 #define __DES_GETBIT(v, pos) (((v) >> (pos)) & 1U)
 
+/**
+ * @brief Internal helper for DES f
+ */
 static void __des_f(cgraph_uint8_t r[4], const cgraph_uint8_t sk[6]) {
   cgraph_uint32_t rv = __hash_bd32(r);
   cgraph_uint8_t e48[6] = {0};
@@ -371,6 +407,9 @@ static void __des_f(cgraph_uint8_t r[4], const cgraph_uint8_t sk[6]) {
   __hash_bs32(r, pv);
 }
 
+/**
+ * @brief Internal helper for DES crypt
+ */
 static void __des_crypt(const cgraph_uint8_t in[8], cgraph_uint8_t out[8],
                         const cgraph_uint8_t key[8],
                         const cgraph_bool_t enc) {
@@ -446,6 +485,9 @@ static void __des_crypt(const cgraph_uint8_t in[8], cgraph_uint8_t out[8],
   }
 }
 
+/**
+ * @brief Encrypt the byte buffer with DES and fold each block into the result
+ */
 cgraph_hash128_t cgraph_encrypt_des(const cgraph_uint8_t *data,
                                     const cgraph_size_t len) {
   cgraph_hash128_t res;
@@ -462,6 +504,9 @@ cgraph_hash128_t cgraph_encrypt_des(const cgraph_uint8_t *data,
   return res;
 }
 
+/**
+ * @brief Decrypt the byte buffer with DES and fold each block into the result
+ */
 cgraph_hash128_t cgraph_decrypt_des(const cgraph_uint8_t *data,
                                     const cgraph_size_t len) {
   cgraph_hash128_t res;
@@ -516,6 +561,9 @@ static void __aes_keyexpand128(const cgraph_uint8_t key[16],
 #define __AES_XT(v)                                                            \
   ((cgraph_uint8_t)(((v) << 1) ^ ((((v) >> 7) & 1U) * 0x1b)))
 
+/**
+ * @brief Internal helper for AES subbytes
+ */
 static void __aes_subbytes(cgraph_uint8_t s[16],
                            const cgraph_uint8_t box[256]) {
   cgraph_size_t i;
@@ -524,6 +572,9 @@ static void __aes_subbytes(cgraph_uint8_t s[16],
   }
 }
 
+/**
+ * @brief Internal helper for AES shiftrows
+ */
 static void __aes_shiftrows(cgraph_uint8_t s[16]) {
   /** rows 1..3 rotate left by 1..3 (state is column-major) */
   const cgraph_uint8_t t = s[1];
@@ -548,6 +599,9 @@ static void __aes_shiftrows(cgraph_uint8_t s[16]) {
   }
 }
 
+/**
+ * @brief Internal helper for AES ishiftrows
+ */
 static void __aes_ishiftrows(cgraph_uint8_t s[16]) {
   const cgraph_uint8_t t = s[13];
   s[13] = s[9];
@@ -571,6 +625,9 @@ static void __aes_ishiftrows(cgraph_uint8_t s[16]) {
   }
 }
 
+/**
+ * @brief Internal helper for AES mixcolumns
+ */
 static void __aes_mixcolumns(cgraph_uint8_t s[16]) {
   cgraph_size_t i;
   for (i = 0; i < 4; i++) {
@@ -584,6 +641,9 @@ static void __aes_mixcolumns(cgraph_uint8_t s[16]) {
   }
 }
 
+/**
+ * @brief Internal helper for AES gfmul
+ */
 static cgraph_uint8_t __aes_gfmul(cgraph_uint8_t a, cgraph_uint8_t b) {
   cgraph_uint8_t p = 0;
   cgraph_size_t i;
@@ -619,6 +679,9 @@ static void __aes_imixcolumns(cgraph_uint8_t s[16]) {
   }
 }
 
+/**
+ * @brief Internal helper for AES encrypt
+ */
 static void __aes_encrypt(const cgraph_uint8_t in[16], cgraph_uint8_t out[16],
                           const cgraph_uint8_t rk[176]) {
   cgraph_uint8_t s[16];
@@ -645,6 +708,9 @@ static void __aes_encrypt(const cgraph_uint8_t in[16], cgraph_uint8_t out[16],
   cgraph_memcpy(out, s, 16);
 }
 
+/**
+ * @brief Internal helper for AES decrypt
+ */
 static void __aes_decrypt(const cgraph_uint8_t in[16], cgraph_uint8_t out[16],
                           const cgraph_uint8_t rk[176]) {
   cgraph_uint8_t s[16];
@@ -671,6 +737,9 @@ static void __aes_decrypt(const cgraph_uint8_t in[16], cgraph_uint8_t out[16],
   cgraph_memcpy(out, s, 16);
 }
 
+/**
+ * @brief Encrypt the byte buffer with AES and fold each block into the result
+ */
 cgraph_hash128_t cgraph_encrypt_aes(const cgraph_uint8_t *data,
                                     const cgraph_size_t len) {
   cgraph_hash128_t res;
@@ -688,6 +757,9 @@ cgraph_hash128_t cgraph_encrypt_aes(const cgraph_uint8_t *data,
   return res;
 }
 
+/**
+ * @brief Decrypt the byte buffer with AES and fold each block into the result
+ */
 cgraph_hash128_t cgraph_decrypt_aes(const cgraph_uint8_t *data,
                                     const cgraph_size_t len) {
   cgraph_hash128_t res;
@@ -728,6 +800,9 @@ static const cgraph_uint32_t __md5_k[64] = {
 
 #define MD5_ROTL(v, n) (((v) << (n)) | ((v) >> (32 - (n))))
 
+/**
+ * @brief Internal helper for MD5 block
+ */
 static void __md5_block(cgraph_uint32_t state[4],
                         const cgraph_uint8_t block[64]) {
   cgraph_uint32_t a = state[0], b = state[1], c = state[2], d = state[3];
@@ -770,6 +845,9 @@ static void __md5_block(cgraph_uint32_t state[4],
   state[3] += d;
 }
 
+/**
+ * @brief Compute the MD5 digest of the byte buffer
+ */
 cgraph_hash128_t cgraph_encrypt_md5(const cgraph_uint8_t *data,
                                     const cgraph_size_t len) {
   cgraph_hash128_t res;
@@ -820,14 +898,23 @@ static cgraph_uint32_t __sm3_rotl(cgraph_uint32_t v, const cgraph_size_t n) {
   return (v << n) | (v >> (32 - n));
 }
 
+/**
+ * @brief Internal helper for SM3 p0
+ */
 static cgraph_uint32_t __sm3_p0(cgraph_uint32_t v) {
   return v ^ __sm3_rotl(v, 9) ^ __sm3_rotl(v, 17);
 }
 
+/**
+ * @brief Internal helper for SM3 p1
+ */
 static cgraph_uint32_t __sm3_p1(cgraph_uint32_t v) {
   return v ^ __sm3_rotl(v, 15) ^ __sm3_rotl(v, 23);
 }
 
+/**
+ * @brief Internal helper for SM3 block
+ */
 static void __sm3_block(cgraph_uint32_t v[8], const cgraph_uint8_t block[64]) {
   cgraph_uint32_t w[68], wp[64];
   cgraph_uint32_t a = v[0], b = v[1], c = v[2], d = v[3], e = v[4], f = v[5],
@@ -873,6 +960,9 @@ static void __sm3_block(cgraph_uint32_t v[8], const cgraph_uint8_t block[64]) {
   v[7] ^= h;
 }
 
+/**
+ * @brief Compute the SM3 digest used by SM2 for the byte buffer
+ */
 cgraph_hash128_t cgraph_encrypt_sm2(const cgraph_uint8_t *data,
                                     const cgraph_size_t len) {
   /** SM2 uses the SM3 digest; expose its first 128 bits here */

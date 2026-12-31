@@ -11,6 +11,9 @@ static const cgraph_char_t *__cgraph_L1__ = CGRAPH_LOGIC_L1;
 static const cgraph_char_t *__cgraph_LZ__ = CGRAPH_LOGIC_LZ;
 static const cgraph_char_t *__cgraph_LX__ = CGRAPH_LOGIC_LX;
 
+/**
+ * @brief Encode the value as a string for cgraph_logic_t
+ */
 cgraph_char_t *FUNCTION(NAME, encode)(const TYPE cthis) {
   cgraph_char_t *res = NULL;
   switch (cthis) {
@@ -39,6 +42,9 @@ cgraph_char_t *FUNCTION(NAME, encode)(const TYPE cthis) {
   return res;
 }
 
+/**
+ * @brief Decode a value from a string for cgraph_logic_t
+ */
 TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
                             cgraph_bool_t *error) {
   TYPE res = CGRAPH_LX;
@@ -78,6 +84,9 @@ TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
   return res;
 }
 
+/**
+ * @brief Decode a sequence of values from text for cgraph_logic_t
+ */
 TYPE *FUNCTION(NAME, decodes)(const cgraph_char_t *cstr,
                               const cgraph_size_t len, cgraph_bool_t *error,
                               TYPE *cthis) {
@@ -120,10 +129,16 @@ TYPE *FUNCTION(NAME, decodes)(const cgraph_char_t *cstr,
   return cthis;
 }
 
+/**
+ * @brief Check logical less-than-or-equal for cgraph_logic_t
+ */
 cgraph_bool_t FUNCTION(NAME, leq)(const TYPE x, const TYPE y) {
   return CGRAPH_TEST(DATA_EQ(x, y));
 }
 
+/**
+ * @brief Check logical inequality for cgraph_logic_t
+ */
 cgraph_bool_t FUNCTION(NAME, lne)(const TYPE x, const TYPE y) {
   return CGRAPH_TEST(DATA_NE(x, y));
 }

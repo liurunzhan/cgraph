@@ -27,6 +27,9 @@ UTYPE FUNCTION(NAME, ushl_s)(const UTYPE x, const cgraph_size_t bits) {
 #endif
 }
 
+/**
+ * @brief Perform unsigned safe right shift
+ */
 UTYPE FUNCTION(NAME, ushr_s)(const UTYPE x, const cgraph_size_t bits) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return DATA_CFUNC((0 == bits), x);
@@ -35,18 +38,36 @@ UTYPE FUNCTION(NAME, ushr_s)(const UTYPE x, const cgraph_size_t bits) {
 #endif
 }
 
+/**
+ * @brief Perform unsigned safe bitwise AND
+ */
 UTYPE FUNCTION(NAME, uand_s)(const UTYPE x, const UTYPE y) { return AND(x, y); }
 
+/**
+ * @brief Perform unsigned safe bitwise OR
+ */
 UTYPE FUNCTION(NAME, uor_s)(const UTYPE x, const UTYPE y) { return OR(x, y); }
 
+/**
+ * @brief Perform unsigned safe bitwise NOT
+ */
 UTYPE FUNCTION(NAME, unot_s)(const UTYPE x) { return NOT(x); }
 
+/**
+ * @brief Perform unsigned safe bitwise XOR
+ */
 UTYPE FUNCTION(NAME, uxor_s)(const UTYPE x, const UTYPE y) { return XOR(x, y); }
 
+/**
+ * @brief Perform unsigned safe bitwise XNOR
+ */
 UTYPE FUNCTION(NAME, uxnor_s)(const UTYPE x, const UTYPE y) {
   return XNOR(x, y);
 }
 
+/**
+ * @brief Perform unsigned safe absolute value
+ */
 UTYPE FUNCTION(NAME, uabs_s)(const UTYPE x) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return ABS(x);
@@ -55,6 +76,9 @@ UTYPE FUNCTION(NAME, uabs_s)(const UTYPE x) {
 #endif
 }
 
+/**
+ * @brief Perform unsigned safe addition
+ */
 UTYPE FUNCTION(NAME, uadd_s)(const UTYPE x, const UTYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return ADD(x, y);
@@ -72,6 +96,9 @@ UTYPE FUNCTION(NAME, uadd_s)(const UTYPE x, const UTYPE y) {
 #endif
 }
 
+/**
+ * @brief Perform unsigned safe subtraction
+ */
 UTYPE FUNCTION(NAME, usub_s)(const UTYPE x, const UTYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return SUB(x, y);
@@ -89,6 +116,9 @@ UTYPE FUNCTION(NAME, usub_s)(const UTYPE x, const UTYPE y) {
 #endif
 }
 
+/**
+ * @brief Perform unsigned safe multiplication
+ */
 UTYPE FUNCTION(NAME, umul_s)(const UTYPE x, const UTYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return MUL(x, y);
@@ -106,6 +136,9 @@ UTYPE FUNCTION(NAME, umul_s)(const UTYPE x, const UTYPE y) {
 #endif
 }
 
+/**
+ * @brief Perform unsigned safe modular multiplication
+ */
 UTYPE FUNCTION(NAME, umul_mod_s)(const UTYPE x, const UTYPE y,
                                  const UTYPE mod) {
 #if defined(TYPE_BOOL)
@@ -130,6 +163,9 @@ UTYPE FUNCTION(NAME, umul_mod_s)(const UTYPE x, const UTYPE y,
 #endif
 }
 
+/**
+ * @brief Perform unsigned safe division
+ */
 UTYPE FUNCTION(NAME, udiv_s)(const UTYPE x, const UTYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return DIV(x, y);
@@ -161,6 +197,9 @@ UTYPE FUNCTION(NAME, udiv_s)(const UTYPE x, const UTYPE y) {
 #endif
 }
 
+/**
+ * @brief Perform unsigned safe exponentiation
+ */
 UTYPE FUNCTION(NAME, upow_s)(const UTYPE x, const UTYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return POW(x, y);
@@ -178,6 +217,9 @@ UTYPE FUNCTION(NAME, upow_s)(const UTYPE x, const UTYPE y) {
 #endif
 }
 
+/**
+ * @brief Perform unsigned modular exponentiation
+ */
 UTYPE FUNCTION(NAME, upow_mod_s)(const UTYPE x, const UTYPE n,
                                  const UTYPE mod) {
 #if defined(TYPE_BOOL)
@@ -198,6 +240,9 @@ UTYPE FUNCTION(NAME, upow_mod_s)(const UTYPE x, const UTYPE n,
 #endif
 }
 
+/**
+ * @brief Compute an unsigned integer square root
+ */
 UTYPE FUNCTION(NAME, usqrt_s)(const UTYPE x) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return DATA_FUNC(x);
@@ -217,22 +262,35 @@ UTYPE FUNCTION(NAME, usqrt_s)(const UTYPE x) {
 #endif
 }
 
+/**
+ * @brief Compute an unsigned integer inverse square root
+ */
 UTYPE FUNCTION(NAME, usqrt_inv_s)(const UTYPE x) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return DATA_FUNC(x);
 #else
-  return 0;
+  if (0 == x) {
+    return 0;
+  }
+
+  return (UTYPE)(1.0 / sqrt((double)x));
 #endif
 }
 
+/**
+ * @brief Compute an unsigned square-root modulus
+ */
 UTYPE FUNCTION(NAME, usqrt_mod_s)(const UTYPE x, const UTYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return DATA_FUNC(x);
 #else
-  return 0;
+  return (0 == y) ? 0 : (UTYPE)(FUNCTION(NAME, usqrt_s)(x) % y);
 #endif
 }
 
+/**
+ * @brief Compute an unsigned modular square root
+ */
 UTYPE FUNCTION(NAME, usqrt_modp_s)(const UTYPE x, const UTYPE p) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return DATA_FUNC(x);
@@ -241,6 +299,9 @@ UTYPE FUNCTION(NAME, usqrt_modp_s)(const UTYPE x, const UTYPE p) {
 #endif
 }
 
+/**
+ * @brief Compute an unsigned integer cube root
+ */
 UTYPE FUNCTION(NAME, ucube_s)(const UTYPE x) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return DATA_FUNC(x);
@@ -263,6 +324,9 @@ UTYPE FUNCTION(NAME, ucube_s)(const UTYPE x) {
 #endif
 }
 
+/**
+ * @brief Compute an unsigned central binomial coefficient
+ */
 UTYPE FUNCTION(NAME, ucomb2_s)(const UTYPE x) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return ABS(x);
@@ -278,16 +342,32 @@ UTYPE FUNCTION(NAME, ucomb2_s)(const UTYPE x) {
 #endif
 }
 
+/**
+ * @brief Compute an unsigned binomial coefficient
+ */
 UTYPE FUNCTION(NAME, ucomb_s)(const UTYPE x, const UTYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return ABS(x);
 #else
-  UTYPE res = 1;
+  UTYPE n = x, k = y, i;
+  cgraph_uint64_t res = 1;
+  if (k > n) {
+    return 0;
+  }
+  if (k > (n - k)) {
+    k = n - k;
+  }
+  for (i = 1; i <= k; i++) {
+    res = res * (n - k + i) / i;
+  }
 
-  return res;
+  return (UTYPE)res;
 #endif
 }
 
+/**
+ * @brief Compute an unsigned factorial
+ */
 UTYPE FUNCTION(NAME, ufact_s)(const UTYPE x) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return ABS(x);
@@ -304,6 +384,9 @@ UTYPE FUNCTION(NAME, ufact_s)(const UTYPE x) {
 #endif
 }
 
+/**
+ * @brief Safely shift left
+ */
 TYPE FUNCTION(NAME, shl_s)(const TYPE x, const cgraph_size_t bits) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return DATA_CFUNC((0 == bits), x);
@@ -313,6 +396,9 @@ TYPE FUNCTION(NAME, shl_s)(const TYPE x, const cgraph_size_t bits) {
 #endif
 }
 
+/**
+ * @brief Safely shift right
+ */
 TYPE FUNCTION(NAME, shr_s)(const TYPE x, const cgraph_size_t bits) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return DATA_CFUNC((0 == bits), x);
@@ -323,6 +409,9 @@ TYPE FUNCTION(NAME, shr_s)(const TYPE x, const cgraph_size_t bits) {
 #endif
 }
 
+/**
+ * @brief Safely compute the bitwise AND
+ */
 TYPE FUNCTION(NAME, and_s)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return AND(x, y);
@@ -333,6 +422,9 @@ TYPE FUNCTION(NAME, and_s)(const TYPE x, const TYPE y) {
 #endif
 }
 
+/**
+ * @brief Safely compute the bitwise OR
+ */
 TYPE FUNCTION(NAME, or_s)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return OR(x, y);
@@ -343,8 +435,14 @@ TYPE FUNCTION(NAME, or_s)(const TYPE x, const TYPE y) {
 #endif
 }
 
+/**
+ * @brief Safely compute the bitwise NOT
+ */
 TYPE FUNCTION(NAME, not_s)(const TYPE x) { return NOT(x); }
 
+/**
+ * @brief Safely compute the bitwise XOR
+ */
 TYPE FUNCTION(NAME, xor_s)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return XOR(x, y);
@@ -355,6 +453,9 @@ TYPE FUNCTION(NAME, xor_s)(const TYPE x, const TYPE y) {
 #endif
 }
 
+/**
+ * @brief Safely compute the bitwise XNOR
+ */
 TYPE FUNCTION(NAME, xnor_s)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return XNOR(x, y);
@@ -365,8 +466,14 @@ TYPE FUNCTION(NAME, xnor_s)(const TYPE x, const TYPE y) {
 #endif
 }
 
+/**
+ * @brief Safely compute the absolute value
+ */
 TYPE FUNCTION(NAME, abs_s)(const TYPE x) { return ABS(x); }
 
+/**
+ * @brief Safely add two values
+ */
 TYPE FUNCTION(NAME, add_s)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return ADD(x, y);
@@ -376,6 +483,9 @@ TYPE FUNCTION(NAME, add_s)(const TYPE x, const TYPE y) {
 #endif
 }
 
+/**
+ * @brief Safely subtract one value from another
+ */
 TYPE FUNCTION(NAME, sub_s)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return SUB(x, y);
@@ -385,6 +495,9 @@ TYPE FUNCTION(NAME, sub_s)(const TYPE x, const TYPE y) {
 #endif
 }
 
+/**
+ * @brief Safely multiply two values
+ */
 TYPE FUNCTION(NAME, mul_s)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return MUL(x, y);
@@ -396,6 +509,9 @@ TYPE FUNCTION(NAME, mul_s)(const TYPE x, const TYPE y) {
 #endif
 }
 
+/**
+ * @brief Safe compute or update the mul mod result
+ */
 TYPE FUNCTION(NAME, mul_mod_s)(const TYPE x, const TYPE y, const TYPE mod) {
 #if defined(TYPE_BOOL)
   return CGRAPH_FALSE == mod ? CGRAPH_FALSE : CGRAPH_AND(x, y);
@@ -419,6 +535,9 @@ TYPE FUNCTION(NAME, mul_mod_s)(const TYPE x, const TYPE y, const TYPE mod) {
 #endif
 }
 
+/**
+ * @brief Safely divide one value by another
+ */
 TYPE FUNCTION(NAME, div_s)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return DIV(x, y);
@@ -442,10 +561,16 @@ TYPE FUNCTION(NAME, div_mod_s)(const TYPE x, const TYPE y, const TYPE mod) {
 #endif
 }
 
+/**
+ * @brief Safely compute a power-of-two modulus
+ */
 TYPE FUNCTION(NAME, mod2_s)(const TYPE x, const TYPE y) {
   return x & (((UTYPE)(ONE << y)) - ONE);
 }
 
+/**
+ * @brief Safely raise a value to a power
+ */
 TYPE FUNCTION(NAME, pow_s)(const TYPE x, const TYPE y) {
 #if defined(TYPE_BOOL) || defined(TYPE_LOGIC)
   return POW(x, y);
@@ -463,6 +588,9 @@ TYPE FUNCTION(NAME, pow_s)(const TYPE x, const TYPE y) {
 #endif
 }
 
+/**
+ * @brief Compute modular exponentiation
+ */
 TYPE FUNCTION(NAME, pow_mod_s)(const TYPE x, const TYPE n, const TYPE mod) {
 #if defined(TYPE_BOOL)
   return (x) && (n) && (mod);
@@ -482,14 +610,23 @@ TYPE FUNCTION(NAME, pow_mod_s)(const TYPE x, const TYPE n, const TYPE mod) {
 #endif
 }
 
+/**
+ * @brief Compute the safe square root
+ */
 TYPE FUNCTION(NAME, sqrt_s)(const TYPE x) {
   return (0 <= x) ? FUNCTION(NAME, usqrt_s)(x) : MATH_ERROR;
 }
 
+/**
+ * @brief Compute the safe inverse square root
+ */
 TYPE FUNCTION(NAME, sqrt_inv_s)(const TYPE x) {
   return (0 <= x) ? FUNCTION(NAME, usqrt_inv_s)(x) : MATH_ERROR;
 }
 
+/**
+ * @brief Compute the safe cube root
+ */
 TYPE FUNCTION(NAME, cube_s)(const TYPE x) {
   return (0 <= x) ? FUNCTION(NAME, ucube_s)(x) : -FUNCTION(NAME, ucube_s)(-x);
 }

@@ -6,6 +6,9 @@
 #include "cgraph_bitset.h"
 #include "cgraph_assert.h"
 
+/**
+ * @brief Test helper allocating a bitset with the given width and value
+ */
 static TYPE *make_bitset(const cgraph_size_t width,
                          const cgraph_uint64_t value) {
   TYPE *x = FUNCTION(NAME, bitcalloc)(width, width);
@@ -18,6 +21,9 @@ static TYPE *make_bitset(const cgraph_size_t width,
   return x;
 }
 
+/**
+ * @brief Test helper extracting a 64-bit value from a bitset
+ */
 static cgraph_uint64_t bitset_value(const TYPE *x) {
   cgraph_uint64_t value = 0;
   cgraph_size_t i, bits = BITSET_BITS_NUM(x);
@@ -29,6 +35,9 @@ static cgraph_uint64_t bitset_value(const TYPE *x) {
   return value;
 }
 
+/**
+ * @brief Test helper reversing the low bits of a value
+ */
 static cgraph_uint64_t reverse_bits(cgraph_uint64_t value,
                                     const cgraph_size_t width) {
   cgraph_uint64_t result = 0;
@@ -41,6 +50,9 @@ static cgraph_uint64_t reverse_bits(cgraph_uint64_t value,
   return result;
 }
 
+/**
+ * @brief Test helper computing the expected Hamming code for a data word
+ */
 static cgraph_uint64_t hamming_expected(const cgraph_uint64_t data,
                                         const cgraph_size_t n) {
   cgraph_size_t parity = 0, total, pos, i;
@@ -73,6 +85,9 @@ static cgraph_uint64_t hamming_expected(const cgraph_uint64_t data,
   return code;
 }
 
+/**
+ * @brief Test program entry point
+ */
 int main(int argc, char *argv[]) {
   CGRAPH_ASSERT_BEGIN("bitset");
   TYPE *x, *y, *z;

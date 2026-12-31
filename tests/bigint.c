@@ -6,6 +6,9 @@
 #include "cgraph_bigint.h"
 #include "cgraph_assert.h"
 
+/**
+ * @brief Test helper checking text conversion
+ */
 static void test_text(const TYPE *value, const char *expected, const int line) {
   cgraph_char_t buf[256];
   cgraph_size_t len = FUNCTION(NAME, snprint)(buf, sizeof(buf), value);
@@ -17,6 +20,9 @@ static void test_text(const TYPE *value, const char *expected, const int line) {
 #define TEST_BIGINT(value, expected)                                           \
   test_text((value), (expected), __LINE__)
 
+/**
+ * @brief Test program entry point
+ */
 int main(int argc, char *argv[]) {
   CGRAPH_ASSERT_BEGIN("bigint");
   TYPE *a = FUNCTION(NAME, atoi)("1234567890");

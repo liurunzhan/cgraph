@@ -29,6 +29,9 @@
 #define F_OK 0
 #endif
 
+/**
+ * @brief Check whether a string is a valid path
+ */
 cgraph_bool_t cgraph_file_ispath(const cgraph_char_t *path) {
   cgraph_bool_t res = CGRAPH_FALSE;
 #ifdef access
@@ -40,6 +43,9 @@ cgraph_bool_t cgraph_file_ispath(const cgraph_char_t *path) {
   return res;
 }
 
+/**
+ * @brief Check whether a path refers to an existing regular file
+ */
 cgraph_bool_t cgraph_file_isfile(const cgraph_char_t *path) {
   cgraph_bool_t res = CGRAPH_FALSE;
 #ifdef access
@@ -52,6 +58,9 @@ cgraph_bool_t cgraph_file_isfile(const cgraph_char_t *path) {
   return res;
 }
 
+/**
+ * @brief Check whether a path refers to a readable file
+ */
 cgraph_bool_t cgraph_file_isrfile(const cgraph_char_t *path) {
   cgraph_bool_t res = CGRAPH_FALSE;
   FILE *fp = NULL;
@@ -67,6 +76,9 @@ cgraph_bool_t cgraph_file_isrfile(const cgraph_char_t *path) {
   return res;
 }
 
+/**
+ * @brief Check whether a path refers to a directory
+ */
 cgraph_bool_t cgraph_file_isdir(const cgraph_char_t *path) {
   cgraph_bool_t res = CGRAPH_FALSE;
 #ifdef access
@@ -79,6 +91,9 @@ cgraph_bool_t cgraph_file_isdir(const cgraph_char_t *path) {
   return res;
 }
 
+/**
+ * @brief Check whether a path ends with the given suffix
+ */
 cgraph_bool_t cgraph_file_issuffix(const cgraph_char_t *path,
                                    const cgraph_char_t *suffix) {
   cgraph_bool_t res = CGRAPH_FALSE;
@@ -110,6 +125,9 @@ cgraph_bool_t cgraph_file_issuffix(const cgraph_char_t *path,
   return res;
 }
 
+/**
+ * @brief Check whether a path starts with the given prefix
+ */
 cgraph_bool_t cgraph_file_startswith(const cgraph_char_t *path,
                                      const cgraph_char_t *prefix) {
   cgraph_bool_t res = CGRAPH_FALSE;
@@ -132,6 +150,9 @@ cgraph_bool_t cgraph_file_startswith(const cgraph_char_t *path,
   return res;
 }
 
+/**
+ * @brief Check whether a path ends with the given suffix
+ */
 cgraph_bool_t cgraph_file_endswith(const cgraph_char_t *path,
                                    const cgraph_char_t *suffix) {
   cgraph_bool_t res = CGRAPH_FALSE;
@@ -159,6 +180,9 @@ cgraph_bool_t cgraph_file_endswith(const cgraph_char_t *path,
   return res;
 }
 
+/**
+ * @brief Extract the directory prefix of a path
+ */
 cgraph_char_t *cgraph_file_path(cgraph_char_t *buffer, const cgraph_size_t size,
                                 const cgraph_char_t *path) {
   cgraph_size_t _size = size - 1;
@@ -187,6 +211,9 @@ cgraph_char_t *cgraph_file_path(cgraph_char_t *buffer, const cgraph_size_t size,
   return buffer;
 }
 
+/**
+ * @brief Extract the file name component of a path
+ */
 cgraph_char_t *cgraph_file_name(cgraph_char_t *buffer, const cgraph_size_t size,
                                 const cgraph_char_t *path) {
   cgraph_size_t _size = size - 1;
@@ -211,6 +238,9 @@ cgraph_char_t *cgraph_file_name(cgraph_char_t *buffer, const cgraph_size_t size,
   return buffer;
 }
 
+/**
+ * @brief Extract the suffix, including the last dot, from a path
+ */
 cgraph_char_t *cgraph_file_suffix(cgraph_char_t *buffer,
                                   const cgraph_size_t size,
                                   const cgraph_char_t *path) {
@@ -243,6 +273,9 @@ cgraph_char_t *cgraph_file_suffix(cgraph_char_t *buffer,
   return buffer;
 }
 
+/**
+ * @brief Join variadic path components into one buffer
+ */
 cgraph_char_t *cgraph_file_joinpath(cgraph_char_t *root,
                                     const cgraph_size_t size, ...) {
   va_list args;
@@ -277,6 +310,9 @@ CERROR:
   return root;
 }
 
+/**
+ * @brief List the entries of a directory
+ */
 cgraph_char_t **cgraph_file_walk(const cgraph_char_t *path) {
   cgraph_char_t **ext = NULL;
 #ifdef access
@@ -391,6 +427,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Write a buffer to a file stream in reverse order
+ */
 cgraph_size_t cgraph_file_frputs(const cgraph_char_t *cbuf,
                                  const cgraph_size_t size, FILE *fp) {
   cgraph_char_t *data = NULL;
@@ -414,6 +453,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Append a platform line ending to a buffer at position pos
+ */
 __INLINE__ cgraph_size_t cgraph_file_sprintln(cgraph_char_t *cbuf,
                                               const cgraph_size_t size,
                                               const cgraph_size_t pos) {
@@ -430,17 +472,29 @@ __INLINE__ cgraph_size_t cgraph_file_sprintln(cgraph_char_t *cbuf,
   return __PLAT_ENDL_SIZE;
 }
 
+/**
+ * @brief Write the platform line ending to a file stream
+ */
 __INLINE__ cgraph_size_t cgraph_file_fprintln(FILE *fp) {
   return fputs(__PLAT_ENDL, fp);
 }
 
+/**
+ * @brief Write the platform line ending to standard output
+ */
 cgraph_size_t cgraph_file_println(void) { return cgraph_file_fprintln(stdout); }
 
+/**
+ * @brief Format a variadic argument list to a file stream
+ */
 cgraph_size_t cgraph_file_vfprintf(FILE *fp, const cgraph_char_t *format,
                                    va_list args) {
   return vfprintf(fp, format, args);
 }
 
+/**
+ * @brief Format variadic arguments to a file stream
+ */
 cgraph_size_t cgraph_file_fprintf(FILE *fp, const cgraph_char_t *format, ...) {
   cgraph_size_t _size = 0;
   va_list args;
@@ -461,6 +515,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Format variadic arguments to standard output
+ */
 cgraph_size_t cgraph_file_printf(const cgraph_char_t *format, ...) {
   cgraph_size_t _size = 0;
   va_list args;
@@ -471,6 +528,9 @@ cgraph_size_t cgraph_file_printf(const cgraph_char_t *format, ...) {
   return _size;
 }
 
+/**
+ * @brief Format a message and write it with a newline to a file stream
+ */
 cgraph_size_t cgraph_file_fprintfln(FILE *fp, const cgraph_char_t *format,
                                     ...) {
   cgraph_size_t _size = 0;
@@ -493,6 +553,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Format a message and write it with a newline to standard output
+ */
 cgraph_size_t cgraph_file_printfln(const cgraph_char_t *format, ...) {
   cgraph_size_t _size = 0;
   va_list args;
@@ -504,6 +567,9 @@ cgraph_size_t cgraph_file_printfln(const cgraph_char_t *format, ...) {
   return _size;
 }
 
+/**
+ * @brief Format a variadic argument list into a bounded buffer
+ */
 cgraph_size_t cgraph_file_vsnprintf(cgraph_char_t *cbuf,
                                     const cgraph_size_t size,
                                     const cgraph_char_t *format, va_list args) {
@@ -530,6 +596,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Format variadic arguments into a bounded buffer
+ */
 cgraph_size_t cgraph_file_snprintf(cgraph_char_t *cbuf,
                                    const cgraph_size_t size,
                                    const cgraph_char_t *format, ...) {
@@ -554,6 +623,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Format into a bounded buffer and write the result to a file stream
+ */
 extern cgraph_size_t cgraph_file_fsnprintf(FILE *fp, cgraph_char_t *cbuf,
                                            const cgraph_size_t size,
                                            const cgraph_char_t *format, ...) {
@@ -584,6 +656,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Flush buffered data of a file stream
+ */
 cgraph_size_t cgraph_file_fflush(FILE *fp) {
   if (CGRAPH_ISNFILE(fp)) {
     goto CERROR;
@@ -599,6 +674,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Open a file with the given mode
+ */
 FILE *cgraph_file_fopen(cgraph_char_t *file, cgraph_char_t *mode) {
   FILE *fp = fopen(file, mode);
   if (NULL == fp) {
@@ -615,6 +693,9 @@ CERROR:
   return NULL;
 }
 
+/**
+ * @brief Close a file stream
+ */
 cgraph_bool_t cgraph_file_fclose(FILE *fp) {
   if (NULL == fp) {
     goto CERROR;
@@ -633,6 +714,9 @@ CERROR:
   return CGRAPH_FALSE;
 }
 
+/**
+ * @brief Read one line from a file stream into a buffer
+ */
 cgraph_size_t cgraph_file_fgets(cgraph_char_t *cbuf, const cgraph_size_t size,
                                 FILE *fp) {
   cgraph_size_t len = 0, _size = size - 1;
@@ -673,6 +757,9 @@ cgraph_size_t cgraph_file_fgets(cgraph_char_t *cbuf, const cgraph_size_t size,
   return 0;
 }
 
+/**
+ * @brief Read text from a file stream into a buffer
+ */
 cgraph_size_t cgraph_file_fread(cgraph_char_t *cbuf, const cgraph_size_t size,
                                 FILE *fp) {
   cgraph_size_t len = 0;
@@ -698,6 +785,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Read the first line of a file without changing its position
+ */
 cgraph_size_t cgraph_file_header(cgraph_char_t *cbuf, const cgraph_size_t size,
                                  FILE *fp) {
   cgraph_size_t len = 0;
@@ -725,6 +815,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Read the specified row from a file stream
+ */
 cgraph_size_t cgraph_file_row(cgraph_char_t *cbuf, const cgraph_size_t size,
                               const cgraph_size_t row, FILE *fp) {
   cgraph_size_t len = 0;
@@ -759,6 +852,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Count the lines of a file stream without changing its position
+ */
 cgraph_size_t cgraph_file_rows(FILE *fp) {
   cgraph_size_t rows = 0;
   fpos_t fp_init;
@@ -790,6 +886,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Count the columns of the first row using the given separators
+ */
 cgraph_size_t cgraph_file_columns(cgraph_char_t *cbuf, const cgraph_size_t size,
                                   cgraph_char_t *sep, FILE *fp) {
   cgraph_size_t columns = 0;
@@ -820,6 +919,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Return the file size in bytes as a 32-bit integer
+ */
 cgraph_int32_t cgraph_file_size32(FILE *fp) {
   cgraph_int32_t len = 0;
   fpos_t pos_init;
@@ -843,6 +945,9 @@ CERROR:
   return 0;
 }
 
+/**
+ * @brief Return the file size in bytes as a 64-bit integer
+ */
 cgraph_int64_t cgraph_file_size64(FILE *fp) {
   cgraph_int64_t len = 0;
   fpos_t pos_init;
@@ -880,6 +985,9 @@ static const union cgraph_endian_t {
 } cgraph_file_endian = {0x01};
 #endif
 
+/**
+ * @brief Query the platform name, path separator, line ending, and endianness
+ */
 void cgraph_file_os(cgraph_char_t **os, cgraph_char_t **path_sep,
                     cgraph_char_t **line_end, cgraph_bool_t *cpu_isle) {
   if (NULL != os) {
@@ -902,22 +1010,40 @@ void cgraph_file_os(cgraph_char_t **os, cgraph_char_t **path_sep,
   }
 }
 
+/**
+ * @brief Check whether the platform is Windows
+ */
 __INLINE__ cgraph_bool_t cgraph_file_iswin(void) {
   return CGRAPH_TEST(__PLAT_TYPE == CGRAPH_PLAT_WINDOWS);
 }
 
+/**
+ * @brief Check whether the platform is Cygwin
+ */
 __INLINE__ cgraph_bool_t cgraph_file_iscygwin(void) {
   return CGRAPH_TEST(__PLAT_TYPE == CGRAPH_PLAT_CYGWIN);
 }
 
+/**
+ * @brief Check whether the platform is Unix-like
+ */
 __INLINE__ cgraph_bool_t cgraph_file_isunix(void) {
   return CGRAPH_TEST(__PLAT_TYPE == CGRAPH_PLAT_UNIX);
 }
 
+/**
+ * @brief Return the platform path separator string
+ */
 __INLINE__ const cgraph_char_t *cgraph_file_psplit(void) { return _path_split; }
 
+/**
+ * @brief Return the platform line-ending string
+ */
 __INLINE__ const cgraph_char_t *cgraph_file_lend(void) { return _line_end; }
 
+/**
+ * @brief Check whether the CPU uses little-endian byte order
+ */
 __INLINE__ cgraph_bool_t cgraph_file_cpu_isle(void) {
   return (cgraph_file_endian.byte[0] ? CGRAPH_TRUE : CGRAPH_FALSE);
 }

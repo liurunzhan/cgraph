@@ -80,93 +80,324 @@
 
 #include "cgraph_template_data.ht"
 
+/**
+ * @brief Set a fractional bit
+ */
 extern TYPE FUNCTION(NAME, setfrac)(const TYPE x, const cgraph_int_t bit);
+/**
+ * @brief Set multiple fractional bits
+ */
 extern TYPE FUNCTION(NAME, setfracs)(const TYPE x, const cgraph_int_t y);
+/**
+ * @brief Clear a fractional bit
+ */
 extern TYPE FUNCTION(NAME, clrfrac)(const TYPE x, const cgraph_int_t bit);
+/**
+ * @brief Clear multiple fractional bits
+ */
 extern TYPE FUNCTION(NAME, clrfracs)(const TYPE x);
+/**
+ * @brief Shift the fractional part left
+ */
 extern TYPE FUNCTION(NAME, shlfrac)(const TYPE x, const cgraph_int_t y);
+/**
+ * @brief Shift the fractional part right
+ */
 extern TYPE FUNCTION(NAME, shrfrac)(const TYPE x, const cgraph_int_t y);
+/**
+ * @brief Add to the fractional part
+ */
 extern TYPE FUNCTION(NAME, addfrac)(const TYPE x, const cgraph_int_t y);
+/**
+ * @brief Subtract from the fractional part
+ */
 extern TYPE FUNCTION(NAME, subfrac)(const TYPE x, const cgraph_int_t y);
+/**
+ * @brief Multiply the fractional part
+ */
 extern TYPE FUNCTION(NAME, mulfrac)(const TYPE x, const cgraph_int_t y);
+/**
+ * @brief Divide the fractional part
+ */
 extern TYPE FUNCTION(NAME, divfrac)(const TYPE x, const cgraph_int_t y);
 
 /** exponent part of a software-defined signed floating-point number */
 extern TYPE FUNCTION(NAME, setexp)(const TYPE x, const cgraph_int_t bit);
+/**
+ * @brief Set the exponent bits
+ */
 extern TYPE FUNCTION(NAME, setexps)(const TYPE x, const cgraph_int_t y);
+/**
+ * @brief Clear an exponent bit
+ */
 extern TYPE FUNCTION(NAME, clrexp)(const TYPE x, const cgraph_int_t bit);
+/**
+ * @brief Clear the exponent bits
+ */
 extern TYPE FUNCTION(NAME, clrexps)(const TYPE x);
+/**
+ * @brief Shift the exponent left
+ */
 extern TYPE FUNCTION(NAME, shlexp)(const TYPE x, const cgraph_int_t y);
+/**
+ * @brief Shift the exponent right
+ */
 extern TYPE FUNCTION(NAME, shrexp)(const TYPE x, const cgraph_int_t y);
+/**
+ * @brief Add to the exponent
+ */
 extern TYPE FUNCTION(NAME, addexp)(const TYPE x, const cgraph_int_t y);
+/**
+ * @brief Subtract from the exponent
+ */
 extern TYPE FUNCTION(NAME, subexp)(const TYPE x, const cgraph_int_t y);
+/**
+ * @brief Multiply the exponent
+ */
 extern TYPE FUNCTION(NAME, mulexp)(const TYPE x, const cgraph_int_t y);
+/**
+ * @brief Divide the exponent
+ */
 extern TYPE FUNCTION(NAME, divexp)(const TYPE x, const cgraph_int_t y);
 
 /** software-defined signed floating-point number functions */
 extern TYPE FUNCTION(NAME, initf32)(const cgraph_float32_t x);
+/**
+ * @brief Convert the value to float32
+ */
 extern cgraph_float32_t FUNCTION(NAME, tof32)(const TYPE x);
+/**
+ * @brief Initialize a value from a float64 value
+ */
 extern TYPE FUNCTION(NAME, initf64)(const cgraph_float64_t x);
+/**
+ * @brief Convert the value to float64
+ */
 extern cgraph_float64_t FUNCTION(NAME, tof64)(const TYPE x);
+/**
+ * @brief Compose a software float from sign, exponent, and fraction
+ */
 extern TYPE FUNCTION(NAME, initsef)(const cgraph_bool_t signbit,
                                     const DATA_TYPE exp, const DATA_UTYPE frac);
 
+/**
+ * @brief Normalize the representation of the value
+ */
 extern TYPE FUNCTION(NAME, fmt)(const TYPE x);
+/**
+ * @brief Return the one value
+ */
 extern TYPE FUNCTION(NAME, one)(void);
+/**
+ * @brief Return the zero value
+ */
 extern TYPE FUNCTION(NAME, zero)(void);
+/**
+ * @brief Return the additive inverse or opposite value
+ */
 extern TYPE FUNCTION(NAME, opp)(const TYPE x);
+/**
+ * @brief Compute the magnitude as a scalar
+ */
 extern TYPE FUNCTION(NAME, fabs)(const TYPE x);
 
+/**
+ * @brief Compare two software floats for equality
+ */
 extern cgraph_bool_t FUNCTION(NAME, eq_s)(const TYPE x, const TYPE y);
+/**
+ * @brief Compare two software floats for inequality
+ */
 extern cgraph_bool_t FUNCTION(NAME, ne_s)(const TYPE x, const TYPE y);
+/**
+ * @brief Compare two software floats with greater-than
+ */
 extern cgraph_bool_t FUNCTION(NAME, gt_s)(const TYPE x, const TYPE y);
+/**
+ * @brief Compare two software floats with greater-than-or-equal
+ */
 extern cgraph_bool_t FUNCTION(NAME, ge_s)(const TYPE x, const TYPE y);
+/**
+ * @brief Compare two software floats with less-than
+ */
 extern cgraph_bool_t FUNCTION(NAME, lt_s)(const TYPE x, const TYPE y);
+/**
+ * @brief Compare two software floats with less-than-or-equal
+ */
 extern cgraph_bool_t FUNCTION(NAME, le_s)(const TYPE x, const TYPE y);
 
+/**
+ * @brief Check whether the value is one
+ */
 extern cgraph_bool_t FUNCTION(NAME, isone)(const TYPE x);
+/**
+ * @brief Check whether the value is zero
+ */
 extern cgraph_bool_t FUNCTION(NAME, iszero)(const TYPE x);
+/**
+ * @brief Check that the value lies strictly between the minimum and maximum
+ */
 extern cgraph_bool_t FUNCTION(NAME, test)(const TYPE x);
+/**
+ * @brief Check whether the value is NaN
+ */
 extern cgraph_bool_t FUNCTION(NAME, isnan)(const TYPE x);
+/**
+ * @brief Check whether the value is positive infinity
+ */
 extern cgraph_bool_t FUNCTION(NAME, ispinf)(const TYPE x);
+/**
+ * @brief Check whether the value is negative infinity
+ */
 extern cgraph_bool_t FUNCTION(NAME, isninf)(const TYPE x);
+/**
+ * @brief Check whether the value is infinite
+ */
 extern cgraph_bool_t FUNCTION(NAME, isinf)(const TYPE x);
 
+/**
+ * @brief addition of two software floats IEEE-754 style with round-to-nearest-
+ *        even; subnormals are flushed to zero; NaN wins over everything;
+ *        infinities combine per IEEE rules
+ */
 extern TYPE FUNCTION(NAME, add)(const TYPE x, const TYPE y);
+/**
+ * @brief Subtract one value from another
+ */
 extern TYPE FUNCTION(NAME, sub)(const TYPE x, const TYPE y);
+/**
+ * @brief multiplication of two software floats Round-to-nearest-even; subnormals
+ *        are flushed to zero; NaN and infinity follow the IEEE rules (inf * 0 =
+ *        NaN)
+ */
 extern TYPE FUNCTION(NAME, mul)(const TYPE x, const TYPE y);
+/**
+ * @brief division of two software floats Round-to-nearest-even; subnormals are
+ *        flushed to zero; 0 / 0, inf / inf and x / 0 (x finite) follow the IEEE
+ *        rules (NaN, NaN, +-inf)
+ */
 extern TYPE FUNCTION(NAME, div)(const TYPE x, const TYPE y);
+/**
+ * @brief Return the sign bit information
+ */
 extern cgraph_int_t FUNCTION(NAME, signbit)(const TYPE x);
+/**
+ * @brief Split into mantissa and exponent
+ */
 extern TYPE FUNCTION(NAME, frexp)(const TYPE x, TYPE *y);
+/**
+ * @brief Scale a value by a power of two
+ */
 extern TYPE FUNCTION(NAME, ldexp)(const TYPE x, const TYPE y);
+/**
+ * @brief Divide two values using integer division
+ */
 extern TYPE FUNCTION(NAME, idiv)(const TYPE x, const TYPE y);
+/**
+ * @brief x mod y: sign follows the dividend (fmod semantics)
+ */
 extern TYPE FUNCTION(NAME, mod)(const TYPE x, const TYPE y);
+/**
+ * @brief Compute the floating-point remainder
+ */
 extern TYPE FUNCTION(NAME, fmod)(const TYPE x, const TYPE y);
+/**
+ * @brief Split into integer and fractional parts
+ */
 extern TYPE FUNCTION(NAME, modf)(const TYPE x, TYPE *y);
 
+/**
+ * @brief Compute the absolute value
+ */
 extern TYPE FUNCTION(NAME, abs)(const TYPE x);
+/**
+ * @brief Compute the natural logarithm
+ */
 extern TYPE FUNCTION(NAME, log)(const TYPE x);
+/**
+ * @brief Compute the base-2 logarithm
+ */
 extern TYPE FUNCTION(NAME, log2)(const TYPE x);
+/**
+ * @brief Compute the base-10 logarithm
+ */
 extern TYPE FUNCTION(NAME, log10)(const TYPE x);
+/**
+ * @brief Compute the exponential
+ */
 extern TYPE FUNCTION(NAME, exp)(const TYPE x);
+/**
+ * @brief Compute the square root
+ */
 extern TYPE FUNCTION(NAME, sqrt)(const TYPE x);
+/**
+ * @brief Compute the cube root
+ */
 extern TYPE FUNCTION(NAME, cube)(const TYPE x);
+/**
+ * @brief Raise a value to the given power
+ */
 extern TYPE FUNCTION(NAME, pow)(const TYPE x, const TYPE y);
 
+/**
+ * @brief Compute the sine
+ */
 extern TYPE FUNCTION(NAME, sin)(const TYPE x);
+/**
+ * @brief Compute the cosine
+ */
 extern TYPE FUNCTION(NAME, cos)(const TYPE x);
+/**
+ * @brief Compute the tangent
+ */
 extern TYPE FUNCTION(NAME, tan)(const TYPE x);
+/**
+ * @brief Compute the cotangent
+ */
 extern TYPE FUNCTION(NAME, cot)(const TYPE x);
+/**
+ * @brief Compute the secant
+ */
 extern TYPE FUNCTION(NAME, sec)(const TYPE x);
+/**
+ * @brief Compute the cosecant
+ */
 extern TYPE FUNCTION(NAME, csc)(const TYPE x);
 
+/**
+ * @brief Compute the hyperbolic sine
+ */
 extern TYPE FUNCTION(NAME, sinh)(const TYPE x);
+/**
+ * @brief Compute the hyperbolic cosine
+ */
 extern TYPE FUNCTION(NAME, cosh)(const TYPE x);
+/**
+ * @brief Compute the hyperbolic tangent
+ */
 extern TYPE FUNCTION(NAME, tanh)(const TYPE x);
+/**
+ * @brief Compute the hyperbolic cotangent
+ */
 extern TYPE FUNCTION(NAME, coth)(const TYPE x);
+/**
+ * @brief Compute the hyperbolic secant
+ */
 extern TYPE FUNCTION(NAME, sech)(const TYPE x);
+/**
+ * @brief Compute the hyperbolic cosecant
+ */
 extern TYPE FUNCTION(NAME, csch)(const TYPE x);
 
+/**
+ * @brief Compute the arcsine
+ */
 extern TYPE FUNCTION(NAME, asin)(const TYPE x);
+/**
+ * @brief Compute the arccosine
+ */
 extern TYPE FUNCTION(NAME, acos)(const TYPE x);
+/**
+ * @brief Compute the arctangent
+ */
 extern TYPE FUNCTION(NAME, atan)(const TYPE x);

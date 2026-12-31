@@ -4,6 +4,9 @@
 #include "cgraph.h"
 #include "cgraph_assert.h"
 
+/**
+ * @brief Test program entry point
+ */
 int main(int argc, char *argv[]) {
   CGRAPH_ASSERT_BEGIN("cgraph");
   cgraph_char_t *data = " abc[20] | _abc123", *name = &data[1];

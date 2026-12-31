@@ -138,62 +138,152 @@
 
 #include "cgraph_template_data.ht"
 
+/**
+ * @brief Compute the exponential
+ */
 extern TYPE FUNCTION(NAME, exp)(const TYPE x);
+/**
+ * @brief Return the value of pi
+ */
 extern TYPE FUNCTION(NAME, pi)(void);
 
+/**
+ * @brief Count significant decimal digits
+ */
 extern cgraph_size_t FUNCTION(NAME, digits)(const cgraph_bool_t ispos);
+/**
+ * @brief Extract the floating-point exponent
+ */
 extern cgraph_int_t FUNCTION(NAME, fexp)(const TYPE x);
 
+/**
+ * @brief Set the comparison epsilon
+ */
 extern void FUNCTION(NAME, seteps)(const TYPE eps);
+/**
+ * @brief Get the comparison epsilon
+ */
 extern TYPE FUNCTION(NAME, geteps)(void);
+/**
+ * @brief Restore the default comparison epsilon
+ */
 extern void FUNCTION(NAME, unseteps)(void);
+/**
+ * @brief Check whether the value equals the comparison epsilon
+ */
 extern cgraph_bool_t FUNCTION(NAME, iseps)(const TYPE data);
 
+/**
+ * @brief get the minimum value in given range [start, end]
+ */
 extern TYPE FUNCTION(NAME, rmin)(const TYPE start, const TYPE end,
                                  TYPE func(const TYPE x));
+/**
+ * @brief gradient descent to get the minimum value in given range [start, end]
+ */
 extern TYPE FUNCTION(NAME, rmin_gradient_descent)(const TYPE start,
                                                   const TYPE end,
                                                   const TYPE alpha,
                                                   TYPE func(const TYPE x));
 
+/**
+ * @brief get the maximum value in given range [start, end]
+ */
 extern TYPE FUNCTION(NAME, rmax)(const TYPE start, const TYPE end,
                                  TYPE func(const TYPE x));
+/**
+ * @brief gradient boosting to get the maximum value in given range [start, end]
+ */
 extern TYPE FUNCTION(NAME, rmax_gradient_boosting)(const TYPE start,
                                                    const TYPE end,
                                                    const TYPE alpha,
                                                    TYPE func(const TYPE x));
 
+/**
+ * @brief binary search to get the equation solution in given range [start, end]
+ */
 extern TYPE FUNCTION(NAME, reqt_bsearch)(const TYPE start, const TYPE end,
                                          TYPE func(const TYPE x));
+/**
+ * @brief binary search to get the equation solution in given range [start, end]
+ */
 extern TYPE FUNCTION(NAME, reqt_secant_method)(const TYPE start, const TYPE end,
                                                TYPE func(const TYPE x));
+/**
+ * @brief binary search to get the equation solution in given range [start, end]
+ */
 extern TYPE FUNCTION(NAME, reqt_inverse_interpolation)(const TYPE start,
                                                        const TYPE end,
                                                        TYPE func(const TYPE x));
+/**
+ * @brief fixed point x = f(x)
+ */
 extern TYPE FUNCTION(NAME, reqt_fixed_point)(const TYPE x,
                                              TYPE func(const TYPE x));
+/**
+ * @brief Iterate a fixed-point relaxation with the given step size
+ */
 extern TYPE FUNCTION(NAME, reqt_fixed_point_lambda)(const TYPE x,
                                                     const TYPE lambda,
                                                     TYPE func(const TYPE x));
 
+/**
+ * @brief numerical derivative with a forward step of _epsilon
+ */
 extern TYPE FUNCTION(NAME, sdiff)(const TYPE x, TYPE func(const TYPE x));
+/**
+ * @brief 4-stage Runge-Kutta dy = f(x, y) delta = x(n+1) - x(n) y(n+1) = y(n) +
+ *        delta/6.0 * (k1 + 2k2+ 2k3 + k4) where : k1 = f(x(n), y(n)) k2 =
+ *        f(x(n)+delta/2, y(n)+delta/2*k1) k3 = f(x(n)+delta/2, y(n)+delta/2*k2)
+ *        k4 = f(x(n)+delta, y(n)+delta*k3)
+ */
 extern TYPE
     FUNCTION(NAME, rdiff_runge_kutta_s4)(const TYPE x_start, const TYPE x_end,
                                          const TYPE y_start,
                                          TYPE func(const TYPE x, const TYPE y));
+/**
+ * @brief Integrate an ODE with the fourth-order Kutta method
+ */
 extern TYPE FUNCTION(NAME,
                      rdiff_kutta_s4)(const TYPE x_start, const TYPE x_end,
                                      const TYPE y_start,
                                      TYPE func(const TYPE x, const TYPE y));
+/**
+ * @brief trapezoidal integral operation delta = x(n+1) - x(n) df = 0.5 * delta *
+ *        (f(x(n)) + f(x(n) + delta))
+ */
 extern TYPE FUNCTION(NAME, rint_trapezoidal)(const TYPE start, const TYPE end,
                                              TYPE func(const TYPE x));
+/**
+ * @brief simpson integral operation delta = x(n+1) - x(n) df = (delta / 6.0 * (
+ *        f(x(n)) + 4.0 * f(x(n) + 0.5 * delta) + f(x(n) + delta) )
+ */
 extern TYPE FUNCTION(NAME, rint_simpson)(const TYPE start, const TYPE end,
                                          TYPE func(const TYPE x));
+/**
+ * @brief 3/8 rule simpson integral operation delta = x(n+1) - x(n) df = 0.125 *
+ *        delta * ( f(x(n)) + 3.0 * (f(x(n) + delta / 3.0) + f(x(n) + delta * 2.0
+ *        / 3.0)) + f(x(n+1)) )
+ */
 extern TYPE FUNCTION(NAME, rint_simpson38)(const TYPE start, const TYPE end,
                                            TYPE func(const TYPE x));
+/**
+ * @brief cotes integral operation delta = x(n+1) - x(n) df = delta / 90.0 * ( 7.0
+ *        * (f(x(n)) + f(x(n+1))) + 32.0 * (f(x(n) + delta * 0.25) + f(x(n) +
+ *        delta * 0.75)) + 12.0 * f(x(n) + delta * 0.5)) )
+ */
 extern TYPE FUNCTION(NAME, rint_cotes)(const TYPE start, const TYPE end,
                                        TYPE func(const TYPE x));
 
+/**
+ * @brief logistic function f(x) = 1 / (1 + exp(-x))
+ */
 extern TYPE FUNCTION(NAME, logistic)(const TYPE x);
+/**
+ * @brief Compute the gamma function
+ */
 extern TYPE FUNCTION(NAME, gamma)(const TYPE x);
+/**
+ * @brief Compute the beta function
+ */
 extern TYPE FUNCTION(NAME, beta)(const TYPE x);

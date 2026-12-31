@@ -71,29 +71,86 @@ typedef struct {
 #include "cgraph_template_cbuf.ht"
 #include "cgraph_template_data.ht"
 
+/**
+ * @brief Print the value in binary form
+ */
 extern cgraph_size_t FUNCTION(NAME, fprintb)(FILE *fp, const TYPE *cthis);
+/**
+ * @brief Print the value in hexadecimal form
+ */
 extern cgraph_size_t FUNCTION(NAME, fprinth)(FILE *fp, const TYPE *cthis);
+/**
+ * @brief Add one to the big integer
+ */
 extern TYPE *FUNCTION(NAME, add1)(TYPE *cthis);
+/**
+ * @brief Subtract one from the big integer
+ */
 extern TYPE *FUNCTION(NAME, sub1)(TYPE *cthis);
+/**
+ * @brief Multiply the value by two
+ */
 extern TYPE *FUNCTION(NAME, mul2)(TYPE *cthis);
+/**
+ * @brief Divide the value by two
+ */
 extern TYPE *FUNCTION(NAME, div2)(TYPE *cthis);
+/**
+ * @brief Compute the factorial
+ */
 extern TYPE *FUNCTION(NAME, fact)(const TYPE *x, TYPE *y);
+/**
+ * @brief Initialize from a character buffer
+ */
 extern TYPE *FUNCTION(NAME, initc)(TYPE *cthis, cgraph_char_t *cbuf,
                                    const cgraph_char_t *data,
                                    const cgraph_size_t len);
+/**
+ * @brief Parse a decimal string into a big integer
+ */
 extern TYPE *FUNCTION(NAME, atoi)(const cgraph_char_t *data);
 
+/**
+ * @brief Reverse the order of all bits
+ */
 extern TYPE *FUNCTION(NAME, swapbit1)(TYPE *cthis);
+/**
+ * @brief Reverse the order of bytes
+ */
 extern TYPE *FUNCTION(NAME, swapbit8)(TYPE *cthis);
+/**
+ * @brief Reverse the order of 16-bit units
+ */
 extern TYPE *FUNCTION(NAME, swapbit16)(TYPE *cthis);
+/**
+ * @brief Reverse the order of 32-bit units
+ */
 extern TYPE *FUNCTION(NAME, swapbit32)(TYPE *cthis);
+/**
+ * @brief Return the significant bit length
+ */
 extern cgraph_size_t FUNCTION(NAME, abitlen)(const TYPE *cthis);
 
+/**
+ * @brief Count set bits
+ */
 extern cgraph_size_t FUNCTION(NAME, cntones)(const TYPE *cthis);
+/**
+ * @brief Count clear bits
+ */
 extern cgraph_size_t FUNCTION(NAME, cntzeros)(const TYPE *cthis);
+/**
+ * @brief Round an unsigned bit count up to a storage boundary
+ */
 extern cgraph_size_t FUNCTION(NAME, ubitceil)(const cgraph_size_t bits);
 
+/**
+ * @brief Parse an IPv4 address string into a big integer
+ */
 extern TYPE *FUNCTION(NAME, ipv4)(TYPE *cthis, const cgraph_char_t *ipv4);
+/**
+ * @brief Parse an IPv6 address string into a big integer
+ */
 extern TYPE *FUNCTION(NAME, ipv6)(TYPE *cthis, const cgraph_char_t *ipv6);
 
 /** used to clear common-defined macro variables, except included only */

@@ -12,6 +12,9 @@
 #define CGRAPH_CBUF_PTR cgraph_cbuf_ptr
 #include "template_cbuf.ct"
 
+/**
+ * @brief Encode the value as a string for cgraph_int128_t
+ */
 cgraph_char_t *FUNCTION(NAME, encode)(const TYPE cthis) {
   /** the magnitude via unsigned arithmetic: ABS(MIN) would overflow */
   cgraph_uint128_t data = (cgraph_uint128_t)cthis;
@@ -32,6 +35,9 @@ cgraph_char_t *FUNCTION(NAME, encode)(const TYPE cthis) {
   return CGRAPH_CBUF_PTR;
 }
 
+/**
+ * @brief Decode a value from a string for cgraph_int128_t
+ */
 TYPE FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
                             cgraph_bool_t *error) {
   TYPE res = 0;

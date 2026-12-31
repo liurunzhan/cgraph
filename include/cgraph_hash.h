@@ -22,12 +22,24 @@ extern "C" {
 /** hash algorithms */
 extern cgraph_size_t cgraph_hash_js(const cgraph_uint8_t *data,
                                     const cgraph_size_t len);
+/**
+ * @brief Compute the SDBM hash of a byte buffer
+ */
 extern cgraph_size_t cgraph_hash_sdbm(const cgraph_uint8_t *data,
                                       const cgraph_size_t len);
+/**
+ * @brief Compute the RS hash of a byte buffer
+ */
 extern cgraph_size_t cgraph_hash_rs(const cgraph_uint8_t *data,
                                     const cgraph_size_t len);
+/**
+ * @brief Compute the ELF hash of a byte buffer
+ */
 extern cgraph_size_t cgraph_hash_elf(const cgraph_uint8_t *data,
                                      const cgraph_size_t len);
+/**
+ * @brief Compute the BKDR hash of a byte buffer
+ */
 extern cgraph_size_t cgraph_hash_bkdr(const cgraph_uint8_t *data,
                                       const cgraph_size_t len);
 
@@ -60,28 +72,58 @@ typedef struct {
 } cgraph_hash160_t;
 #pragma pack()
 
+/**
+ * @brief Encrypt the byte buffer with AES and fold each block into the result
+ */
 extern cgraph_hash128_t cgraph_encrypt_aes(const cgraph_uint8_t *data,
                                            const cgraph_size_t len);
+/**
+ * @brief Decrypt the byte buffer with AES and fold each block into the result
+ */
 extern cgraph_hash128_t cgraph_decrypt_aes(const cgraph_uint8_t *data,
                                            const cgraph_size_t len);
 
+/**
+ * @brief Encrypt the byte buffer with DES and fold each block into the result
+ */
 extern cgraph_hash128_t cgraph_encrypt_des(const cgraph_uint8_t *data,
                                            const cgraph_size_t len);
+/**
+ * @brief Decrypt the byte buffer with DES and fold each block into the result
+ */
 extern cgraph_hash128_t cgraph_decrypt_des(const cgraph_uint8_t *data,
                                            const cgraph_size_t len);
 
+/**
+ * @brief Compute the MD5 digest of the byte buffer
+ */
 extern cgraph_hash128_t cgraph_encrypt_md5(const cgraph_uint8_t *data,
                                            const cgraph_size_t len);
+/**
+ * @brief MD5 has no inverse: the decrypt entry mirrors the digest
+ */
 extern cgraph_hash128_t cgraph_decrypt_md5(const cgraph_uint8_t *data,
                                            const cgraph_size_t len);
 
+/**
+ * @brief Compute the SM3 digest used by SM2 for the byte buffer
+ */
 extern cgraph_hash128_t cgraph_encrypt_sm2(const cgraph_uint8_t *data,
                                            const cgraph_size_t len);
+/**
+ * @brief SM2 has no symmetric inverse: the decrypt entry mirrors the digest
+ */
 extern cgraph_hash128_t cgraph_decrypt_sm2(const cgraph_uint8_t *data,
                                            const cgraph_size_t len);
 
+/**
+ * @brief Encrypt the byte buffer with SM4 and fold each block into the result
+ */
 extern cgraph_hash128_t cgraph_encrypt_sm4(const cgraph_uint8_t *data,
                                            const cgraph_size_t len);
+/**
+ * @brief Decrypt the byte buffer with SM4 and fold each block into the result
+ */
 extern cgraph_hash128_t cgraph_decrypt_sm4(const cgraph_uint8_t *data,
                                            const cgraph_size_t len);
 

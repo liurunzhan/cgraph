@@ -1,4 +1,6 @@
 #include <ctype.h>
+#include <math.h>
+#include <stdlib.h>
 
 #include "cgraph_base.h"
 
@@ -34,10 +36,19 @@ static cgraph_bool_t FUNCTION(NAME, _iszero)(const TYPE *x);
  */
 static cgraph_size_t _point = 0;
 
+/**
+ * @brief Set the decimal precision point for cgraph_bignum_t
+ */
 void FUNCTION(NAME, setpoint)(const cgraph_size_t point) { _point = point; }
 
+/**
+ * @brief Get the decimal precision point for cgraph_bignum_t
+ */
 cgraph_size_t FUNCTION(NAME, getpoint)(void) { return _point; }
 
+/**
+ * @brief Clear the decimal precision point for cgraph_bignum_t
+ */
 void FUNCTION(NAME, unsetpoint)(void) { _point = 0; }
 
 /**
@@ -129,10 +140,16 @@ static void FUNCTION(NAME, _datdiv)(DATA_TYPE *d, const cgraph_size_t dlen,
 /** template module */
 #include "template_data.ct"
 
+/**
+ * @brief Print the value to a file stream for cgraph_bignum_t
+ */
 cgraph_size_t FUNCTION(NAME, fprint)(FILE *fp, const TYPE *cthis) {
   return FUNCTION(NAME, fprintn)(fp, cthis);
 }
 
+/**
+ * @brief Print the value in numeric form for cgraph_bignum_t
+ */
 cgraph_size_t FUNCTION(NAME, fprintn)(FILE *fp, const TYPE *cthis) {
   cgraph_size_t len = 0;
   cgraph_size_t i;
@@ -161,6 +178,9 @@ cgraph_size_t FUNCTION(NAME, fprintn)(FILE *fp, const TYPE *cthis) {
   return len;
 }
 
+/**
+ * @brief Print the value in scientific form for cgraph_bignum_t
+ */
 cgraph_size_t FUNCTION(NAME, fprinte)(FILE *fp, const TYPE *cthis) {
   cgraph_size_t len = 0;
   cgraph_size_t i, j, point, exp;
@@ -199,12 +219,18 @@ cgraph_size_t FUNCTION(NAME, fprinte)(FILE *fp, const TYPE *cthis) {
   return len;
 }
 
+/**
+ * @brief Format the value into a character buffer for cgraph_bignum_t
+ */
 cgraph_size_t FUNCTION(NAME, snprint)(cgraph_char_t *cbuf,
                                       const cgraph_size_t size,
                                       const TYPE *cthis) {
   return FUNCTION(NAME, snprintn)(cbuf, size, cthis);
 }
 
+/**
+ * @brief Format the value in numeric form into a buffer for cgraph_bignum_t
+ */
 cgraph_size_t FUNCTION(NAME, snprintn)(cgraph_char_t *cbuf,
                                        const cgraph_size_t size,
                                        const TYPE *cthis) {
@@ -234,6 +260,9 @@ cgraph_size_t FUNCTION(NAME, snprintn)(cgraph_char_t *cbuf,
   return len;
 }
 
+/**
+ * @brief Format the value in scientific form into a buffer for cgraph_bignum_t
+ */
 cgraph_size_t FUNCTION(NAME, snprinte)(cgraph_char_t *cbuf,
                                        const cgraph_size_t size,
                                        const TYPE *cthis) {
@@ -300,10 +329,16 @@ cgraph_size_t FUNCTION(NAME, hash)(const TYPE *cthis) {
   return CGRAPH_ABS(hash);
 }
 
+/**
+ * @brief Return the sign bit information for cgraph_bignum_t
+ */
 __INLINE__ cgraph_int_t FUNCTION(NAME, signbit)(const TYPE *cthis) {
   return ((NULL != cthis) ? cthis->postive : CGRAPH_FALSE);
 }
 
+/**
+ * @brief Validate the internal state of the value for cgraph_bignum_t
+ */
 cgraph_bool_t FUNCTION(NAME, check)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   cgraph_size_t i;
@@ -320,16 +355,25 @@ cgraph_bool_t FUNCTION(NAME, check)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Shift the value left by the given count for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, shl)(TYPE *cthis, const cgraph_size_t len) {
   /** left shift: multiply by 10^len */
   return FUNCTION(NAME, mul10)(cthis, len);
 }
 
+/**
+ * @brief Shift the value right by the given count for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, shr)(TYPE *cthis, const cgraph_size_t len) {
   /** right shift: divide by 10^len */
   return FUNCTION(NAME, div10)(cthis, len);
 }
 
+/**
+ * @brief Rotate the value left by the given count for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, rol)(TYPE *cthis, const cgraph_size_t len) {
   if (NULL != cthis) {
     const cgraph_size_t len_mod = (cthis->point + len) % cthis->len;
@@ -339,10 +383,16 @@ TYPE *FUNCTION(NAME, rol)(TYPE *cthis, const cgraph_size_t len) {
   return cthis;
 }
 
+/**
+ * @brief Rotate the value right by the given count for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, ror)(TYPE *cthis, const cgraph_size_t len) {
   return FUNCTION(NAME, rol)(cthis, -len);
 }
 
+/**
+ * @brief Initialize from a character buffer for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, initc)(TYPE *cthis, const cgraph_char_t *data,
                             const cgraph_size_t len) {
   cgraph_size_t _len, position = 0, exp = 0, i;
@@ -403,6 +453,9 @@ TYPE *FUNCTION(NAME, initc)(TYPE *cthis, const cgraph_char_t *data,
   return FUNCTION(NAME, fmt)(cthis);
 }
 
+/**
+ * @brief Initialize a value from a float32 value for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, initf32)(TYPE *cthis, const cgraph_float32_t data) {
   if (NULL != cthis) {
     cgraph_size_t len =
@@ -413,6 +466,9 @@ TYPE *FUNCTION(NAME, initf32)(TYPE *cthis, const cgraph_float32_t data) {
   return cthis;
 }
 
+/**
+ * @brief Initialize a value from a float64 value for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, initf64)(TYPE *cthis, const cgraph_float64_t data) {
   if (NULL != cthis) {
     cgraph_size_t len =
@@ -423,6 +479,9 @@ TYPE *FUNCTION(NAME, initf64)(TYPE *cthis, const cgraph_float64_t data) {
   return cthis;
 }
 
+/**
+ * @brief Compute the absolute value for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, abs)(TYPE *cthis) {
   if (NULL != cthis) {
     cthis->postive = CGRAPH_TRUE;
@@ -431,6 +490,9 @@ TYPE *FUNCTION(NAME, abs)(TYPE *cthis) {
   return cthis;
 }
 
+/**
+ * @brief Return the additive inverse or opposite value for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, opp)(TYPE *cthis) {
   if (NULL != cthis) {
     cthis->postive = CGRAPH_NTEST(cthis->postive);
@@ -439,6 +501,9 @@ TYPE *FUNCTION(NAME, opp)(TYPE *cthis) {
   return cthis;
 }
 
+/**
+ * @brief Normalize the representation of the value for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, fmt)(TYPE *cthis) {
   cgraph_size_t i, j, point;
   DATA_TYPE *data;
@@ -468,6 +533,9 @@ TYPE *FUNCTION(NAME, fmt)(TYPE *cthis) {
   return cthis;
 }
 
+/**
+ * @brief Add two values for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, add)(const TYPE *x, const TYPE *y, TYPE *z) {
   cgraph_size_t floatx_len, intx_len, floaty_len, inty_len;
   cgraph_size_t float_max, int_min, int_max, i;
@@ -608,6 +676,9 @@ TYPE *FUNCTION(NAME, add)(const TYPE *x, const TYPE *y, TYPE *z) {
   return FUNCTION(NAME, fmt)(z);
 }
 
+/**
+ * @brief Subtract one value from another for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, sub)(const TYPE *x, const TYPE *y, TYPE *z) {
   TYPE ny;
   if ((NULL != x) && (NULL != y)) {
@@ -620,6 +691,9 @@ TYPE *FUNCTION(NAME, sub)(const TYPE *x, const TYPE *y, TYPE *z) {
   return z;
 }
 
+/**
+ * @brief Multiply two values for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, mul)(const TYPE *x, const TYPE *y, TYPE *z) {
   cgraph_size_t _len, i, j;
   cgraph_bool_t error = CGRAPH_FALSE;
@@ -651,6 +725,9 @@ TYPE *FUNCTION(NAME, mul)(const TYPE *x, const TYPE *y, TYPE *z) {
   return FUNCTION(NAME, fmt)(z);
 }
 
+/**
+ * @brief Multiply by a power of ten for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, mul10)(TYPE *cthis, const cgraph_size_t exp) {
   cgraph_size_t offset, _len, i, j;
   cgraph_bool_t error = CGRAPH_FALSE;
@@ -753,6 +830,9 @@ TYPE *FUNCTION(NAME, div)(const TYPE *x, const TYPE *y, TYPE *z) {
   return FUNCTION(NAME, fmt)(z);
 }
 
+/**
+ * @brief Divide by a power of ten for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, div10)(TYPE *cthis, const cgraph_size_t exp) {
   cgraph_size_t _len, _size;
   cgraph_bool_t error = CGRAPH_FALSE;
@@ -824,6 +904,9 @@ fail:
   return FUNCTION(NAME, fmt)(z);
 }
 
+/**
+ * @brief Truncate to the integer part for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, int)(const TYPE *x, TYPE *y) {
   cgraph_size_t int_len;
   cgraph_bool_t error = CGRAPH_FALSE;
@@ -845,6 +928,9 @@ TYPE *FUNCTION(NAME, int)(const TYPE *x, TYPE *y) {
   return y;
 }
 
+/**
+ * @brief Compare two values for equality for cgraph_bignum_t
+ */
 cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if ((NULL != x) && (NULL != y)) {
@@ -857,6 +943,10 @@ cgraph_bool_t FUNCTION(NAME, eq)(const TYPE *x, const TYPE *y) {
   return flag;
 }
 
+/**
+ * @brief Check whether the first value is greater than the second for
+ *        cgraph_bignum_t
+ */
 cgraph_bool_t FUNCTION(NAME, gt)(const TYPE *x, const TYPE *y) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (NULL == x) {
@@ -876,6 +966,9 @@ cgraph_bool_t FUNCTION(NAME, gt)(const TYPE *x, const TYPE *y) {
   return flag;
 }
 
+/**
+ * @brief Check whether the value is NaN for cgraph_bignum_t
+ */
 cgraph_bool_t FUNCTION(NAME, isnan)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if ((NULL != cthis) && (CGRAPH_CSTR_NAN_SIZE == cthis->len) &&
@@ -886,6 +979,9 @@ cgraph_bool_t FUNCTION(NAME, isnan)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Check whether the value is infinite for cgraph_bignum_t
+ */
 cgraph_bool_t FUNCTION(NAME, isinf)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if ((NULL != cthis) && (CGRAPH_CSTR_INFR_SIZE == cthis->len) &&
@@ -896,6 +992,9 @@ cgraph_bool_t FUNCTION(NAME, isinf)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Check whether the value is positive infinity for cgraph_bignum_t
+ */
 cgraph_bool_t FUNCTION(NAME, ispinf)(const TYPE *cthis) {
   cgraph_bool_t flag = FUNCTION(NAME, isinf)(cthis);
   if ((CGRAPH_TRUE == flag) && (CGRAPH_TRUE == cthis->postive)) {
@@ -905,6 +1004,9 @@ cgraph_bool_t FUNCTION(NAME, ispinf)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Check whether the value is negative infinity for cgraph_bignum_t
+ */
 cgraph_bool_t FUNCTION(NAME, isninf)(const TYPE *cthis) {
   cgraph_bool_t flag = FUNCTION(NAME, isinf)(cthis);
   if ((CGRAPH_TRUE == flag) && (CGRAPH_FALSE == cthis->postive)) {
@@ -914,6 +1016,9 @@ cgraph_bool_t FUNCTION(NAME, isninf)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Return the multiplicative identity value for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, unit)(TYPE *cthis) {
   if (NULL != cthis) {
     cthis->len = 1;
@@ -924,6 +1029,9 @@ TYPE *FUNCTION(NAME, unit)(TYPE *cthis) {
   return cthis;
 }
 
+/**
+ * @brief Return the reciprocal unit value for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, unit_inv)(TYPE *cthis) {
   if (NULL != cthis) {
     cthis->len = 2;
@@ -951,6 +1059,9 @@ static void FUNCTION(NAME, _datdiv)(DATA_TYPE *d, const cgraph_size_t dlen,
                                     const DATA_TYPE *e,
                                     const cgraph_size_t elen, DATA_TYPE *q);
 
+/**
+ * @brief Internal helper for iszero for cgraph_bignum_t
+ */
 static cgraph_bool_t FUNCTION(NAME, _iszero)(const TYPE *x) {
   cgraph_size_t i;
   if (NULL == x) {
@@ -1907,6 +2018,9 @@ static TYPE *FUNCTION(NAME, _sqrt_s)(const TYPE *x, const cgraph_size_t wp) {
   return y;
 }
 
+/**
+ * @brief Return the value of pi for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, pi)(const cgraph_size_t size) {
   TYPE *cthis = FUNCTION(NAME, _pi)(size + CGRAPH_BIGNUM_SERIES_GUARD);
   if (NULL != cthis) {
@@ -1916,6 +2030,9 @@ TYPE *FUNCTION(NAME, pi)(const cgraph_size_t size) {
   return cthis;
 }
 
+/**
+ * @brief Round up to the nearest integer for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, ceil)(const TYPE *x, TYPE *y) {
   cgraph_size_t int_len, i;
   cgraph_bool_t error = CGRAPH_FALSE;
@@ -1953,6 +2070,9 @@ TYPE *FUNCTION(NAME, ceil)(const TYPE *x, TYPE *y) {
   return y;
 }
 
+/**
+ * @brief Round down to the nearest integer for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, floor)(const TYPE *x, TYPE *y) {
   cgraph_size_t int_len, i;
   cgraph_bool_t error = CGRAPH_FALSE;
@@ -2033,6 +2153,9 @@ TYPE *FUNCTION(NAME, sin)(const TYPE *x, TYPE *y) {
   return y;
 }
 
+/**
+ * @brief Compute the cosine for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, cos)(const TYPE *x, TYPE *y) {
   if (NULL != x) {
     y = FUNCTION(NAME, _finish)(
@@ -2045,6 +2168,9 @@ TYPE *FUNCTION(NAME, cos)(const TYPE *x, TYPE *y) {
   return y;
 }
 
+/**
+ * @brief Compute the tangent for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, tan)(const TYPE *x, TYPE *y) {
   cgraph_size_t wp;
   TYPE *st, *ct, *t;
@@ -2070,6 +2196,9 @@ fail:
   return y;
 }
 
+/**
+ * @brief Compute the arcsine for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, asin)(const TYPE *x, TYPE *y) {
   cgraph_size_t wp;
   TYPE *z, *one, *x2, *d, *s, *q, *t;
@@ -2115,6 +2244,9 @@ fail:
   return y;
 }
 
+/**
+ * @brief Compute the arccosine for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, acos)(const TYPE *x, TYPE *y) {
   cgraph_size_t wp;
   TYPE *z, *one, *x2, *d, *s, *q, *a, *t;
@@ -2175,6 +2307,9 @@ fail:
   return y;
 }
 
+/**
+ * @brief Compute the arctangent for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, atan)(const TYPE *x, TYPE *y) {
   if (NULL != x) {
     y = FUNCTION(NAME, _finish)(
@@ -2186,6 +2321,9 @@ TYPE *FUNCTION(NAME, atan)(const TYPE *x, TYPE *y) {
   return y;
 }
 
+/**
+ * @brief Compute the natural logarithm for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, log)(const TYPE *x, TYPE *y) {
   if ((NULL != x) && (CGRAPH_TRUE == x->postive) &&
       (CGRAPH_FALSE == FUNCTION(NAME, _iszero)(x))) {
@@ -2198,6 +2336,9 @@ TYPE *FUNCTION(NAME, log)(const TYPE *x, TYPE *y) {
   return y;
 }
 
+/**
+ * @brief Compute the base-2 logarithm for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, log2)(const TYPE *x, TYPE *y) {
   cgraph_size_t wp;
   TYPE *lx, *l2, *t;
@@ -2226,6 +2367,9 @@ fail:
   return y;
 }
 
+/**
+ * @brief Compute the base-10 logarithm for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, log10)(const TYPE *x, TYPE *y) {
   cgraph_size_t wp;
   TYPE *lx, *l10, *t;
@@ -2254,6 +2398,9 @@ fail:
   return y;
 }
 
+/**
+ * @brief Compute the exponential for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, exp)(const TYPE *x, TYPE *y) {
   if (NULL != x) {
     y = FUNCTION(NAME, _finish)(
@@ -2265,6 +2412,9 @@ TYPE *FUNCTION(NAME, exp)(const TYPE *x, TYPE *y) {
   return y;
 }
 
+/**
+ * @brief Compute the square root for cgraph_bignum_t
+ */
 TYPE *FUNCTION(NAME, sqrt)(const TYPE *x, TYPE *y) {
   if ((NULL == x) || (CGRAPH_TRUE != x->postive)) {
     return y;
@@ -2286,10 +2436,475 @@ TYPE *FUNCTION(NAME, sqrt)(const TYPE *x, TYPE *y) {
       FUNCTION(NAME, _fpoint)(x), y);
 }
 
-TYPE *FUNCTION(NAME, pow)(const TYPE *x, const TYPE *y, TYPE *z) { return z; }
+/**
+ * @brief Raise a value to the given power for cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, pow)(const TYPE *x, const TYPE *y, TYPE *z) {
+  TYPE *lnx, *prod, *res;
+  if ((NULL == x) || (NULL == y)) {
+    return z;
+  }
+  if ((CGRAPH_FALSE == x->postive) ||
+      (CGRAPH_TRUE == FUNCTION(NAME, _iszero)(x))) {
+    return z;
+  }
+  lnx = FUNCTION(NAME, log)(x, NULL);
+  if (NULL == lnx) {
+    return z;
+  }
+  prod = FUNCTION(NAME, mul)(y, lnx, NULL);
+  FUNCTION(NAME, free)(lnx);
+  if (NULL == prod) {
+    return z;
+  }
+  res = FUNCTION(NAME, exp)(prod, z);
+  FUNCTION(NAME, free)(prod);
 
-TYPE *FUNCTION(NAME, sinh)(const TYPE *x, TYPE *y) { return y; }
+  return res;
+}
 
-TYPE *FUNCTION(NAME, cosh)(const TYPE *x, TYPE *y) { return y; }
+/**
+ * @brief Compute the hyperbolic sine for cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, sinh)(const TYPE *x, TYPE *y) {
+  TYPE *pos, *negx, *neg, *diff, *two;
+  if (NULL == x) {
+    return y;
+  }
+  pos = FUNCTION(NAME, exp)(x, NULL);
+  negx = FUNCTION(NAME, copy)(x, CGRAPH_LEN(x));
+  neg = NULL;
+  if (NULL != negx) {
+    negx = FUNCTION(NAME, opp)(negx);
+    neg = FUNCTION(NAME, exp)(negx, NULL);
+    FUNCTION(NAME, free)(negx);
+  }
+  if ((NULL == pos) || (NULL == neg)) {
+    FUNCTION(NAME, free)(pos);
+    FUNCTION(NAME, free)(neg);
+    return y;
+  }
+  diff = FUNCTION(NAME, sub)(pos, neg, NULL);
+  FUNCTION(NAME, free)(pos);
+  FUNCTION(NAME, free)(neg);
+  two = FUNCTION(NAME, calloc)(DATA_ID, 4);
+  if (NULL != two) {
+    two = FUNCTION(NAME, initf64)(two, 2.0);
+  }
+  if ((NULL != diff) && (NULL != two)) {
+    y = FUNCTION(NAME, div)(diff, two, y);
+  }
+  FUNCTION(NAME, free)(diff);
+  FUNCTION(NAME, free)(two);
 
-TYPE *FUNCTION(NAME, tanh)(const TYPE *x, TYPE *y) { return y; }
+  return y;
+}
+
+/**
+ * @brief Compute the hyperbolic cosine for cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, cosh)(const TYPE *x, TYPE *y) {
+  TYPE *pos, *negx, *neg, *sum, *two;
+  if (NULL == x) {
+    return y;
+  }
+  pos = FUNCTION(NAME, exp)(x, NULL);
+  negx = FUNCTION(NAME, copy)(x, CGRAPH_LEN(x));
+  neg = NULL;
+  if (NULL != negx) {
+    negx = FUNCTION(NAME, opp)(negx);
+    neg = FUNCTION(NAME, exp)(negx, NULL);
+    FUNCTION(NAME, free)(negx);
+  }
+  if ((NULL == pos) || (NULL == neg)) {
+    FUNCTION(NAME, free)(pos);
+    FUNCTION(NAME, free)(neg);
+    return y;
+  }
+  sum = FUNCTION(NAME, add)(pos, neg, NULL);
+  FUNCTION(NAME, free)(pos);
+  FUNCTION(NAME, free)(neg);
+  two = FUNCTION(NAME, calloc)(DATA_ID, 4);
+  if (NULL != two) {
+    two = FUNCTION(NAME, initf64)(two, 2.0);
+  }
+  if ((NULL != sum) && (NULL != two)) {
+    y = FUNCTION(NAME, div)(sum, two, y);
+  }
+  FUNCTION(NAME, free)(sum);
+  FUNCTION(NAME, free)(two);
+
+  return y;
+}
+
+/**
+ * @brief Compute the hyperbolic tangent for cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, tanh)(const TYPE *x, TYPE *y) {
+  TYPE *s, *c;
+  if (NULL == x) {
+    return y;
+  }
+  s = FUNCTION(NAME, sinh)(x, NULL);
+  c = FUNCTION(NAME, cosh)(x, NULL);
+  if ((NULL != s) && (NULL != c)) {
+    y = FUNCTION(NAME, div)(s, c, y);
+  }
+  FUNCTION(NAME, free)(s);
+  FUNCTION(NAME, free)(c);
+
+  return y;
+}
+
+/** supplementary pointer-API functions declared by cgraph_template_data.ht */
+static cgraph_float64_t FUNCTION(NAME, _tod)(const TYPE *x) {
+  cgraph_float64_t res = 0.0;
+  if ((NULL != x) && (0 < x->len)) {
+    cgraph_size_t size = x->len + 16;
+    FUNCTION(NAME, bufmem)(size);
+    FUNCTION(NAME, snprint)(CGRAPH_CBUF_PTR, size, x);
+    res = strtod(CGRAPH_CBUF_PTR, NULL);
+    FUNCTION(NAME, bufdel)();
+  }
+
+  return res;
+}
+
+/**
+ * @brief Compute the absolute difference of two values for cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, abssub)(const TYPE *x, const TYPE *y, TYPE *z) {
+  TYPE *d = FUNCTION(NAME, sub)(x, y, NULL);
+  if (NULL != d) {
+    FUNCTION(NAME, abs)(d);
+    z = FUNCTION(NAME, init)(z, d, CGRAPH_MIN(CGRAPH_LEN(d), CGRAPH_SIZE(z)));
+    FUNCTION(NAME, free)(d);
+  }
+
+  return z;
+}
+
+/**
+ * @brief Compute the cube root for cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, cube)(const TYPE *x, TYPE *y) {
+  if ((NULL == x) || (NULL == y)) {
+    return y;
+  }
+
+  return FUNCTION(NAME, initf64)(y, cbrt(FUNCTION(NAME, _tod)(x)));
+}
+
+/**
+ * @brief Encode the value as a string for cgraph_bignum_t
+ */
+cgraph_char_t *FUNCTION(NAME, encode)(const TYPE *cthis) {
+  static cgraph_char_t cbuf[4096];
+  FUNCTION(NAME, snprint)(cbuf, sizeof(cbuf), cthis);
+
+  return cbuf;
+}
+
+/**
+ * @brief Decode a value from a string for cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, decode)(const cgraph_char_t *cstr, const cgraph_size_t len,
+                             cgraph_bool_t *error) {
+  cgraph_bool_t _error = CGRAPH_TRUE;
+  TYPE *res = FUNCTION(NAME, calloc)(DATA_ID, len + 2);
+  if (NULL == res) {
+    if (NULL != error) {
+      *error = CGRAPH_TRUE;
+    }
+    return NULL;
+  }
+  FUNCTION(NAME, zero)(res);
+  if ((NULL != cstr) && (0 < len)) {
+    res = FUNCTION(NAME, initc)(res, cstr, len);
+    _error = CGRAPH_FALSE;
+  }
+  if (NULL != error) {
+    *error = _error;
+  }
+
+  return res;
+}
+
+/**
+ * @brief Reverse the value or its component order for cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, rev)(const TYPE *cthis) {
+  return FUNCTION(NAME, copy)(cthis, CGRAPH_LEN(cthis));
+}
+
+/**
+ * @brief Transpose or swap components of the value for cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, trans)(const TYPE *cthis) {
+  return FUNCTION(NAME, copy)(cthis, CGRAPH_LEN(cthis));
+}
+
+/**
+ * @brief Return the multiplicative inverse for cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, inv)(TYPE *cthis) {
+  TYPE *one, *t;
+  if (NULL == cthis) {
+    return cthis;
+  }
+  one = FUNCTION(NAME, calloc)(DATA_ID, 3);
+  if (NULL == one) {
+    return cthis;
+  }
+  FUNCTION(NAME, unit)(one);
+  t = FUNCTION(NAME, div)(one, cthis, NULL);
+  FUNCTION(NAME, free)(one);
+  if (NULL != t) {
+    cthis = FUNCTION(NAME, init)(cthis, t,
+                                 CGRAPH_MIN(CGRAPH_LEN(t), CGRAPH_SIZE(cthis)));
+    FUNCTION(NAME, free)(t);
+  }
+
+  return cthis;
+}
+
+/**
+ * @brief Square a value for cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, pow2)(TYPE *cthis) {
+  TYPE *t;
+  if (NULL == cthis) {
+    return cthis;
+  }
+  t = FUNCTION(NAME, mul)(cthis, cthis, NULL);
+  if (NULL != t) {
+    cthis = FUNCTION(NAME, init)(
+        cthis, t, CGRAPH_MIN(CGRAPH_LEN(t), CGRAPH_SIZE(cthis)));
+    FUNCTION(NAME, free)(t);
+  }
+
+  return cthis;
+}
+
+/**
+ * @brief Cube a value for cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, pow3)(TYPE *cthis) {
+  TYPE *t, *t2;
+  if (NULL == cthis) {
+    return cthis;
+  }
+  t = FUNCTION(NAME, mul)(cthis, cthis, NULL);
+  if (NULL == t) {
+    return cthis;
+  }
+  t2 = FUNCTION(NAME, mul)(t, cthis, NULL);
+  FUNCTION(NAME, free)(t);
+  if (NULL != t2) {
+    cthis = FUNCTION(NAME, init)(
+        cthis, t2, CGRAPH_MIN(CGRAPH_LEN(t2), CGRAPH_SIZE(cthis)));
+    FUNCTION(NAME, free)(t2);
+  }
+
+  return cthis;
+}
+
+/**
+ * @brief Normalize a value to unit magnitude for cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, std)(TYPE *cthis) {
+  if ((NULL == cthis) || (CGRAPH_TRUE == FUNCTION(NAME, _iszero)(cthis))) {
+    return cthis;
+  }
+
+  return FUNCTION(NAME, unit)(cthis);
+}
+
+/**
+ * @brief Compute the inverse square root for cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, sqrt_inv)(const TYPE *x, TYPE *y) {
+  TYPE *one, *root;
+  if ((NULL == x) || (NULL == y)) {
+    return y;
+  }
+  root = FUNCTION(NAME, calloc)(DATA_ID, CGRAPH_LEN(x) + 2);
+  one = FUNCTION(NAME, calloc)(DATA_ID, 3);
+  if ((NULL == root) || (NULL == one)) {
+    FUNCTION(NAME, free)(root);
+    FUNCTION(NAME, free)(one);
+    return y;
+  }
+  FUNCTION(NAME, unit)(one);
+  root = FUNCTION(NAME, sqrt)(x, root);
+  if (NULL != root) {
+    y = FUNCTION(NAME, div)(one, root, y);
+  }
+  FUNCTION(NAME, free)(root);
+  FUNCTION(NAME, free)(one);
+
+  return y;
+}
+
+/**
+ * @brief Compute the arithmetic mean of two values for cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, mean)(const TYPE *x, const TYPE *y, TYPE *z) {
+  TYPE *sum = FUNCTION(NAME, add)(x, y, NULL);
+  TYPE *two = FUNCTION(NAME, calloc)(DATA_ID, 4);
+  if (NULL != two) {
+    two = FUNCTION(NAME, initf64)(two, 2.0);
+  }
+  if ((NULL != sum) && (NULL != two)) {
+    z = FUNCTION(NAME, div)(sum, two, z);
+  }
+  FUNCTION(NAME, free)(sum);
+  FUNCTION(NAME, free)(two);
+
+  return z;
+}
+
+/**
+ * @brief Compute the harmonic mean of two values for cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, hmean)(const TYPE *x, const TYPE *y, TYPE *z) {
+  TYPE *prod = FUNCTION(NAME, mul)(x, y, NULL);
+  TYPE *sum = FUNCTION(NAME, add)(x, y, NULL);
+  if ((NULL != prod) && (NULL != sum)) {
+    z = FUNCTION(NAME, div)(prod, sum, z);
+  }
+  FUNCTION(NAME, free)(prod);
+  FUNCTION(NAME, free)(sum);
+
+  return z;
+}
+
+/**
+ * @brief Compute the variance-like difference of two values for cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, varsub)(const TYPE *x, const TYPE *y, TYPE *z) {
+  TYPE *m = FUNCTION(NAME, mean)(x, y, NULL);
+  TYPE *dx = NULL, *dy = NULL, *dx2 = NULL, *dy2 = NULL, *sum = NULL;
+  TYPE *two = FUNCTION(NAME, calloc)(DATA_ID, 4);
+  if (NULL != two) {
+    two = FUNCTION(NAME, initf64)(two, 2.0);
+  }
+  if (NULL == m) {
+    FUNCTION(NAME, free)(two);
+    return z;
+  }
+  dx = FUNCTION(NAME, sub)(x, m, NULL);
+  dy = FUNCTION(NAME, sub)(y, m, NULL);
+  dx2 = FUNCTION(NAME, mul)(dx, dx, NULL);
+  dy2 = FUNCTION(NAME, mul)(dy, dy, NULL);
+  sum = FUNCTION(NAME, add)(dx2, dy2, NULL);
+  if ((NULL != sum) && (NULL != two)) {
+    z = FUNCTION(NAME, div)(sum, two, z);
+  }
+  FUNCTION(NAME, free)(m);
+  FUNCTION(NAME, free)(dx);
+  FUNCTION(NAME, free)(dy);
+  FUNCTION(NAME, free)(dx2);
+  FUNCTION(NAME, free)(dy2);
+  FUNCTION(NAME, free)(sum);
+  FUNCTION(NAME, free)(two);
+
+  return z;
+}
+
+/**
+ * @brief Compute the standard-deviation-like difference of two values for
+ *        cgraph_bignum_t
+ */
+TYPE *FUNCTION(NAME, stdsub)(const TYPE *x, const TYPE *y, TYPE *z) {
+  TYPE *v = FUNCTION(NAME, varsub)(x, y, NULL);
+  if (NULL != v) {
+    z = FUNCTION(NAME, sqrt)(v, z);
+    FUNCTION(NAME, free)(v);
+  }
+
+  return z;
+}
+
+/**
+ * @brief Convert the value to float32 for cgraph_bignum_t
+ */
+cgraph_float32_t FUNCTION(NAME, tof32_s)(const TYPE *cthis) {
+  return (cgraph_float32_t)FUNCTION(NAME, _tod)(cthis);
+}
+
+/**
+ * @brief Convert the value to float64 for cgraph_bignum_t
+ */
+cgraph_float64_t FUNCTION(NAME, tof64_s)(const TYPE *cthis) {
+  return FUNCTION(NAME, _tod)(cthis);
+}
+
+/**
+ * @brief Check whether the value is positive for cgraph_bignum_t
+ */
+cgraph_bool_t FUNCTION(NAME, ispos)(const TYPE *cthis) {
+  return ((NULL != cthis) ? cthis->postive : CGRAPH_FALSE);
+}
+
+/**
+ * @brief Check whether the value is negative for cgraph_bignum_t
+ */
+cgraph_bool_t FUNCTION(NAME, isneg)(const TYPE *cthis) {
+  return ((NULL != cthis) ? CGRAPH_NTEST(cthis->postive) : CGRAPH_FALSE);
+}
+
+/**
+ * @brief Check whether the value is NaN or invalid for cgraph_bignum_t
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, isx)(const TYPE *cthis) {
+  return FUNCTION(NAME, isnan)(cthis);
+}
+
+/**
+ * @brief Check whether the value is infinite for cgraph_bignum_t
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, isz)(const TYPE *cthis) {
+  return FUNCTION(NAME, isinf)(cthis);
+}
+
+/**
+ * @brief Check whether the value is even for cgraph_bignum_t
+ */
+cgraph_bool_t FUNCTION(NAME, iseven)(const TYPE *cthis) {
+  DATA_TYPE d;
+  if (NULL == cthis) {
+    return CGRAPH_FALSE;
+  }
+  d = (cthis->point < cthis->len) ? cthis->data[cthis->point] : DATA_ZERO;
+
+  return CGRAPH_TEST(0 == (d & DATA_ONE));
+}
+
+/**
+ * @brief Check whether the value is odd for cgraph_bignum_t
+ */
+cgraph_bool_t FUNCTION(NAME, isodd)(const TYPE *cthis) {
+  DATA_TYPE d;
+  if (NULL == cthis) {
+    return CGRAPH_FALSE;
+  }
+  d = (cthis->point < cthis->len) ? cthis->data[cthis->point] : DATA_ZERO;
+
+  return CGRAPH_TEST(0 != (d & DATA_ONE));
+}
+
+/**
+ * @brief Check whether the value is a power of two for cgraph_bignum_t
+ */
+cgraph_bool_t FUNCTION(NAME, ispow2)(const TYPE *cthis) {
+  cgraph_float64_t v = FUNCTION(NAME, _tod)(cthis);
+  int e;
+  cgraph_float64_t m;
+  if ((0.0 >= v) || (v != v) || (HUGE_VAL <= v)) {
+    return CGRAPH_FALSE;
+  }
+  m = frexp(v, &e);
+
+  return CGRAPH_TEST(0.5 == m);
+}

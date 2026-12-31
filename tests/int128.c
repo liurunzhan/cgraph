@@ -6,6 +6,9 @@
 #include "cgraph_int128.h"
 #include "cgraph_assert.h"
 
+/**
+ * @brief Test program entry point
+ */
 int main(int argc, char *argv[]) {
   CGRAPH_ASSERT_BEGIN("int128");
   cgraph_char_t buf[64];

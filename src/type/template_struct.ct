@@ -9,6 +9,9 @@
 #error CGRAPH_MEMORY_FREED_SIZE cannot be UNDEFINED or SMALLER THAN CGRAPH_MEMORY_HEADER_SIZE
 #endif
 
+/**
+ * @brief Internal helper for update
+ */
 __INLINE__ static void *FUNCTION(NAME, _update)(void *cthis,
                                                 const cgraph_type_t type,
                                                 const cgraph_size_t len,
@@ -36,18 +39,30 @@ __INLINE__ static void *FUNCTION(NAME, _update)(void *cthis,
   return _cthis;
 }
 
+/**
+ * @brief Return a pointer to the underlying data
+ */
 __INLINE__ DATA_TYPE *FUNCTION(NAME, data)(const TYPE *cthis) {
   return ((TYPE *)cthis)->data;
 }
 
+/**
+ * @brief Return the logical length
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, len)(const TYPE *cthis) {
   return CGRAPH_LEN(cthis);
 }
 
+/**
+ * @brief Return the storage size
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, size)(const TYPE *cthis) {
   return CGRAPH_SIZE(cthis);
 }
 
+/**
+ * @brief Compute the memory size for a given type and length
+ */
 __INLINE__ cgraph_size_t FUNCTION(NAME, msize)(const cgraph_type_t type,
                                                const cgraph_size_t size) {
 #if defined(TYPE_BIGMAT)
@@ -63,6 +78,9 @@ __INLINE__ cgraph_size_t FUNCTION(NAME, msize)(const cgraph_type_t type,
 #endif
 }
 
+/**
+ * @brief Allocate a zero-initialized object
+ */
 TYPE *FUNCTION(NAME, calloc)(const cgraph_type_t type,
                              const cgraph_size_t size) {
   TYPE *cthis = (TYPE *)cgraph_calloc(FUNCTION(NAME, msize)(ID, size));
@@ -91,6 +109,9 @@ TYPE *FUNCTION(NAME, realloc)(TYPE *cthis, const cgraph_type_t type,
   return cthis;
 }
 
+/**
+ * @brief Create a deep copy of the object
+ */
 TYPE *FUNCTION(NAME, copy)(const TYPE *cthis, const cgraph_size_t size) {
   TYPE *_cthis = (TYPE *)cthis;
   TYPE *_object = NULL;
@@ -115,6 +136,9 @@ TYPE *FUNCTION(NAME, copy)(const TYPE *cthis, const cgraph_size_t size) {
   return _object;
 }
 
+/**
+ * @brief Release the object and its resources
+ */
 void FUNCTION(NAME, free)(TYPE *cthis) {
   cgraph_type_t type;
   if (NULL == cthis) {
@@ -130,6 +154,9 @@ void FUNCTION(NAME, free)(TYPE *cthis) {
   cgraph_free(cthis);
 }
 
+/**
+ * @brief Copy data into the object
+ */
 TYPE *FUNCTION(NAME, memcpy)(TYPE *x, const TYPE *y, const cgraph_size_t size) {
   TYPE *_x = (TYPE *)x, *_y = (TYPE *)y;
   cgraph_type_t type;
@@ -144,6 +171,9 @@ TYPE *FUNCTION(NAME, memcpy)(TYPE *x, const TYPE *y, const cgraph_size_t size) {
   return _x;
 }
 
+/**
+ * @brief Return a pointer to the data element at an index
+ */
 DATA_TYPE *FUNCTION(NAME, datindex)(const TYPE *cthis,
                                     const cgraph_size_t datindex) {
   DATA_TYPE *res = NULL;
@@ -157,6 +187,9 @@ DATA_TYPE *FUNCTION(NAME, datindex)(const TYPE *cthis,
   return res;
 }
 
+/**
+ * @brief Return the element at an index
+ */
 TYPE *FUNCTION(NAME, index)(const TYPE **cthis, const cgraph_size_t len,
                             const cgraph_size_t index) {
 
@@ -169,6 +202,9 @@ TYPE *FUNCTION(NAME, index)(const TYPE **cthis, const cgraph_size_t len,
   return res;
 }
 
+/**
+ * @brief Compute a hash of the value
+ */
 cgraph_size_t FUNCTION(NAME, hash)(const TYPE *cthis) {
   TYPE *_cthis = (TYPE *)cthis;
   cgraph_size_t hash = USIZE_C(0);
@@ -192,6 +228,9 @@ cgraph_size_t FUNCTION(NAME, hash)(const TYPE *cthis) {
   return CGRAPH_ABS(hash);
 }
 
+/**
+ * @brief Validate the internal state of the value
+ */
 cgraph_bool_t FUNCTION(NAME, check)(const TYPE *cthis) {
   cgraph_bool_t flag = CGRAPH_FALSE;
   if (NULL == cthis) {
@@ -212,10 +251,16 @@ cgraph_bool_t FUNCTION(NAME, check)(const TYPE *cthis) {
   return flag;
 }
 
+/**
+ * @brief Compare two values for inequality
+ */
 cgraph_bool_t FUNCTION(NAME, ne)(const TYPE *x, const TYPE *y) {
   return CGRAPH_NTEST(FUNCTION(NAME, eq)(x, y));
 }
 
+/**
+ * @brief Find an element in the structure
+ */
 cgraph_bool_t FUNCTION(NAME, find)(const TYPE *cthis, const void *x) {
   cgraph_bool_t res = CGRAPH_FALSE;
   cgraph_type_t type;
@@ -237,6 +282,9 @@ cgraph_bool_t FUNCTION(NAME, find)(const TYPE *cthis, const void *x) {
   return res;
 }
 
+/**
+ * @brief Push an element onto the structure
+ */
 TYPE *FUNCTION(NAME, push)(TYPE *cthis, const void *x) {
   cgraph_type_t type;
   cgraph_size_t esize;
@@ -259,6 +307,9 @@ TYPE *FUNCTION(NAME, push)(TYPE *cthis, const void *x) {
   return cthis;
 }
 
+/**
+ * @brief Pop an element from the structure
+ */
 void *FUNCTION(NAME, pop)(TYPE *cthis) {
   void *res = NULL;
   cgraph_type_t type;
@@ -281,6 +332,9 @@ void *FUNCTION(NAME, pop)(TYPE *cthis) {
   return res;
 }
 
+/**
+ * @brief Delete an element from the structure
+ */
 TYPE *FUNCTION(NAME, delete)(TYPE *cthis, const void *x) {
   cgraph_size_t j;
   cgraph_type_t type;
@@ -345,6 +399,9 @@ TYPE *FUNCTION(NAME, add)(const TYPE *x, const TYPE *y, TYPE *z) {
   return z;
 }
 
+/**
+ * @brief Subtract one value from another
+ */
 TYPE *FUNCTION(NAME, sub)(const TYPE *x, const TYPE *y, TYPE *z) {
   cgraph_size_t len;
   cgraph_bool_t error;
@@ -369,6 +426,9 @@ TYPE *FUNCTION(NAME, sub)(const TYPE *x, const TYPE *y, TYPE *z) {
   return z;
 }
 
+/**
+ * @brief Multiply two values
+ */
 TYPE *FUNCTION(NAME, mul)(const TYPE *x, const TYPE *y, TYPE *z) {
   cgraph_size_t len;
   cgraph_bool_t error;
@@ -393,6 +453,9 @@ TYPE *FUNCTION(NAME, mul)(const TYPE *x, const TYPE *y, TYPE *z) {
   return z;
 }
 
+/**
+ * @brief Divide one value by another
+ */
 TYPE *FUNCTION(NAME, div)(const TYPE *x, const TYPE *y, TYPE *z) {
   cgraph_size_t len;
   cgraph_bool_t error;
@@ -418,6 +481,9 @@ TYPE *FUNCTION(NAME, div)(const TYPE *x, const TYPE *y, TYPE *z) {
 }
 #endif
 
+/**
+ * @brief Print the value to a file stream
+ */
 cgraph_size_t FUNCTION(NAME, fprint)(FILE *fp, const TYPE *cthis) {
   cgraph_size_t len = 0;
   if ((NULL == fp) || (NULL == cthis)) {
@@ -429,6 +495,281 @@ cgraph_size_t FUNCTION(NAME, fprint)(FILE *fp, const TYPE *cthis) {
   return len;
 }
 
+/**
+ * @brief Print the value to standard output
+ */
 cgraph_size_t FUNCTION(NAME, print)(const TYPE *cthis) {
   return FUNCTION(NAME, fprint)(stdout, cthis);
+}
+
+/** remove the first matching element without freeing pointer elements */
+TYPE *FUNCTION(NAME, disable)(TYPE *cthis, const void *x) {
+  cgraph_size_t j;
+  cgraph_type_t type;
+  cgraph_size_t esize;
+  cgraph_addr_t data;
+  cgraph_bool_t found = CGRAPH_FALSE;
+  if ((NULL == cthis) || (NULL == x)) {
+    return cthis;
+  }
+  type = CGRAPH_DTYPE_TYPE(cthis);
+  esize = OBJECT(type, tstrusize)();
+  data = (cgraph_addr_t)cthis->data;
+  CGRAPH_LOOP(i, 0, cthis->len)
+  OBJECT(type, eq)(data, (void *)x, &found);
+  if (CGRAPH_FALSE == found) {
+    data += esize;
+    continue;
+  }
+  for (j = i; j + 1 < cthis->len; j++) {
+    cgraph_memcpy(data + j * esize, data + (j + 1) * esize, esize);
+  }
+  cthis->len -= 1;
+  cgraph_memset(data + cthis->len * esize, 0, esize);
+  break;
+  CGRAPH_LOOP_END
+
+  return cthis;
+}
+
+/** initialize a structure object from another object of the same type family */
+TYPE *FUNCTION(NAME, init)(TYPE *cthis, const TYPE *data,
+                           const cgraph_size_t size) {
+  cgraph_type_t type;
+  cgraph_size_t len;
+  if (NULL == data) {
+    return cthis;
+  }
+  type = CGRAPH_DTYPE_TYPE(data);
+  len = (0 < size) ? size : CGRAPH_LEN(data);
+  if (NULL == cthis) {
+    cthis = FUNCTION(NAME, calloc)(type, len);
+    if (NULL == cthis) {
+      return cthis;
+    }
+  } else if (CGRAPH_DTYPE_TYPE(cthis) != type) {
+    FUNCTION(NAME, free)(cthis);
+    cthis = FUNCTION(NAME, calloc)(type, len);
+    if (NULL == cthis) {
+      return cthis;
+    }
+  } else {
+    cgraph_bool_t error = CGRAPH_FALSE;
+    cthis = FUNCTION(NAME, realloc)(cthis, type, cthis->size, len, &error);
+    if ((NULL == cthis) || (CGRAPH_FALSE != error)) {
+      return cthis;
+    }
+  }
+  cthis->len = len;
+  cgraph_memcpy(cthis->data, data->data,
+                len * OBJECT(type, tstrusize)());
+
+  return cthis;
+}
+
+/** initialize the element slots from a raw element buffer */
+TYPE *FUNCTION(NAME, initdt)(TYPE *cthis, const DATA_TYPE *data,
+                             const cgraph_size_t size) {
+  cgraph_type_t type;
+  cgraph_size_t len;
+  if ((NULL == cthis) || (NULL == data)) {
+    return cthis;
+  }
+  type = CGRAPH_DTYPE_TYPE(cthis);
+  len = (0 < size) ? size : cthis->len;
+  if (0 < len) {
+    cgraph_bool_t error = CGRAPH_FALSE;
+    cthis = FUNCTION(NAME, realloc)(cthis, type, cthis->size, len, &error);
+    if ((NULL == cthis) || (CGRAPH_FALSE != error)) {
+      return cthis;
+    }
+    cgraph_memcpy(cthis->data, data, len * OBJECT(type, tstrusize)());
+    cthis->len = len;
+  }
+
+  return cthis;
+}
+
+#if !defined(TYPE_MATRIX) && !defined(TYPE_BIGMAT) && !defined(TYPE_SPAMAT) && \
+    !defined(TYPE_MATRIX3D) && !defined(TYPE_BIGMAT3D) &&                   \
+    !defined(TYPE_SPAMAT3D)
+/**
+ * @brief Check whether the object is empty
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, isempty)(const TYPE *cthis) {
+  return CGRAPH_TEST((NULL == cthis) || (0 >= cthis->len));
+}
+
+/**
+ * @brief Check whether the object represents a number
+ */
+__INLINE__ cgraph_bool_t FUNCTION(NAME, isnumber)(const TYPE *cthis) {
+  return CGRAPH_TEST((NULL != cthis) && (1 == cthis->len));
+}
+#endif
+
+/**
+ * @brief Internal helper for order
+ */
+static cgraph_int_t FUNCTION(NAME, _order)(const TYPE *x, const TYPE *y) {
+  cgraph_type_t tx, ty;
+  cgraph_size_t i, len, esize;
+  cgraph_addr_t dx, dy;
+  if (x == y) {
+    return 0;
+  }
+  if (NULL == x) {
+    return -1;
+  }
+  if (NULL == y) {
+    return 1;
+  }
+  tx = CGRAPH_DTYPE_TYPE(x);
+  ty = CGRAPH_DTYPE_TYPE(y);
+  if (tx != ty) {
+    return (tx < ty) ? -1 : 1;
+  }
+  len = CGRAPH_MIN(x->len, y->len);
+  esize = OBJECT(tx, tstrusize)();
+  dx = (cgraph_addr_t)x->data;
+  dy = (cgraph_addr_t)y->data;
+  for (i = 0; i < len; i++, dx += esize, dy += esize) {
+    cgraph_bool_t flag = CGRAPH_FALSE;
+    OBJECT(tx, eq)((void *)dx, (void *)dy, &flag);
+    if (CGRAPH_FALSE != flag) {
+      continue;
+    }
+    flag = CGRAPH_FALSE;
+    OBJECT(tx, gt)((void *)dx, (void *)dy, &flag);
+    if (CGRAPH_FALSE != flag) {
+      return 1;
+    }
+    flag = CGRAPH_FALSE;
+    OBJECT(tx, lt)((void *)dx, (void *)dy, &flag);
+    if (CGRAPH_FALSE != flag) {
+      return -1;
+    }
+    return 1;
+  }
+  if (x->len == y->len) {
+    return 0;
+  }
+
+  return (x->len < y->len) ? -1 : 1;
+}
+
+/**
+ * @brief Check whether the first value is greater than the second
+ */
+cgraph_bool_t FUNCTION(NAME, gt)(const TYPE *x, const TYPE *y) {
+  return CGRAPH_TEST(0 < FUNCTION(NAME, _order)(x, y));
+}
+
+/**
+ * @brief Check whether the first value is greater than or equal to the second
+ */
+cgraph_bool_t FUNCTION(NAME, ge)(const TYPE *x, const TYPE *y) {
+  return CGRAPH_TEST(0 <= FUNCTION(NAME, _order)(x, y));
+}
+
+/**
+ * @brief Check whether the first value is less than the second
+ */
+cgraph_bool_t FUNCTION(NAME, lt)(const TYPE *x, const TYPE *y) {
+  return CGRAPH_TEST(0 > FUNCTION(NAME, _order)(x, y));
+}
+
+/**
+ * @brief Check whether the first value is less than or equal to the second
+ */
+cgraph_bool_t FUNCTION(NAME, le)(const TYPE *x, const TYPE *y) {
+  return CGRAPH_TEST(0 >= FUNCTION(NAME, _order)(x, y));
+}
+
+/**
+ * @brief Apply a function to each element of an array
+ */
+TYPE **FUNCTION(NAME, for1v)(TYPE **x, const cgraph_size_t len,
+                             void (*func)(void *x)) {
+  CGRAPH_LOOP(i, 0, len)
+  func((TYPE *)&x[i]);
+  CGRAPH_LOOP_END
+
+  return x;
+}
+
+/**
+ * @brief Apply a binary function to two arrays
+ */
+TYPE **FUNCTION(NAME, for2v)(const TYPE **x, TYPE **y, const cgraph_size_t len,
+                             void (*func)(void *x, void *y)) {
+  CGRAPH_LOOP(i, 0, len)
+  func((TYPE *)&x[i], (TYPE *)&y[i]);
+  CGRAPH_LOOP_END
+
+  return y;
+}
+
+/**
+ * @brief Apply a function to an array and a scalar
+ */
+TYPE *FUNCTION(NAME, for2vc)(const TYPE **x, TYPE *y, const cgraph_size_t len,
+                             void (*func)(void *x, void *y)) {
+  CGRAPH_LOOP(i, 0, len)
+  func((TYPE *)&x[i], (TYPE *)&y);
+  CGRAPH_LOOP_END
+
+  return y;
+}
+
+/**
+ * @brief Apply a ternary function to three arrays
+ */
+TYPE **FUNCTION(NAME, for3v)(const TYPE **x, const TYPE **y, TYPE **z,
+                             const cgraph_size_t len,
+                             void (*func)(void *x, void *y, void *res)) {
+  CGRAPH_LOOP(i, 0, len)
+  func((TYPE *)&x[i], (TYPE *)&y[i], (TYPE *)&z[i]);
+  CGRAPH_LOOP_END
+
+  return z;
+}
+
+/**
+ * @brief Apply a ternary function to two arrays and a scalar
+ */
+TYPE *FUNCTION(NAME, for3vvc)(const TYPE **x, const TYPE **y, TYPE *z,
+                              const cgraph_size_t len,
+                              void (*func)(void *x, void *y, void *res)) {
+  CGRAPH_LOOP(i, 0, len)
+  func((TYPE *)&x[i], (TYPE *)&y[i], (TYPE *)&z);
+  CGRAPH_LOOP_END
+
+  return z;
+}
+
+/**
+ * @brief Apply a ternary function to one array, a scalar, and another array
+ */
+TYPE **FUNCTION(NAME, for3vcv)(const TYPE **x, const TYPE *y, TYPE **z,
+                               const cgraph_size_t len,
+                               void (*func)(void *x, void *y, void *res)) {
+  CGRAPH_LOOP(i, 0, len)
+  func((TYPE *)&x[i], (TYPE *)&y, (TYPE *)&z[i]);
+  CGRAPH_LOOP_END
+
+  return z;
+}
+
+/**
+ * @brief Apply a ternary function to a scalar and two arrays
+ */
+TYPE *FUNCTION(NAME, for3cvc)(const TYPE *x, const TYPE **y, TYPE *z,
+                              const cgraph_size_t len,
+                              void (*func)(void *x, void *y, void *res)) {
+  CGRAPH_LOOP(i, 0, len)
+  func((TYPE *)&x, (TYPE *)&y[i], (TYPE *)&z);
+  CGRAPH_LOOP_END
+
+  return z;
 }

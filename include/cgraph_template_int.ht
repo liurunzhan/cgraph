@@ -204,78 +204,240 @@
 
 #include "cgraph_template_data.ht"
 
+/**
+ * @brief Check for addition overflow
+ */
 extern cgraph_bool_t FUNCTION(NAME, addovlf)(const TYPE x, const TYPE y);
+/**
+ * @brief Check for subtraction overflow
+ */
 extern cgraph_bool_t FUNCTION(NAME, subovlf)(const TYPE x, const TYPE y);
+/**
+ * @brief Check for multiplication overflow
+ */
 extern cgraph_bool_t FUNCTION(NAME, mulovlf)(const TYPE x, const TYPE y);
+/**
+ * @brief Check for addition underflow
+ */
 extern cgraph_bool_t FUNCTION(NAME, addudf)(const TYPE x, const TYPE y);
+/**
+ * @brief Check for subtraction underflow
+ */
 extern cgraph_bool_t FUNCTION(NAME, subudf)(const TYPE x, const TYPE y);
+/**
+ * @brief Check for multiplication underflow
+ */
 extern cgraph_bool_t FUNCTION(NAME, muludf)(const TYPE x, const TYPE y);
 
+/**
+ * @brief Generate an unsigned random value
+ */
 extern UTYPE FUNCTION(NAME, urand)(void);
 
+/**
+ * @brief Initialize an array from variadic arguments
+ */
 extern TYPE *FUNCTION(NAME, initargs)(TYPE *cthis, const cgraph_size_t size,
                                       const TYPE first, ...);
 
+/**
+ * @brief Compute the greatest common divisor
+ */
 extern TYPE FUNCTION(NAME, gcd)(const TYPE x, const TYPE y);
+/**
+ * @brief Compute the least common multiple
+ */
 extern TYPE FUNCTION(NAME, lcm)(const TYPE x, const TYPE y);
+/**
+ * @brief Compute a power-of-two modulus
+ */
 extern TYPE FUNCTION(NAME, mod2)(const TYPE x, const TYPE y);
+/**
+ * @brief Compute ceiling division
+ */
 extern TYPE FUNCTION(NAME, ceil2x)(const TYPE x, const TYPE y);
+/**
+ * @brief Compute floor division
+ */
 extern TYPE FUNCTION(NAME, floor2x)(const TYPE x, const TYPE y);
+/**
+ * @brief Swap two bits
+ */
 extern TYPE FUNCTION(NAME, bitswap)(const TYPE x, const cgraph_size_t bit0,
                                     const cgraph_size_t bit1);
+/**
+ * @brief Return the number of storage units for a bit count
+ */
 extern cgraph_size_t FUNCTION(NAME, bitlen)(const cgraph_size_t bits);
+/**
+ * @brief Round a bit count up to a storage boundary
+ */
 extern cgraph_size_t FUNCTION(NAME, bitceil)(const cgraph_size_t bits);
+/**
+ * @brief Convert a bit count to whole storage units
+ */
 extern cgraph_size_t FUNCTION(NAME, bitfloor)(const cgraph_size_t bits);
+/**
+ * @brief Compute the bit position within a storage unit
+ */
 extern cgraph_size_t FUNCTION(NAME, bitmod)(const cgraph_size_t bits);
+/**
+ * @brief Round an unsigned bit count up to a storage boundary
+ */
 extern cgraph_size_t FUNCTION(NAME, ubitceil)(const cgraph_size_t bits);
+/**
+ * @brief Convert an unsigned bit count to whole storage units
+ */
 extern cgraph_size_t FUNCTION(NAME, ubitfloor)(const cgraph_size_t bits);
+/**
+ * @brief Compute the unsigned bit position within a storage unit
+ */
 extern cgraph_size_t FUNCTION(NAME, ubitmod)(const cgraph_size_t bits);
 
+/**
+ * @brief Check whether a value lies within the given range
+ */
 extern cgraph_bool_t FUNCTION(NAME, inrange)(const TYPE start, const TYPE end,
                                              const TYPE num);
+/**
+ * @brief Convert in to ranges
+ */
 extern cgraph_bool_t FUNCTION(NAME, in2ranges)(const TYPE start0,
                                                const TYPE end0,
                                                const TYPE start1,
                                                const TYPE end1, const TYPE num);
+/**
+ * @brief Check whether a value lies within any of three ranges
+ */
 extern cgraph_bool_t FUNCTION(NAME,
                               in3ranges)(const TYPE start0, const TYPE end0,
                                          const TYPE start1, const TYPE end1,
                                          const TYPE start2, const TYPE end2,
                                          const TYPE num);
+/**
+ * @brief Count leading zero bits
+ */
 extern cgraph_size_t FUNCTION(NAME, startswith0)(const TYPE x);
+/**
+ * @brief Count leading one bits
+ */
 extern cgraph_size_t FUNCTION(NAME, startswith1)(const TYPE x);
+/**
+ * @brief Count trailing zero bits
+ */
 extern cgraph_size_t FUNCTION(NAME, endswith0)(const TYPE x);
+/**
+ * @brief Count trailing one bits
+ */
 extern cgraph_size_t FUNCTION(NAME, endswith1)(const TYPE x);
+/**
+ * @brief Return the longest run of zero bits
+ */
 extern cgraph_size_t FUNCTION(NAME, max0)(const TYPE x);
+/**
+ * @brief Return the longest run of one bits
+ */
 extern cgraph_size_t FUNCTION(NAME, max1)(const TYPE x);
+/**
+ * @brief Return the shortest run of zero bits
+ */
 extern cgraph_size_t FUNCTION(NAME, min0)(const TYPE x);
+/**
+ * @brief Return the shortest run of one bits
+ */
 extern cgraph_size_t FUNCTION(NAME, min1)(const TYPE x);
 
+/**
+ * @brief Return the significant bit length
+ */
 extern cgraph_size_t FUNCTION(NAME, abitlen)(const UTYPE data);
+/**
+ * @brief Compute the bitwise AND
+ */
 extern UTYPE FUNCTION(NAME, and)(const UTYPE x, const UTYPE y);
+/**
+ * @brief Compute the bitwise OR
+ */
 extern UTYPE FUNCTION(NAME, or)(const UTYPE x, const UTYPE y);
+/**
+ * @brief Compute the bitwise NOT
+ */
 extern UTYPE FUNCTION(NAME, not )(const UTYPE x);
+/**
+ * @brief Compute the bitwise XOR
+ */
 extern UTYPE FUNCTION(NAME, xor)(const UTYPE x, const UTYPE y);
+/**
+ * @brief Compute the bitwise XNOR
+ */
 extern UTYPE FUNCTION(NAME, xnor)(const UTYPE x, const UTYPE y);
+/**
+ * @brief Rotate the unsigned value left
+ */
 extern UTYPE FUNCTION(NAME, rotl)(const UTYPE x, const cgraph_size_t bits);
+/**
+ * @brief Rotate the unsigned value right
+ */
 extern UTYPE FUNCTION(NAME, rotr)(const UTYPE x, const cgraph_size_t bits);
+/**
+ * @brief Read one bit
+ */
 extern UTYPE FUNCTION(NAME, bit)(const UTYPE x, const cgraph_size_t position);
+/**
+ * @brief Set one bit
+ */
 extern UTYPE FUNCTION(NAME, set)(const UTYPE x, const cgraph_size_t position);
+/**
+ * @brief Clear one bit
+ */
 extern UTYPE FUNCTION(NAME, clr)(const UTYPE x, const cgraph_size_t position);
+/**
+ * @brief Extract an inclusive bit range
+ */
 extern UTYPE FUNCTION(NAME, bits)(const UTYPE x, const cgraph_size_t from,
                                   const cgraph_size_t to);
+/**
+ * @brief Set an inclusive bit range
+ */
 extern UTYPE FUNCTION(NAME, sets)(const UTYPE x, const cgraph_size_t from,
                                   const cgraph_size_t to);
+/**
+ * @brief Clear an inclusive bit range
+ */
 extern UTYPE FUNCTION(NAME, clrs)(const UTYPE x, const cgraph_size_t from,
                                   const cgraph_size_t to);
+/**
+ * @brief Reverse the order of all bits
+ */
 extern UTYPE FUNCTION(NAME, swapbit1)(const UTYPE x);
+/**
+ * @brief Reverse the order of bytes
+ */
 extern UTYPE FUNCTION(NAME, swapbit8)(const UTYPE x);
+/**
+ * @brief Reverse the order of 16-bit units
+ */
 extern UTYPE FUNCTION(NAME, swapbit16)(const UTYPE x);
+/**
+ * @brief Reverse the order of 32-bit units
+ */
 extern UTYPE FUNCTION(NAME, swapbit32)(const UTYPE x);
+/**
+ * @brief Count set bits
+ */
 extern cgraph_size_t FUNCTION(NAME, cntones)(const UTYPE x);
+/**
+ * @brief Count clear bits
+ */
 extern cgraph_size_t FUNCTION(NAME, cntzeros)(const UTYPE x);
 
+/**
+ * @brief Compute a linear-feedback shift register step
+ */
 extern UTYPE FUNCTION(NAME, lsfr)(const UTYPE data, const UTYPE poly);
+/**
+ * @brief Compute a cyclic redundancy check value
+ */
 extern UTYPE FUNCTION(NAME, crc)(const UTYPE init, const UTYPE data,
                                  const UTYPE poly);
 

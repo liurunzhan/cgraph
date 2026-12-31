@@ -62,6 +62,9 @@ extern "C" {
 /** template module */
 #include "cgraph_template_float.ht"
 
+/**
+ * @brief Safely encode the value as a string
+ */
 extern cgraph_char_t *FUNCTION(NAME, encode_s)(const TYPE x);
 
 /** used to clear common-defined macro variables, except included only */

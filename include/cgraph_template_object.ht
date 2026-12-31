@@ -29,16 +29,48 @@
 #define EXP(a, b) FUNCTION(NAME, exp)((a), (b))
 #define SQRT(a, b) FUNCTION(NAME, sqrt)((a), (b))
 
+#define ADD(a, b, c) FUNCTION(NAME, add)((a), (b), (c))
+#define SUB(a, b, c) FUNCTION(NAME, sub)((a), (b), (c))
+#define MUL(a, b, c) FUNCTION(NAME, mul)((a), (b), (c))
+#define DIV(a, b, c) FUNCTION(NAME, div)((a), (b), (c))
+
 #include "cgraph_template_data.ht"
 
+/**
+ * @brief Return the stored type identifier
+ */
 extern cgraph_type_t FUNCTION(NAME, type)(const TYPE *cthis);
+/**
+ * @brief Check the access flag
+ */
 extern cgraph_bool_t FUNCTION(NAME, isaccess)(const TYPE *cthis);
+/**
+ * @brief Check whether the object is constant
+ */
 extern cgraph_bool_t FUNCTION(NAME, isconst)(const TYPE *cthis);
+/**
+ * @brief Check whether hashing is enabled
+ */
 extern cgraph_bool_t FUNCTION(NAME, ishash)(const TYPE *cthis);
 
+/**
+ * @brief Change the object type
+ */
 extern TYPE *FUNCTION(NAME, chtype)(TYPE *cthis, const cgraph_type_t type,
                                     const cgraph_size_t size);
+/**
+ * @brief Enable data access
+ */
 extern TYPE *FUNCTION(NAME, setaccess)(TYPE *cthis);
+/**
+ * @brief Disable data access
+ */
 extern TYPE *FUNCTION(NAME, unsetaccess)(TYPE *cthis);
+/**
+ * @brief Enable hashing
+ */
 extern TYPE *FUNCTION(NAME, sethash)(TYPE *cthis);
+/**
+ * @brief Disable hashing
+ */
 extern TYPE *FUNCTION(NAME, unsethash)(TYPE *cthis);

@@ -3,6 +3,9 @@
 #include "cgraph.h"
 #include "cgraph_assert.h"
 
+/**
+ * @brief Test program entry point
+ */
 int main(int argc, char *argv[]) {
   CGRAPH_ASSERT_BEGIN("game");
   cgraph_matrix_t *sudoku = cgraph_sudoku_calloc(9);

@@ -6,6 +6,9 @@
 #include "cgraph_fraction.h"
 #include "cgraph_assert.h"
 
+/**
+ * @brief Test program entry point
+ */
 int main(int argc, char *argv[]) {
   CGRAPH_ASSERT_BEGIN("fraction");
   TYPE fraction1 = FUNCTION(NAME, initnd)(1, 2);

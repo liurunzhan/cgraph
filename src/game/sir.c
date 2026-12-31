@@ -16,6 +16,9 @@ cgraph_sir_t cgraph_sir_init(const cgraph_float64_t s, const cgraph_float64_t i,
   return init;
 }
 
+/**
+ * @brief Advance an SIR model by one step
+ */
 cgraph_sir_t cgraph_sir_next(const cgraph_sir_t current,
                              const cgraph_float64_t beta,
                              const cgraph_float64_t gamma) {
@@ -29,6 +32,9 @@ cgraph_sir_t cgraph_sir_next(const cgraph_sir_t current,
   return next;
 }
 
+/**
+ * @brief Fill a time series by iterating an SIR model
+ */
 cgraph_sir_t *cgraph_sir_series(cgraph_sir_t *data, const cgraph_size_t len,
                                 const cgraph_float64_t beta,
                                 const cgraph_float64_t gamma) {
@@ -61,6 +67,9 @@ cgraph_seir_t cgraph_seir_init(const cgraph_float64_t s,
   return init;
 }
 
+/**
+ * @brief Advance an SEIR model by one step
+ */
 cgraph_seir_t cgraph_seir_next(const cgraph_seir_t current,
                                const cgraph_float64_t alpha,
                                const cgraph_float64_t beta,
@@ -78,6 +87,9 @@ cgraph_seir_t cgraph_seir_next(const cgraph_seir_t current,
   return next;
 }
 
+/**
+ * @brief Fill a time series by iterating an SEIR model
+ */
 cgraph_seir_t *cgraph_seir_series(cgraph_seir_t *data, const cgraph_size_t len,
                                   const cgraph_float64_t alpha,
                                   const cgraph_float64_t beta,
@@ -115,6 +127,9 @@ cgraph_seird_t cgraph_seird_init(const cgraph_float64_t s,
   return init;
 }
 
+/**
+ * @brief Advance an SEIRD model by one step
+ */
 cgraph_seird_t
 cgraph_seird_next(const cgraph_seird_t current, const cgraph_float64_t alpha,
                   const cgraph_float64_t beta, const cgraph_float64_t gamma,
@@ -133,6 +148,9 @@ cgraph_seird_next(const cgraph_seird_t current, const cgraph_float64_t alpha,
   return next;
 }
 
+/**
+ * @brief Fill a time series by iterating an SEIRD model
+ */
 cgraph_seird_t *
 cgraph_seird_series(cgraph_seird_t *data, const cgraph_size_t len,
                     const cgraph_float64_t alpha, const cgraph_float64_t beta,
